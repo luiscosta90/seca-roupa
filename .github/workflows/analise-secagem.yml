@@ -1,0 +1,30 @@
+# Descarrega a previsão horária que a app usa (Prior Velho) para analisarmos a escolha
+# do melhor dia para secar roupa. Corre quando este ficheiro muda, ou à mão.
+name: Analisar secagem
+
+on:
+  push:
+    paths:
+      - ".github/workflows/analise-secagem.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarregar a previsão
+        run: |
+          mkdir -p dados_brutos
+          curl -sS -m 60 -o dados_brutos/previsao_prior_velho.json "https://api.open-meteo.com/v1/forecast?latitude=38.79174&longitude=-9.12119&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max&hourly=weather_code,temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,is_day,et0_fao_evapotranspiration,relative_humidity_2m,cloud_cover,shortwave_radiation&current=temperature_2m,weather_code,is_day&timezone=auto&forecast_days=5&wind_speed_unit=kn"
+          head -c 300 dados_brutos/previsao_prior_velho.json
+      - name: Guardar
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add dados_brutos/previsao_prior_velho.json
+          git commit -m "Previsão do Prior Velho para análise da secagem" || echo "sem alterações"
+          git push
