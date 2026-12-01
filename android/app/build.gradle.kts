@@ -16,6 +16,17 @@ android {
         versionName = "0.2"
     }
 
+    // Chave de testes fixa (está no repositório): permite instalar cada versão de teste
+    // por cima da anterior. Antes de distribuir pelos amigos, trocamos por uma chave privada.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("chave-testes.jks")
+            storePassword = "android"
+            keyAlias = "testes"
+            keyPassword = "android"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
