@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/dados.yml"
       - "ferramentas/recolher_concelhos.py"
+      - "ferramentas/preparar_localidades.py"
   workflow_dispatch:
 
 permissions:
@@ -32,11 +33,14 @@ jobs:
           done
           ls -la dados_brutos
       - name: Recolher todos os concelhos com coordenadas
-        run: python3 ferramentas/recolher_concelhos.py
+        run: |
+          if [ ! -s dados_brutos/concelhos.json ]; then python3 ferramentas/recolher_concelhos.py; fi
+      - name: Preparar a lista de concelhos da app (sedes de concelho)
+        run: python3 ferramentas/preparar_localidades.py
       - name: Guardar no repositório
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add dados_brutos
+          git add dados_brutos android/app/src/main/assets
           git commit -m "Dados brutos de localidades (recolha automática)" || echo "sem alterações"
           git push
