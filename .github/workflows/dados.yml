@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - ".github/workflows/dados.yml"
+      - "ferramentas/recolher_concelhos.py"
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,8 @@ jobs:
             buscar "$ficheiro" "https://geocoding-api.open-meteo.com/v1/search?name=$(echo "$nome" | sed 's/ /%20/g')&count=5&language=pt&countryCode=PT"
           done
           ls -la dados_brutos
+      - name: Recolher todos os concelhos com coordenadas
+        run: python3 ferramentas/recolher_concelhos.py
       - name: Guardar no repositório
         run: |
           git config user.name "github-actions"
