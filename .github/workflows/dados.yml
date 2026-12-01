@@ -1,0 +1,39 @@
+# Descarrega dados públicos (localidades portuguesas) para a pasta dados_brutos/,
+# para os podermos analisar antes de os usar na app.
+name: Recolher dados
+
+on:
+  push:
+    paths:
+      - ".github/workflows/dados.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recolher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descarregar
+        run: |
+          mkdir -p dados_brutos
+          buscar() { curl -sS -L -m 60 -o "dados_brutos/$1" "$2" || echo "falhou: $2" >> dados_brutos/falhas.txt; }
+          buscar geoapi_municipios.json      "https://json.geoapi.pt/municipios?json=1"
+          buscar geoapi_distritos.json       "https://json.geoapi.pt/distritos?json=1"
+          buscar geoapi_municipio_loures.json "https://json.geoapi.pt/municipio/Loures?json=1"
+          buscar geoapi_distrito_lisboa.json "https://json.geoapi.pt/distrito/Lisboa?json=1"
+          buscar ipma_locais.json            "https://api.ipma.pt/open-data/distrits-islands.json"
+          for nome in "Prior Velho" "Loures" "Sacavém" "Funchal" "Ponta Delgada" "Beja"; do
+            ficheiro="openmeteo_$(echo "$nome" | tr ' ' '_').json"
+            buscar "$ficheiro" "https://geocoding-api.open-meteo.com/v1/search?name=$(echo "$nome" | sed 's/ /%20/g')&count=5&language=pt&countryCode=PT"
+          done
+          ls -la dados_brutos
+      - name: Guardar no repositório
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add dados_brutos
+          git commit -m "Dados brutos de localidades (recolha automática)" || echo "sem alterações"
+          git push
