@@ -377,43 +377,21 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
     }
 }
 
-/** Aviso discreto de versão nova: descarrega do GitHub e abre o instalador do Android. */
+/** Aviso discreto de versão nova: abre a página de download no browser. */
 @Composable
 private fun AvisoVersaoNova(versaoDisponivel: VersaoDisponivel) {
     val contexto = LocalContext.current
-    val ambito = rememberCoroutineScope()
-    var estado by remember { mutableStateOf("Nova versão ${versaoDisponivel.versao} disponível") }
-    var aDescarregar by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(16.dp)).background(CorFundoSecagem)
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        Text("✨ $estado", fontSize = 14.sp, color = CorTextoSecagem, fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f))
-        TextButton(
-            enabled = !aDescarregar,
-            onClick = {
-                if (!podeInstalarAtualizacoes(contexto)) {
-                    estado = "Autoriza a instalação e volta a tocar"
-                    abrirAutorizacaoDeInstalacao(contexto)
-                    return@TextButton
-                }
-                aDescarregar = true
-                estado = "A descarregar…"
-                ambito.launch {
-                    try {
-                        val ficheiroApk = descarregarApk(contexto, versaoDisponivel)
-                        estado = "Versão ${versaoDisponivel.versao} pronta a instalar"
-                        abrirInstalador(contexto, ficheiroApk)
-                    } catch (erro: Exception) {
-                        estado = "Não consegui descarregar. Tenta outra vez"
-                    }
-                    aDescarregar = false
-                }
-            },
-        ) { Text("Atualizar", color = CorMarca, fontWeight = FontWeight.Bold) }
+        Text("✨ Nova versão ${versaoDisponivel.versao} disponível", fontSize = 14.sp,
+            color = CorTextoSecagem, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        TextButton(onClick = { abrirPaginaDaVersaoNova(contexto) }) {
+            Text("Atualizar", color = CorMarca, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
