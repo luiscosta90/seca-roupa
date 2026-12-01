@@ -423,7 +423,7 @@ private fun CabecalhoTabelaDias() {
         verticalAlignment = Alignment.Bottom,
         modifier = Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 10.dp, bottom = 2.dp),
     ) {
-        Titulo("Dia", Modifier.weight(PESO_COLUNA_DIA), TextAlign.Start)
+        Spacer(Modifier.weight(PESO_COLUNA_DIA))
         Titulo("Máx\nMín °C", Modifier.weight(PESO_COLUNA_ICONE_E_TEMPERATURA))
         Titulo("Vento\n(rajada)", Modifier.weight(PESO_COLUNA_VENTO))
         Titulo("Chuva\nprob.", Modifier.weight(PESO_COLUNA_CHUVA))
@@ -600,12 +600,8 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
 @Composable
 private fun Legenda() {
     Text(
-        "Toca num dia para ver o detalhe de 4 em 4 horas. Puxa para baixo para atualizar.\n" +
-            "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em km/h.\n" +
-            "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
-            "Secar roupa, de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
-            "(sol direto, ar seco e vento). 10 = dia de verão excelente; a amarelo, o melhor dia com 5 ou mais.\n" +
-            "Dados: Open-Meteo.",
+        "Puxa para atualizar · toca num dia para mais detalhe\n" +
+            "Vento (rajada) em km/h · dados Open-Meteo",
         fontSize = 12.sp, color = CorTextoApagado, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
     )
