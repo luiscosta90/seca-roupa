@@ -5,6 +5,7 @@
 
     <application
         android:label="Tempo"
+        android:icon="@drawable/icone_parcial"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
             android:name=".EcraPrincipal"

@@ -3,12 +3,7 @@
 name: Recolher dados
 
 on:
-  push:
-    paths:
-      - ".github/workflows/dados.yml"
-      - "ferramentas/recolher_concelhos.py"
-      - "ferramentas/preparar_localidades.py"
-  workflow_dispatch:
+  workflow_dispatch:   # só corre à mão (separador Actions)
 
 permissions:
   contents: write
