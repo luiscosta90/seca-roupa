@@ -39,7 +39,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -107,10 +111,10 @@ fun formatarNumero(valor: Double?, sufixo: String = ""): String =
     if (valor == null) "—" else "${valor.roundToInt()}$sufixo"
 
 @Composable
-fun corDoVento(nos: Double?): Color = when {
-    nos == null -> CorTextoApagado
-    nos >= 22 -> CorVermelho
-    nos >= 15 -> CorLaranja
+fun corDoVento(kmh: Double?): Color = when {
+    kmh == null -> CorTextoApagado
+    kmh >= 40 -> CorVermelho
+    kmh >= 28 -> CorLaranja
     else -> CorAzul
 }
 
@@ -365,8 +369,8 @@ private fun CartaoAgora(previsao: Previsao) {
 
 // Larguras das colunas da tabela dos dias (iguais no cabeçalho e nas linhas)
 private const val PESO_COLUNA_DIA = 1.3f
-private val LARGURA_COLUNA_ICONE = 40.dp
-private const val PESO_COLUNA_TEMPERATURA = 0.9f
+private const val PESO_COLUNA_ICONE_E_TEMPERATURA = 1.2f
+private val TAMANHO_ICONE_DO_DIA = 58.dp
 private const val PESO_COLUNA_VENTO = 1.1f
 private const val PESO_COLUNA_CHUVA = 0.8f
 
@@ -382,9 +386,8 @@ private fun CabecalhoTabelaDias() {
         modifier = Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 10.dp, bottom = 2.dp),
     ) {
         Titulo("Dia", Modifier.weight(PESO_COLUNA_DIA), TextAlign.Start)
-        Spacer(Modifier.width(LARGURA_COLUNA_ICONE))
-        Titulo("Máx\nMín °C", Modifier.weight(PESO_COLUNA_TEMPERATURA))
-        Titulo("Vento\n(rajada) nós", Modifier.weight(PESO_COLUNA_VENTO))
+        Titulo("Máx\nMín °C", Modifier.weight(PESO_COLUNA_ICONE_E_TEMPERATURA))
+        Titulo("Vento\n(rajada)", Modifier.weight(PESO_COLUNA_VENTO))
         Titulo("Chuva\nprob.", Modifier.weight(PESO_COLUNA_CHUVA))
     }
 }
@@ -410,20 +413,27 @@ private fun LinhaDoDia(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(nomeDoDia(dia.data, hoje), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = CorTexto,
                 modifier = Modifier.weight(PESO_COLUNA_DIA))
-            Image(iconeDoTempo(dia.icone), contentDescription = dia.descricao,
-                modifier = Modifier.size(LARGURA_COLUNA_ICONE))
-            Column(Modifier.weight(PESO_COLUNA_TEMPERATURA), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(formatarNumero(dia.temperaturaMaxima, "°"), fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold, color = CorTexto)
-                Text(formatarNumero(dia.temperaturaMinima, "°"), fontSize = 14.sp, color = CorTextoApagado)
+            // ícone do tempo com as temperaturas máxima e mínima por cima
+            Box(Modifier.weight(PESO_COLUNA_ICONE_E_TEMPERATURA), contentAlignment = Alignment.Center) {
+                Image(iconeDoTempo(dia.icone), contentDescription = dia.descricao,
+                    modifier = Modifier.size(TAMANHO_ICONE_DO_DIA).alpha(0.55f))
+                val sombraParaLer = Shadow(color = corDeFundo, offset = Offset.Zero, blurRadius = 8f)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(formatarNumero(dia.temperaturaMaxima, "°"), fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold, color = CorTexto,
+                        style = TextStyle(shadow = sombraParaLer))
+                    Text(formatarNumero(dia.temperaturaMinima, "°"), fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold, color = CorTexto.copy(alpha = 0.75f),
+                        style = TextStyle(shadow = sombraParaLer))
+                }
             }
             Row(
                 Modifier.weight(PESO_COLUNA_VENTO), horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Text(formatarNumero(dia.ventoNos), fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                    color = corDoVento(dia.ventoNos))
-                Text(" (${formatarNumero(dia.rajadaNos)})", fontSize = 13.sp, color = corDoVento(dia.rajadaNos))
+                Text(formatarNumero(dia.ventoKmh), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    color = corDoVento(dia.ventoKmh))
+                Text(" (${formatarNumero(dia.rajadaKmh)})", fontSize = 13.sp, color = corDoVento(dia.rajadaKmh))
             }
             Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 15.sp, color = CorAzul,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_CHUVA))
@@ -470,7 +480,7 @@ private fun ResumoSecagem(dia: DiaPrevisto, melhorDiaSecagem: Boolean) {
                 "a roupa consegue evaporar ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm."
             linhas += "☀️ ${"%.1f".format(portugues, periodo.horasDeSolDireto)} h de sol direto · " +
                 "💧 humidade mínima ${Math.round(periodo.humidadeMinima)} % · " +
-                "💨 vento médio ${Math.round(periodo.ventoMedioNos)} nós"
+                "💨 vento médio ${Math.round(periodo.ventoMedioKmh)} km/h"
             linhas += when {
                 periodo.diaBom && melhorDiaSecagem -> "É o melhor dos 5 dias."
                 periodo.diaBom -> "Dia bom, mas há outro melhor ou mais próximo."
@@ -523,9 +533,9 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
         Text(formatarNumero(bloco.temperatura, "°"), fontSize = 14.sp, color = corPrincipal,
             textAlign = TextAlign.Center, modifier = Modifier.width(46.dp))
         Text(
-            "${formatarNumero(bloco.ventoNos)} (${formatarNumero(bloco.rajadaNos)})",
+            "${formatarNumero(bloco.ventoKmh)} (${formatarNumero(bloco.rajadaKmh)})",
             fontSize = 14.sp,
-            color = if (bloco.jaPassou) CorTextoApagado else corDoVento(bloco.ventoNos),
+            color = if (bloco.jaPassou) CorTextoApagado else corDoVento(bloco.ventoKmh),
             textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
         )
         Text(formatarNumero(bloco.probabilidadeChuva, "%"), fontSize = 14.sp,
@@ -543,7 +553,7 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
 private fun Legenda() {
     Text(
         "Toca num dia para ver o detalhe de 4 em 4 horas. Puxa para baixo para atualizar.\n" +
-            "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em nós.\n" +
+            "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em km/h.\n" +
             "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
             "👕 Secagem de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
             "(sol direto, ar seco e vento). 10 = dia de verão excelente; a amarelo, o melhor dia com 5 ou mais.\n" +

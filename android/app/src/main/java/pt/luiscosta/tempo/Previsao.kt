@@ -14,8 +14,8 @@ data class BlocoQuatroHoras(
     val icone: String,
     val descricao: String,
     val temperatura: Double?,
-    val ventoNos: Double?,
-    val rajadaNos: Double?,
+    val ventoKmh: Double?,
+    val rajadaKmh: Double?,
     val probabilidadeChuva: Double?,
     val chuvaMilimetros: Double,
     val jaPassou: Boolean,
@@ -29,14 +29,14 @@ data class PeriodoSecagem(
     val potencialMilimetros: Double,
     val horasDeSolDireto: Double,
     val humidadeMinima: Double,
-    val somaDoVentoNos: Double,
+    val somaDoVentoKmh: Double,
 ) {
     /** 0 a 10: milímetros evaporáveis face a um dia de verão excelente (3 mm). */
     val score: Double
         get() = minOf(10.0, 10.0 * potencialMilimetros / SECAGEM_MILIMETROS_DE_REFERENCIA)
 
-    val ventoMedioNos: Double
-        get() = somaDoVentoNos / horas
+    val ventoMedioKmh: Double
+        get() = somaDoVentoKmh / horas
 
     val diaBom: Boolean
         get() = horas >= SECAGEM_HORAS_MINIMAS && score >= SECAGEM_SCORE_MINIMO
@@ -57,8 +57,8 @@ data class DiaPrevisto(
     val temperaturaMinima: Double?,
     val temperaturaMaxima: Double?,
     val probabilidadeChuva: Double?,
-    val ventoNos: Double?,
-    val rajadaNos: Double?,
+    val ventoKmh: Double?,
+    val rajadaKmh: Double?,
     val blocosQuatroHoras: List<BlocoQuatroHoras>,
     val secagem: PeriodoSecagem?,
     val analiseSecagem: AnaliseSecagemDoDia,
@@ -93,7 +93,7 @@ const val SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0
 fun evaporacaoPenmanNumaHora(
     temperaturaGraus: Double,
     humidadeRelativa: Double,
-    ventoNos: Double,
+    ventoKmh: Double,
     radiacaoDiretaWattsPorMetro: Double,
     radiacaoDifusaWattsPorMetro: Double,
 ): Double {
@@ -102,7 +102,7 @@ fun evaporacaoPenmanNumaHora(
     val pressaoSaturacao = 0.6108 * Math.exp(17.27 * temperaturaGraus / (temperaturaGraus + 237.3)) // kPa
     val pressaoVapor = pressaoSaturacao * humidadeRelativa / 100.0
     val declivePressaoSaturacao = 4098.0 * pressaoSaturacao / Math.pow(temperaturaGraus + 237.3, 2.0)
-    val ventoDoisMetrosMetrosPorSegundo = ventoNos * 0.5144 * 0.748 // de 10 m para 2 m de altura
+    val ventoDoisMetrosMetrosPorSegundo = ventoKmh / 3.6 * 0.748 // de 10 m para 2 m de altura
     val radiacaoEfetivaWattsPorMetro =
         0.7 * (radiacaoDiretaWattsPorMetro + 0.5 * radiacaoDifusaWattsPorMetro)
     val radiacaoMegajoulesPorHora = radiacaoEfetivaWattsPorMetro * 3600.0 / 1_000_000.0
@@ -165,7 +165,7 @@ suspend fun obterPrevisao(local: Local): Previsao = withContext(Dispatchers.IO) 
         "?latitude=${local.latitude}&longitude=${local.longitude}" +
         "&daily=$variaveisDiarias&hourly=$variaveisHorarias" +
         "&current=temperature_2m,weather_code,is_day" +
-        "&timezone=auto&forecast_days=5&wind_speed_unit=kn"
+        "&timezone=auto&forecast_days=5&wind_speed_unit=kmh"
     interpretarPrevisao(JSONObject(pedirTexto(endereco)))
 }
 
@@ -203,8 +203,8 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
                     icone = icone,
                     descricao = descricao,
                     temperatura = horario.optJSONArray("temperature_2m").numeroNaPosicao(posicao),
-                    ventoNos = maximoNoBloco("wind_speed_10m"),
-                    rajadaNos = maximoNoBloco("wind_gusts_10m"),
+                    ventoKmh = maximoNoBloco("wind_speed_10m"),
+                    rajadaKmh = maximoNoBloco("wind_gusts_10m"),
                     probabilidadeChuva = maximoNoBloco("precipitation_probability"),
                     chuvaMilimetros = Math.round(chuvaDoBloco * 10) / 10.0,
                     jaPassou = instante.plusHours(4) <= agora,
@@ -236,18 +236,18 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
             continue
         }
         val humidadeDaHora = humidade ?: continue
-        val ventoNos = horario.optJSONArray("wind_speed_10m").numeroNaPosicao(posicao) ?: 0.0
+        val ventoKmh = horario.optJSONArray("wind_speed_10m").numeroNaPosicao(posicao) ?: 0.0
         val evaporacao = evaporacaoPenmanNumaHora(
             temperaturaGraus = horario.optJSONArray("temperature_2m").numeroNaPosicao(posicao) ?: 15.0,
             humidadeRelativa = humidadeDaHora,
-            ventoNos = ventoNos,
+            ventoKmh = ventoKmh,
             radiacaoDiretaWattsPorMetro = horario.optJSONArray("direct_radiation").numeroNaPosicao(posicao) ?: 0.0,
             radiacaoDifusaWattsPorMetro = horario.optJSONArray("diffuse_radiation").numeroNaPosicao(posicao) ?: 0.0,
         )
         val horasDeSol = (horario.optJSONArray("sunshine_duration").numeroNaPosicao(posicao) ?: 0.0) / 3600.0
         val periodoAnterior = periodoAtualPorData[data]
         val periodo = if (periodoAnterior == null) {
-            PeriodoSecagem(hora, hora + 1, 1, evaporacao, horasDeSol, humidadeDaHora, ventoNos)
+            PeriodoSecagem(hora, hora + 1, 1, evaporacao, horasDeSol, humidadeDaHora, ventoKmh)
         } else {
             periodoAnterior.copy(
                 horaFim = hora + 1,
@@ -255,7 +255,7 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
                 potencialMilimetros = periodoAnterior.potencialMilimetros + evaporacao,
                 horasDeSolDireto = periodoAnterior.horasDeSolDireto + horasDeSol,
                 humidadeMinima = minOf(periodoAnterior.humidadeMinima, humidadeDaHora),
-                somaDoVentoNos = periodoAnterior.somaDoVentoNos + ventoNos,
+                somaDoVentoKmh = periodoAnterior.somaDoVentoKmh + ventoKmh,
             )
         }
         periodoAtualPorData[data] = periodo
@@ -278,8 +278,8 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
             temperaturaMinima = diario.optJSONArray("temperature_2m_min").numeroNaPosicao(posicao),
             temperaturaMaxima = diario.optJSONArray("temperature_2m_max").numeroNaPosicao(posicao),
             probabilidadeChuva = diario.optJSONArray("precipitation_probability_max").numeroNaPosicao(posicao),
-            ventoNos = diario.optJSONArray("wind_speed_10m_max").numeroNaPosicao(posicao),
-            rajadaNos = diario.optJSONArray("wind_gusts_10m_max").numeroNaPosicao(posicao),
+            ventoKmh = diario.optJSONArray("wind_speed_10m_max").numeroNaPosicao(posicao),
+            rajadaKmh = diario.optJSONArray("wind_gusts_10m_max").numeroNaPosicao(posicao),
             blocosQuatroHoras = blocosPorData[data].orEmpty(),
             secagem = melhorSecagemPorData[data],
             analiseSecagem = analisePorData[data] ?: AnaliseSecagemDoDia(),
