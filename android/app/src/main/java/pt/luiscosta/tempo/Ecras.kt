@@ -318,6 +318,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
 
             else -> LazyColumn {
                 item { CartaoAgora(previsaoAtual) { numeroDoPedido++ } }
+                item { CabecalhoTabelaDias() }
                 itemsIndexed(previsaoAtual.dias) { indiceDia, dia ->
                     LinhaDoDia(
                         dia = dia,
@@ -357,6 +358,32 @@ private fun CartaoAgora(previsao: Previsao, aoAtualizar: () -> Unit) {
     }
 }
 
+// Larguras das colunas da tabela dos dias (iguais no cabeçalho e nas linhas)
+private const val PESO_COLUNA_DIA = 1.3f
+private val LARGURA_COLUNA_ICONE = 40.dp
+private const val PESO_COLUNA_TEMPERATURA = 0.9f
+private const val PESO_COLUNA_VENTO = 1.1f
+private const val PESO_COLUNA_CHUVA = 0.8f
+
+/** Cabeçalho da tabela dos 5 dias. */
+@Composable
+private fun CabecalhoTabelaDias() {
+    @Composable
+    fun Titulo(texto: String, modifier: Modifier, alinhamento: TextAlign = TextAlign.Center) =
+        Text(texto, fontSize = 11.sp, color = CorTextoApagado, fontWeight = FontWeight.Bold,
+            textAlign = alinhamento, modifier = modifier)
+    Row(
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, top = 10.dp, bottom = 2.dp),
+    ) {
+        Titulo("Dia", Modifier.weight(PESO_COLUNA_DIA), TextAlign.Start)
+        Spacer(Modifier.width(LARGURA_COLUNA_ICONE))
+        Titulo("Máx\nMín °C", Modifier.weight(PESO_COLUNA_TEMPERATURA))
+        Titulo("Vento\n(rajada) nós", Modifier.weight(PESO_COLUNA_VENTO))
+        Titulo("Chuva\nprob.", Modifier.weight(PESO_COLUNA_CHUVA))
+    }
+}
+
 @Composable
 private fun LinhaDoDia(
     dia: DiaPrevisto,
@@ -376,24 +403,27 @@ private fun LinhaDoDia(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1.4f)) {
+            Column(Modifier.weight(PESO_COLUNA_DIA)) {
                 Text(nomeDoDia(dia.data, hoje), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = CorTexto)
                 Text(dia.descricao, fontSize = 12.sp, color = CorTextoApagado, maxLines = 1)
             }
-            Image(iconeDoTempo(dia.icone), contentDescription = dia.descricao, modifier = Modifier.size(40.dp))
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(iconeDoTempo(dia.icone), contentDescription = dia.descricao,
+                modifier = Modifier.size(LARGURA_COLUNA_ICONE))
+            Column(Modifier.weight(PESO_COLUNA_TEMPERATURA), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(formatarNumero(dia.temperaturaMaxima, "°"), fontSize = 18.sp,
                     fontWeight = FontWeight.Bold, color = CorTexto)
                 Text(formatarNumero(dia.temperaturaMinima, "°"), fontSize = 14.sp, color = CorTextoApagado)
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(formatarNumero(dia.ventoNos), fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                        color = corDoVento(dia.ventoNos))
-                    Text(" (${formatarNumero(dia.rajadaNos)})", fontSize = 13.sp, color = corDoVento(dia.rajadaNos))
-                }
-                Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 14.sp, color = CorAzul)
+            Row(
+                Modifier.weight(PESO_COLUNA_VENTO), horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(formatarNumero(dia.ventoNos), fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                    color = corDoVento(dia.ventoNos))
+                Text(" (${formatarNumero(dia.rajadaNos)})", fontSize = 13.sp, color = corDoVento(dia.rajadaNos))
             }
+            Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 15.sp, color = CorAzul,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_CHUVA))
         }
         if (melhorDiaSecagem && dia.secagem != null) {
             val potencial = "%.1f".format(Locale("pt", "PT"), dia.secagem.potencialMilimetros)
@@ -409,6 +439,7 @@ private fun LinhaDoDia(
                 if (dia.blocosQuatroHoras.isEmpty()) {
                     Text("Sem detalhe para este dia.", fontSize = 13.sp, color = CorTextoApagado)
                 }
+                if (dia.blocosQuatroHoras.isNotEmpty()) CabecalhoBlocos()
                 dia.blocosQuatroHoras.forEach { bloco -> LinhaDoBloco(bloco) }
             }
         }
@@ -446,6 +477,23 @@ private fun ResumoSecagem(dia: DiaPrevisto, melhorDiaSecagem: Boolean) {
     }
 }
 
+/** Cabeçalho do detalhe de 4 em 4 horas (mesmas larguras que LinhaDoBloco). */
+@Composable
+private fun CabecalhoBlocos() {
+    @Composable
+    fun Titulo(texto: String, modifier: Modifier, alinhamento: TextAlign = TextAlign.Center) =
+        Text(texto, fontSize = 11.sp, color = CorTextoApagado, fontWeight = FontWeight.Bold,
+            textAlign = alinhamento, modifier = modifier)
+    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp)) {
+        Titulo("Hora", Modifier.width(40.dp), TextAlign.Start)
+        Spacer(Modifier.width(28.dp))
+        Titulo("°C", Modifier.width(46.dp))
+        Titulo("Vento (raj.)", Modifier.weight(1f))
+        Titulo("Chuva", Modifier.width(48.dp))
+        Titulo("mm", Modifier.width(56.dp), TextAlign.End)
+    }
+}
+
 @Composable
 private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
     val corPrincipal = if (bloco.jaPassou) CorTextoApagado else CorTexto
@@ -479,7 +527,8 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
 private fun Legenda() {
     Text(
         "Toca num dia para ver o detalhe de 4 em 4 horas.\n" +
-            "Vento em nós: média máxima (rajada). Chuva: probabilidade máxima.\n" +
+            "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em nós.\n" +
+            "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
             "Dados: Open-Meteo.",
         fontSize = 12.sp, color = CorTextoApagado, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
