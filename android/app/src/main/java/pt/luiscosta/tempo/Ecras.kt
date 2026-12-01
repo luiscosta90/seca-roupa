@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -331,9 +332,12 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text("📍 ${local.nome}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CorTexto)
-                Text(local.descricao, fontSize = 13.sp, color = CorTextoApagado)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text("📍 ${local.nome}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CorTexto,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // nomes longos ("União das freguesias de ...") ficam numa só linha, abreviados
+                Text(local.descricao.replace("União das freguesias de ", "UF "), fontSize = 13.sp,
+                    color = CorTextoApagado, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             InterruptorTema(aoMudarTema)
             TextButton(onClick = aoMudarLocal) { Text("Mudar", color = CorMarca, fontWeight = FontWeight.Bold) }
@@ -540,34 +544,21 @@ private fun PastilhaScore(score: Double?) {
 /** Explica, para o dia aberto, como correu a análise "estender roupa". */
 @Composable
 private fun ResumoSecagem(dia: DiaPrevisto, melhorDiaSecagem: Boolean) {
-    val portugues = Locale("pt", "PT")
     val periodo = dia.secagem
-    val analise = dia.analiseSecagem
     val linhas = mutableListOf<String>()
     when {
-        analise.horasDeDiaAnalisadas == 0 -> linhas += "👕 As horas de dia deste dia já passaram."
-        periodo == null -> linhas += "👕 Nenhuma hora de dia conta como seca."
+        dia.analiseSecagem.horasDeDiaAnalisadas == 0 -> linhas += "👕 As horas de sol deste dia já passaram."
+        periodo == null -> linhas += "👕 Sem horas secas: chuva ou humidade alta."
         else -> {
-            val score = "%.1f".format(portugues, periodo.score)
-            linhas += "👕 Score $score/10: das ${periodo.horaInicio}h às ${periodo.horaFim}h (${periodo.horas} h seguidas), " +
-                "a roupa consegue evaporar ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm."
-            linhas += "☀️ ${"%.1f".format(portugues, periodo.horasDeSolDireto)} h de sol direto · " +
-                "💧 humidade mínima ${Math.round(periodo.humidadeMinima)} % · " +
-                "💨 vento médio ${Math.round(periodo.ventoMedioKmh)} km/h"
-            linhas += when {
-                periodo.diaBom && melhorDiaSecagem -> "É o melhor dos 5 dias."
-                periodo.diaBom -> "Dia bom, mas há outro melhor ou mais próximo."
-                periodo.horas < SECAGEM_HORAS_MINIMAS -> "Não chega: são precisas $SECAGEM_HORAS_MINIMAS h seguidas."
-                else -> "Não chega: é preciso score de ${SECAGEM_SCORE_MINIMO.toInt()} ou mais."
+            linhas += "👕 ${Math.round(periodo.score)}/10 · das ${periodo.horaInicio}h às ${periodo.horaFim}h"
+            linhas += "☀️ ${Math.round(periodo.horasDeSolDireto)} h de sol · " +
+                "💧 humidade mín. ${Math.round(periodo.humidadeMinima)} % · " +
+                "💨 ${Math.round(periodo.ventoMedioKmh)} km/h"
+            if (!periodo.diaBom) {
+                linhas += if (periodo.horas < SECAGEM_HORAS_MINIMAS) "Poucas horas secas seguidas." else "A roupa seca devagar."
             }
         }
     }
-    val motivos = listOfNotNull(
-        analise.excluidasPorChuva.takeIf { it > 0 }?.let { "$it com chuva prevista" },
-        analise.excluidasPorProbabilidade.takeIf { it > 0 }?.let { "$it com probabilidade de chuva acima de 20 %" },
-        analise.excluidasPorHumidade.takeIf { it > 0 }?.let { "$it com humidade de ${SECAGEM_HUMIDADE_MAXIMA.toInt()} % ou mais" },
-    )
-    if (motivos.isNotEmpty()) linhas += "Horas de dia que não contaram: " + motivos.joinToString(", ") + "."
     Column(
         Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp))
             .background(CorFundo.copy(alpha = 0.5f)).padding(10.dp),
