@@ -91,21 +91,15 @@ def sol_recortado(cx, cy, r):
 
 
 def vapor(cx_lista, y_baixo, y_cima, espessura=2.6, amplitude=2.0):
-    m = mascara(); d = ImageDraw.Draw(m)
+    """Linhas de vapor onduladas, desenhadas como uma fila densa de círculos (traço liso, sem falhas)."""
+    m = mascara(); d = ImageDraw.Draw(m); raio = espessura / 2 * U
     for cx in cx_lista:
-        pontos = []
-        for passo in range(60):
-            t = passo / 59
-            y = y_baixo + (y_cima - y_baixo) * t
-            x = cx + amplitude * math.sin(t * 2 * math.pi)
-            pontos.append((x * U, y * U))
-        d.line(pontos, fill=255, width=int(espessura * U), joint="curve")
-        for x, y in (pontos[0], pontos[-1]):
-            r = espessura / 2 * U
-            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+        for passo in range(600):
+            t = passo / 599
+            y = (y_baixo + (y_cima - y_baixo) * t) * U
+            x = (cx + amplitude * math.sin(t * 2 * math.pi)) * U
+            d.ellipse([x - raio, y - raio, x + raio, y + raio], fill=255)
     return m
-
-
 
 def gerar(pasta):
     # --- fundo: gradiente de pôr do sol (âmbar -> coral), as cores da marca
