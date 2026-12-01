@@ -425,12 +425,17 @@ private fun LinhaDoDia(
             Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 15.sp, color = CorAzul,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_CHUVA))
         }
-        if (melhorDiaSecagem && dia.secagem != null) {
-            val potencial = "%.1f".format(Locale("pt", "PT"), dia.secagem.potencialMilimetros)
+        if (dia.analiseSecagem.horasDeDiaAnalisadas > 0) {
+            val periodo = dia.secagem
+            val scoreArredondado = Math.round(periodo?.score ?: 0.0)
+            val janela = if (periodo != null) " · das ${periodo.horaInicio}h às ${periodo.horaFim}h" else ""
             Text(
-                "👕 Melhor dia para secar roupa: das ${dia.secagem.horaInicio}h às ${dia.secagem.horaFim}h " +
-                    "(potencial $potencial mm)",
-                fontSize = 13.sp, color = CorTextoSecagem, modifier = Modifier.padding(top = 6.dp),
+                if (melhorDiaSecagem) "👕 Melhor dia para secar roupa: $scoreArredondado/10$janela"
+                else "👕 Secagem $scoreArredondado/10$janela",
+                fontSize = 13.sp,
+                fontWeight = if (melhorDiaSecagem) FontWeight.Bold else FontWeight.Normal,
+                color = if (melhorDiaSecagem) CorTextoSecagem else CorTextoApagado,
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
         AnimatedVisibility(visible = aberto) {
@@ -456,17 +461,25 @@ private fun ResumoSecagem(dia: DiaPrevisto, melhorDiaSecagem: Boolean) {
     when {
         analise.horasDeDiaAnalisadas == 0 -> linhas += "👕 As horas de dia deste dia já passaram."
         periodo == null -> linhas += "👕 Nenhuma hora de dia conta como seca."
-        periodo.diaBom -> linhas += "👕 Bom para secar: das ${periodo.horaInicio}h às ${periodo.horaFim}h " +
-            "(${periodo.horas} h, potencial ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm)" +
-            if (melhorDiaSecagem) " — é o melhor dos 5 dias." else " — há um dia melhor ou mais próximo."
-        else -> linhas += "👕 Melhor período seco: das ${periodo.horaInicio}h às ${periodo.horaFim}h " +
-            "(${periodo.horas} h, ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm) — " +
-            "não chega (mínimo $SECAGEM_HORAS_MINIMAS h seguidas e ${"%.1f".format(portugues, SECAGEM_POTENCIAL_MINIMO_MM)} mm)."
+        else -> {
+            val score = "%.1f".format(portugues, periodo.score)
+            linhas += "👕 Score $score/10: das ${periodo.horaInicio}h às ${periodo.horaFim}h (${periodo.horas} h seguidas), " +
+                "a roupa consegue evaporar ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm."
+            linhas += "☀️ ${"%.1f".format(portugues, periodo.horasDeSolDireto)} h de sol direto · " +
+                "💧 humidade mínima ${Math.round(periodo.humidadeMinima)} % · " +
+                "💨 vento médio ${Math.round(periodo.ventoMedioNos)} nós"
+            linhas += when {
+                periodo.diaBom && melhorDiaSecagem -> "É o melhor dos 5 dias."
+                periodo.diaBom -> "Dia bom, mas há outro melhor ou mais próximo."
+                periodo.horas < SECAGEM_HORAS_MINIMAS -> "Não chega: são precisas $SECAGEM_HORAS_MINIMAS h seguidas."
+                else -> "Não chega: é preciso score de ${SECAGEM_SCORE_MINIMO.toInt()} ou mais."
+            }
+        }
     }
     val motivos = listOfNotNull(
         analise.excluidasPorChuva.takeIf { it > 0 }?.let { "$it com chuva prevista" },
         analise.excluidasPorProbabilidade.takeIf { it > 0 }?.let { "$it com probabilidade de chuva acima de 20 %" },
-        analise.excluidasPorHumidade.takeIf { it > 0 }?.let { "$it com humidade de 90 % ou mais" },
+        analise.excluidasPorHumidade.takeIf { it > 0 }?.let { "$it com humidade de ${SECAGEM_HUMIDADE_MAXIMA.toInt()} % ou mais" },
     )
     if (motivos.isNotEmpty()) linhas += "Horas de dia que não contaram: " + motivos.joinToString(", ") + "."
     Column(
@@ -529,6 +542,8 @@ private fun Legenda() {
         "Toca num dia para ver o detalhe de 4 em 4 horas.\n" +
             "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em nós.\n" +
             "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
+            "👕 Secagem de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
+            "(sol direto, ar seco e vento). 10 = dia de verão excelente; a amarelo, o melhor dia com 5 ou mais.\n" +
             "Dados: Open-Meteo.",
         fontSize = 12.sp, color = CorTextoApagado, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),

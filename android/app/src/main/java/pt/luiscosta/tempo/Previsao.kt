@@ -27,9 +27,19 @@ data class PeriodoSecagem(
     val horaFim: Int,
     val horas: Int,
     val potencialMilimetros: Double,
+    val horasDeSolDireto: Double,
+    val humidadeMinima: Double,
+    val somaDoVentoNos: Double,
 ) {
+    /** 0 a 10: milímetros evaporáveis face a um dia de verão excelente (3 mm). */
+    val score: Double
+        get() = minOf(10.0, 10.0 * potencialMilimetros / SECAGEM_MILIMETROS_DE_REFERENCIA)
+
+    val ventoMedioNos: Double
+        get() = somaDoVentoNos / horas
+
     val diaBom: Boolean
-        get() = horas >= SECAGEM_HORAS_MINIMAS && potencialMilimetros >= SECAGEM_POTENCIAL_MINIMO_MM
+        get() = horas >= SECAGEM_HORAS_MINIMAS && score >= SECAGEM_SCORE_MINIMO
 }
 
 /** Porque é que as horas de dia (ainda por vir) não contaram como "secas". */
@@ -63,15 +73,46 @@ data class Previsao(
     val obtidaEm: LocalDateTime,
 )
 
-// Regras do "melhor dia para secar roupa" (iguais às do widget do PC):
-// hora seca = de dia, chuva < 0,1 mm, probabilidade <= 20 %, humidade < 90 %;
-// potencial = soma da evapotranspiração de referência (ET0, FAO-56) dessas horas.
+// Regras do "melhor dia para secar roupa":
+// hora seca = de dia, chuva < 0,1 mm, probabilidade <= 20 %, humidade < 85 %;
+// potencial = soma da evaporação de uma superfície molhada (Penman, água livre) nessas horas,
+// com o sol direto a contar o dobro do difuso.
 const val SECAGEM_PROB_CHUVA_MAXIMA = 20.0
 const val SECAGEM_CHUVA_MAXIMA_MM = 0.1
-const val SECAGEM_HUMIDADE_MAXIMA = 90.0
+const val SECAGEM_HUMIDADE_MAXIMA = 85.0
 const val SECAGEM_HORAS_MINIMAS = 4
-const val SECAGEM_POTENCIAL_MINIMO_MM = 0.5
-const val SECAGEM_VANTAGEM_DIA_DISTANTE = 1.10
+const val SECAGEM_MILIMETROS_DE_REFERENCIA = 3.0
+const val SECAGEM_SCORE_MINIMO = 5.0
+const val SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0
+
+/**
+ * Evaporação de uma superfície molhada numa hora, em mm (equação de Penman para água livre,
+ * na forma de Shuttleworth). O sol direto conta o dobro do difuso; 70 % da radiação fica
+ * como radiação líquida (desconta o reflexo e a perda de calor por infravermelhos).
+ */
+fun evaporacaoPenmanNumaHora(
+    temperaturaGraus: Double,
+    humidadeRelativa: Double,
+    ventoNos: Double,
+    radiacaoDiretaWattsPorMetro: Double,
+    radiacaoDifusaWattsPorMetro: Double,
+): Double {
+    val calorLatenteVaporizacao = 2.45 // MJ/kg
+    val constantePsicrometrica = 0.066 // kPa/°C, perto do nível do mar
+    val pressaoSaturacao = 0.6108 * Math.exp(17.27 * temperaturaGraus / (temperaturaGraus + 237.3)) // kPa
+    val pressaoVapor = pressaoSaturacao * humidadeRelativa / 100.0
+    val declivePressaoSaturacao = 4098.0 * pressaoSaturacao / Math.pow(temperaturaGraus + 237.3, 2.0)
+    val ventoDoisMetrosMetrosPorSegundo = ventoNos * 0.5144 * 0.748 // de 10 m para 2 m de altura
+    val radiacaoEfetivaWattsPorMetro =
+        0.7 * (radiacaoDiretaWattsPorMetro + 0.5 * radiacaoDifusaWattsPorMetro)
+    val radiacaoMegajoulesPorHora = radiacaoEfetivaWattsPorMetro * 3600.0 / 1_000_000.0
+    val parcelaDoSol = declivePressaoSaturacao / (declivePressaoSaturacao + constantePsicrometrica) *
+        radiacaoMegajoulesPorHora / calorLatenteVaporizacao
+    val parcelaDoArSecoEVento = constantePsicrometrica / (declivePressaoSaturacao + constantePsicrometrica) *
+        6.43 * (1 + 0.536 * ventoDoisMetrosMetrosPorSegundo) *
+        maxOf(0.0, pressaoSaturacao - pressaoVapor) / calorLatenteVaporizacao / 24.0
+    return maxOf(0.0, parcelaDoSol + parcelaDoArSecoEVento)
+}
 
 private val horasInicioBlocos = setOf(0, 4, 8, 12, 16, 20)
 private val iconeDeNoite = mapOf("sol" to "lua", "parcial" to "lua_parcial", "aguaceiros" to "chuva")
@@ -117,8 +158,8 @@ suspend fun obterPrevisao(local: Local): Previsao = withContext(Dispatchers.IO) 
     ).joinToString(",")
     val variaveisHorarias = listOf(
         "weather_code", "temperature_2m", "precipitation_probability", "precipitation",
-        "wind_speed_10m", "wind_gusts_10m", "is_day", "et0_fao_evapotranspiration",
-        "relative_humidity_2m",
+        "wind_speed_10m", "wind_gusts_10m", "is_day", "relative_humidity_2m",
+        "direct_radiation", "diffuse_radiation", "sunshine_duration",
     ).joinToString(",")
     val endereco = "https://api.open-meteo.com/v1/forecast" +
         "?latitude=${local.latitude}&longitude=${local.longitude}" +
@@ -194,15 +235,27 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
             periodoAtualPorData[data] = null
             continue
         }
-        val evapotranspiracao = horario.optJSONArray("et0_fao_evapotranspiration").numeroNaPosicao(posicao) ?: 0.0
+        val humidadeDaHora = humidade ?: continue
+        val ventoNos = horario.optJSONArray("wind_speed_10m").numeroNaPosicao(posicao) ?: 0.0
+        val evaporacao = evaporacaoPenmanNumaHora(
+            temperaturaGraus = horario.optJSONArray("temperature_2m").numeroNaPosicao(posicao) ?: 15.0,
+            humidadeRelativa = humidadeDaHora,
+            ventoNos = ventoNos,
+            radiacaoDiretaWattsPorMetro = horario.optJSONArray("direct_radiation").numeroNaPosicao(posicao) ?: 0.0,
+            radiacaoDifusaWattsPorMetro = horario.optJSONArray("diffuse_radiation").numeroNaPosicao(posicao) ?: 0.0,
+        )
+        val horasDeSol = (horario.optJSONArray("sunshine_duration").numeroNaPosicao(posicao) ?: 0.0) / 3600.0
         val periodoAnterior = periodoAtualPorData[data]
         val periodo = if (periodoAnterior == null) {
-            PeriodoSecagem(hora, hora + 1, 1, evapotranspiracao)
+            PeriodoSecagem(hora, hora + 1, 1, evaporacao, horasDeSol, humidadeDaHora, ventoNos)
         } else {
             periodoAnterior.copy(
                 horaFim = hora + 1,
                 horas = periodoAnterior.horas + 1,
-                potencialMilimetros = periodoAnterior.potencialMilimetros + evapotranspiracao,
+                potencialMilimetros = periodoAnterior.potencialMilimetros + evaporacao,
+                horasDeSolDireto = periodoAnterior.horasDeSolDireto + horasDeSol,
+                humidadeMinima = minOf(periodoAnterior.humidadeMinima, humidadeDaHora),
+                somaDoVentoNos = periodoAnterior.somaDoVentoNos + ventoNos,
             )
         }
         periodoAtualPorData[data] = periodo
@@ -248,7 +301,7 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
     )
 }
 
-/** O dia bom mais próximo ganha, a não ser que um dia mais distante seja 10 % melhor. */
+/** O dia bom (score >= 5) mais próximo ganha, a não ser que um mais distante tenha pelo menos 1 ponto a mais. */
 fun indiceMelhorDiaSecagem(dias: List<DiaPrevisto>): Int? {
     var indiceMelhor: Int? = null
     dias.forEachIndexed { indiceDia, dia ->
@@ -256,7 +309,7 @@ fun indiceMelhorDiaSecagem(dias: List<DiaPrevisto>): Int? {
         if (!periodo.diaBom) return@forEachIndexed
         val atual = indiceMelhor
         if (atual == null ||
-            periodo.potencialMilimetros > dias[atual].secagem!!.potencialMilimetros * SECAGEM_VANTAGEM_DIA_DISTANTE
+            periodo.score >= dias[atual].secagem!!.score + SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS
         ) {
             indiceMelhor = indiceDia
         }
