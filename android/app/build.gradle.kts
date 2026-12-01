@@ -12,8 +12,8 @@ android {
         applicationId = "pt.luiscosta.tempo"
         minSdk = 26          // Android 8.0 ou mais recente
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.3"
+        versionCode = 14
+        versionName = "1.4"
     }
 
     // Chave de testes fixa (está no repositório): só para versões de teste no computador.

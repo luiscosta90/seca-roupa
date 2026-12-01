@@ -624,9 +624,10 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
 
 @Composable
 private fun Legenda() {
+    val versaoDaApp = versaoInstalada(LocalContext.current)
     Text(
         "Puxa para atualizar · toca num dia para mais detalhe\n" +
-            "Vento (rajada) em km/h · dados Open-Meteo",
+            "Vento (rajada) em km/h · dados Open-Meteo\n\nv$versaoDaApp",
         fontSize = 12.sp, color = CorTextoApagado, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
     )
