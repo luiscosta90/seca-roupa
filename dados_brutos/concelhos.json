@@ -1,0 +1,2158 @@
+[
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Águeda",
+  "codigo_ine": "0101",
+  "latitude": 40.5951,
+  "longitude": -8.40177
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Albergaria-a-velha",
+  "codigo_ine": "0102",
+  "latitude": 40.69446,
+  "longitude": -8.52016
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Anadia",
+  "codigo_ine": "0103",
+  "latitude": 40.45394,
+  "longitude": -8.44566
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Arouca",
+  "codigo_ine": "0104",
+  "latitude": 40.93045,
+  "longitude": -8.26167
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Aveiro",
+  "codigo_ine": "0105",
+  "latitude": 40.62802,
+  "longitude": -8.64231
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Castelo de Paiva",
+  "codigo_ine": "0106",
+  "latitude": 41.02121,
+  "longitude": -8.31544
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Espinho",
+  "codigo_ine": "0107",
+  "latitude": 40.99527,
+  "longitude": -8.62337
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Estarreja",
+  "codigo_ine": "0108",
+  "latitude": 40.76125,
+  "longitude": -8.58928
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Ílhavo",
+  "codigo_ine": "0110",
+  "latitude": 40.61115,
+  "longitude": -8.69209
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Mealhada",
+  "codigo_ine": "0111",
+  "latitude": 40.34759,
+  "longitude": -8.44186
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Murtosa",
+  "codigo_ine": "0112",
+  "latitude": 40.76086,
+  "longitude": -8.66428
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Oliveira de Azeméis",
+  "codigo_ine": "0113",
+  "latitude": 40.84809,
+  "longitude": -8.46799
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Oliveira do Bairro",
+  "codigo_ine": "0114",
+  "latitude": 40.51473,
+  "longitude": -8.545
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Ovar",
+  "codigo_ine": "0115",
+  "latitude": 40.88596,
+  "longitude": -8.60961
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Santa Maria da Feira",
+  "codigo_ine": "0109",
+  "latitude": 40.96281,
+  "longitude": -8.50091
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "São João da Madeira",
+  "codigo_ine": "0116",
+  "latitude": 40.89772,
+  "longitude": -8.49283
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Sever do Vouga",
+  "codigo_ine": "0117",
+  "latitude": 40.71834,
+  "longitude": -8.3442
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Vagos",
+  "codigo_ine": "0118",
+  "latitude": 40.50349,
+  "longitude": -8.69586
+ },
+ {
+  "distrito_geoapi": "Aveiro",
+  "concelho": "Vale de Cambra",
+  "codigo_ine": "0119",
+  "latitude": 40.8334,
+  "longitude": -8.33575
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Aljustrel",
+  "codigo_ine": "0201",
+  "latitude": 37.89018,
+  "longitude": -8.19216
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Almodôvar",
+  "codigo_ine": "0202",
+  "latitude": 37.4751,
+  "longitude": -8.08116
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Alvito",
+  "codigo_ine": "0203",
+  "latitude": 38.23995,
+  "longitude": -8.04553
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Barrancos",
+  "codigo_ine": "0204",
+  "latitude": 38.15459,
+  "longitude": -7.07115
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Beja",
+  "codigo_ine": "0205",
+  "latitude": 37.96952,
+  "longitude": -7.85789
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Castro Verde",
+  "codigo_ine": "0206",
+  "latitude": 37.69429,
+  "longitude": -8.04778
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Cuba",
+  "codigo_ine": "0207",
+  "latitude": 38.20555,
+  "longitude": -7.92015
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Ferreira do Alentejo",
+  "codigo_ine": "0208",
+  "latitude": 38.09437,
+  "longitude": -8.19336
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Mértola",
+  "codigo_ine": "0209",
+  "latitude": 37.6407,
+  "longitude": -7.68026
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Moura",
+  "codigo_ine": "0210",
+  "latitude": 38.14588,
+  "longitude": -7.2598
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Odemira",
+  "codigo_ine": "0211",
+  "latitude": 37.62231,
+  "longitude": -8.5657
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Ourique",
+  "codigo_ine": "0212",
+  "latitude": 37.63596,
+  "longitude": -8.30127
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Serpa",
+  "codigo_ine": "0213",
+  "latitude": 37.9588,
+  "longitude": -7.46529
+ },
+ {
+  "distrito_geoapi": "Beja",
+  "concelho": "Vidigueira",
+  "codigo_ine": "0214",
+  "latitude": 38.16107,
+  "longitude": -7.6839
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Amares",
+  "codigo_ine": "0301",
+  "latitude": 41.65171,
+  "longitude": -8.33791
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Barcelos",
+  "codigo_ine": "0302",
+  "latitude": 41.53421,
+  "longitude": -8.62022
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Braga",
+  "codigo_ine": "0303",
+  "latitude": 41.54047,
+  "longitude": -8.41078
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Cabeceiras de Basto",
+  "codigo_ine": "0304",
+  "latitude": 41.53173,
+  "longitude": -7.93979
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Celorico de Basto",
+  "codigo_ine": "0305",
+  "latitude": 41.40337,
+  "longitude": -8.04178
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Esposende",
+  "codigo_ine": "0306",
+  "latitude": 41.54554,
+  "longitude": -8.75613
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Fafe",
+  "codigo_ine": "0307",
+  "latitude": 41.46939,
+  "longitude": -8.15157
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Guimarães",
+  "codigo_ine": "0308",
+  "latitude": 41.46562,
+  "longitude": -8.31205
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Póvoa de Lanhoso",
+  "codigo_ine": "0309",
+  "latitude": 41.58724,
+  "longitude": -8.24562
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Terras de Bouro",
+  "codigo_ine": "0310",
+  "latitude": 41.73506,
+  "longitude": -8.20381
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Vieira do Minho",
+  "codigo_ine": "0311",
+  "latitude": 41.62357,
+  "longitude": -8.12055
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Vila Nova de Famalicão",
+  "codigo_ine": "0312",
+  "latitude": 41.40868,
+  "longitude": -8.50006
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Vila Verde",
+  "codigo_ine": "0313",
+  "latitude": 41.66975,
+  "longitude": -8.42678
+ },
+ {
+  "distrito_geoapi": "Braga",
+  "concelho": "Vizela",
+  "codigo_ine": "0314",
+  "latitude": 41.37342,
+  "longitude": -8.28711
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Alfândega da fé",
+  "codigo_ine": "0401",
+  "latitude": 41.35556,
+  "longitude": -6.94502
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Bragança",
+  "codigo_ine": "0402",
+  "latitude": 41.76355,
+  "longitude": -6.735
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Carrazeda de Ansiães",
+  "codigo_ine": "0403",
+  "latitude": 41.23701,
+  "longitude": -7.30922
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Freixo de Espada à Cinta",
+  "codigo_ine": "0404",
+  "latitude": 41.13657,
+  "longitude": -6.84173
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Macedo de Cavaleiros",
+  "codigo_ine": "0405",
+  "latitude": 41.55752,
+  "longitude": -6.89406
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Miranda do Douro",
+  "codigo_ine": "0406",
+  "latitude": 41.50996,
+  "longitude": -6.36084
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Mirandela",
+  "codigo_ine": "0407",
+  "latitude": 41.53446,
+  "longitude": -7.19803
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Mogadouro",
+  "codigo_ine": "0408",
+  "latitude": 41.33038,
+  "longitude": -6.66954
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Torre de Moncorvo",
+  "codigo_ine": "0409",
+  "latitude": 41.17113,
+  "longitude": -7.01094
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Vila Flor",
+  "codigo_ine": "0410",
+  "latitude": 41.32031,
+  "longitude": -7.1654
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Vimioso",
+  "codigo_ine": "0411",
+  "latitude": 41.56945,
+  "longitude": -6.52242
+ },
+ {
+  "distrito_geoapi": "Bragança",
+  "concelho": "Vinhais",
+  "codigo_ine": "0412",
+  "latitude": 41.83095,
+  "longitude": -7.03728
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Belmonte",
+  "codigo_ine": "0501",
+  "latitude": 40.3303,
+  "longitude": -7.33153
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Castelo Branco",
+  "codigo_ine": "0502",
+  "latitude": 39.86225,
+  "longitude": -7.51495
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Covilhã",
+  "codigo_ine": "0503",
+  "latitude": 40.26594,
+  "longitude": -7.57641
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Fundão",
+  "codigo_ine": "0504",
+  "latitude": 40.12501,
+  "longitude": -7.53459
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Idanha-a-nova",
+  "codigo_ine": "0505",
+  "latitude": 39.87687,
+  "longitude": -7.11275
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Oleiros",
+  "codigo_ine": "0506",
+  "latitude": 39.93493,
+  "longitude": -7.88966
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Penamacor",
+  "codigo_ine": "0507",
+  "latitude": 40.18691,
+  "longitude": -7.12574
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Proença-a-nova",
+  "codigo_ine": "0508",
+  "latitude": 39.7182,
+  "longitude": -7.88771
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Sertã",
+  "codigo_ine": "0509",
+  "latitude": 39.83784,
+  "longitude": -8.10449
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Vila de Rei",
+  "codigo_ine": "0510",
+  "latitude": 39.68558,
+  "longitude": -8.1441
+ },
+ {
+  "distrito_geoapi": "Castelo Branco",
+  "concelho": "Vila Velha de Ródão",
+  "codigo_ine": "0511",
+  "latitude": 39.66628,
+  "longitude": -7.6584
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Arganil",
+  "codigo_ine": "0601",
+  "latitude": 40.22022,
+  "longitude": -7.99487
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Cantanhede",
+  "codigo_ine": "0602",
+  "latitude": 40.36544,
+  "longitude": -8.66366
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Coimbra",
+  "codigo_ine": "0603",
+  "latitude": 40.22547,
+  "longitude": -8.45229
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Condeixa-a-nova",
+  "codigo_ine": "0604",
+  "latitude": 40.10416,
+  "longitude": -8.49482
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Figueira da Foz",
+  "codigo_ine": "0605",
+  "latitude": 40.16972,
+  "longitude": -8.80456
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Góis",
+  "codigo_ine": "0606",
+  "latitude": 40.08655,
+  "longitude": -8.06453
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Lousã",
+  "codigo_ine": "0607",
+  "latitude": 40.12881,
+  "longitude": -8.2315
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Mira",
+  "codigo_ine": "0608",
+  "latitude": 40.44568,
+  "longitude": -8.75383
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Miranda do Corvo",
+  "codigo_ine": "0609",
+  "latitude": 40.11022,
+  "longitude": -8.3239
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Montemor-o-velho",
+  "codigo_ine": "0610",
+  "latitude": 40.21157,
+  "longitude": -8.66132
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Oliveira do Hospital",
+  "codigo_ine": "0611",
+  "latitude": 40.37902,
+  "longitude": -7.86997
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Pampilhosa da Serra",
+  "codigo_ine": "0612",
+  "latitude": 40.07186,
+  "longitude": -7.93224
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Penacova",
+  "codigo_ine": "0613",
+  "latitude": 40.29471,
+  "longitude": -8.24895
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Penela",
+  "codigo_ine": "0614",
+  "latitude": 40.00449,
+  "longitude": -8.37235
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Soure",
+  "codigo_ine": "0615",
+  "latitude": 40.06239,
+  "longitude": -8.59426
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Tábua",
+  "codigo_ine": "0616",
+  "latitude": 40.33234,
+  "longitude": -8.01649
+ },
+ {
+  "distrito_geoapi": "Coimbra",
+  "concelho": "Vila Nova de Poiares",
+  "codigo_ine": "0617",
+  "latitude": 40.21537,
+  "longitude": -8.25197
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Albufeira",
+  "codigo_ine": "0801",
+  "latitude": 37.1444,
+  "longitude": -8.22833
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Alcoutim",
+  "codigo_ine": "0802",
+  "latitude": 37.40235,
+  "longitude": -7.66696
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Aljezur",
+  "codigo_ine": "0803",
+  "latitude": 37.29621,
+  "longitude": -8.79643
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Castro Marim",
+  "codigo_ine": "0804",
+  "latitude": 37.28087,
+  "longitude": -7.52482
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Faro",
+  "codigo_ine": "0805",
+  "latitude": 37.05375,
+  "longitude": -7.90792
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Lagoa",
+  "codigo_ine": "0806",
+  "latitude": 37.13261,
+  "longitude": -8.45089
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Lagos",
+  "codigo_ine": "0807",
+  "latitude": 37.15312,
+  "longitude": -8.73618
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Loulé",
+  "codigo_ine": "0808",
+  "latitude": 37.21426,
+  "longitude": -8.05515
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Monchique",
+  "codigo_ine": "0809",
+  "latitude": 37.3109,
+  "longitude": -8.58756
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Olhão",
+  "codigo_ine": "0810",
+  "latitude": 37.06462,
+  "longitude": -7.80656
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Portimão",
+  "codigo_ine": "0811",
+  "latitude": 37.19417,
+  "longitude": -8.58493
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "São Brás de Alportel",
+  "codigo_ine": "0812",
+  "latitude": 37.19564,
+  "longitude": -7.87546
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Silves",
+  "codigo_ine": "0813",
+  "latitude": 37.26401,
+  "longitude": -8.35617
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Tavira",
+  "codigo_ine": "0814",
+  "latitude": 37.22053,
+  "longitude": -7.742
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Vila do Bispo",
+  "codigo_ine": "0815",
+  "latitude": 37.07946,
+  "longitude": -8.8849
+ },
+ {
+  "distrito_geoapi": "Faro",
+  "concelho": "Vila Real de Santo António",
+  "codigo_ine": "0816",
+  "latitude": 37.20072,
+  "longitude": -7.48396
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Aguiar da Beira",
+  "codigo_ine": "0901",
+  "latitude": 40.7818,
+  "longitude": -7.52505
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Almeida",
+  "codigo_ine": "0902",
+  "latitude": 40.63005,
+  "longitude": -6.92292
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Celorico da Beira",
+  "codigo_ine": "0903",
+  "latitude": 40.61224,
+  "longitude": -7.38331
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Figueira de Castelo Rodrigo",
+  "codigo_ine": "0904",
+  "latitude": 40.89246,
+  "longitude": -6.9612
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Fornos de Algodres",
+  "codigo_ine": "0905",
+  "latitude": 40.65784,
+  "longitude": -7.50459
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Gouveia",
+  "codigo_ine": "0906",
+  "latitude": 40.49775,
+  "longitude": -7.58818
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Guarda",
+  "codigo_ine": "0907",
+  "latitude": 40.54079,
+  "longitude": -7.25003
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Manteigas",
+  "codigo_ine": "0908",
+  "latitude": 40.38642,
+  "longitude": -7.51588
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Mêda",
+  "codigo_ine": "0909",
+  "latitude": 40.93031,
+  "longitude": -7.25674
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Pinhel",
+  "codigo_ine": "0910",
+  "latitude": 40.77943,
+  "longitude": -7.10814
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Sabugal",
+  "codigo_ine": "0911",
+  "latitude": 40.40345,
+  "longitude": -7.05676
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Seia",
+  "codigo_ine": "0912",
+  "latitude": 40.38272,
+  "longitude": -7.71633
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Trancoso",
+  "codigo_ine": "0913",
+  "latitude": 40.80563,
+  "longitude": -7.32666
+ },
+ {
+  "distrito_geoapi": "Guarda",
+  "concelho": "Vila Nova de Foz Côa",
+  "codigo_ine": "0914",
+  "latitude": 41.0511,
+  "longitude": -7.16119
+ },
+ {
+  "distrito_geoapi": "Ilha Das Flores",
+  "concelho": "Lajes Das Flores",
+  "codigo_ine": "4801",
+  "latitude": 39.43029,
+  "longitude": -31.20772
+ },
+ {
+  "distrito_geoapi": "Ilha Das Flores",
+  "concelho": "Santa Cruz Das Flores",
+  "codigo_ine": "4802",
+  "latitude": 39.47448,
+  "longitude": -31.19055
+ },
+ {
+  "distrito_geoapi": "Ilha Terceira",
+  "concelho": "Angra do Heroísmo",
+  "codigo_ine": "4301",
+  "latitude": 38.7206,
+  "longitude": -27.22275
+ },
+ {
+  "distrito_geoapi": "Ilha Terceira",
+  "concelho": "Praia da Vitória",
+  "codigo_ine": "4302",
+  "latitude": 38.73932,
+  "longitude": -27.15993
+ },
+ {
+  "distrito_geoapi": "Ilha da Graciosa",
+  "concelho": "Santa Cruz da Graciosa",
+  "codigo_ine": "4401",
+  "latitude": 39.0529,
+  "longitude": -28.01018
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Calheta",
+  "codigo_ine": "3101",
+  "latitude": 32.77159,
+  "longitude": -17.17073
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Câmara de Lobos",
+  "codigo_ine": "3102",
+  "latitude": 32.70331,
+  "longitude": -16.97972
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Funchal",
+  "codigo_ine": "3103",
+  "latitude": 31.38222,
+  "longitude": -16.41168
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Machico",
+  "codigo_ine": "3104",
+  "latitude": 32.74403,
+  "longitude": -16.7804
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Ponta do Sol",
+  "codigo_ine": "3105",
+  "latitude": 32.72425,
+  "longitude": -17.09377
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Porto Moniz",
+  "codigo_ine": "3106",
+  "latitude": 32.81889,
+  "longitude": -17.14799
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Ribeira Brava",
+  "codigo_ine": "3107",
+  "latitude": 32.70513,
+  "longitude": -17.03502
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Santa Cruz",
+  "codigo_ine": "3108",
+  "latitude": 32.56926,
+  "longitude": -16.67955
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "Santana",
+  "codigo_ine": "3109",
+  "latitude": 32.77775,
+  "longitude": -16.90561
+ },
+ {
+  "distrito_geoapi": "Ilha da Madeira",
+  "concelho": "São Vicente",
+  "codigo_ine": "3110",
+  "latitude": 32.78837,
+  "longitude": -17.01509
+ },
+ {
+  "distrito_geoapi": "Ilha de Porto Santo",
+  "concelho": "Porto Santo",
+  "codigo_ine": "3201",
+  "latitude": 33.06214,
+  "longitude": -16.34406
+ },
+ {
+  "distrito_geoapi": "Ilha de Santa Maria",
+  "concelho": "Vila do Porto",
+  "codigo_ine": "4101",
+  "latitude": 36.97261,
+  "longitude": -25.09937
+ },
+ {
+  "distrito_geoapi": "Ilha de São Jorge",
+  "concelho": "Calheta de São Jorge",
+  "codigo_ine": "4501",
+  "latitude": 38.59988,
+  "longitude": -27.90829
+ },
+ {
+  "distrito_geoapi": "Ilha de São Jorge",
+  "concelho": "Velas",
+  "codigo_ine": "4502",
+  "latitude": 38.6912,
+  "longitude": -28.16671
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Lagoa (açores)",
+  "codigo_ine": "4201",
+  "latitude": 37.74293,
+  "longitude": -25.54496
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Nordeste",
+  "codigo_ine": "4202",
+  "latitude": 37.81825,
+  "longitude": -25.22136
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Ponta Delgada",
+  "codigo_ine": "4203",
+  "latitude": 37.82164,
+  "longitude": -25.72077
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Povoação",
+  "codigo_ine": "4204",
+  "latitude": 37.76711,
+  "longitude": -25.25666
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Ribeira Grande",
+  "codigo_ine": "4205",
+  "latitude": 37.81371,
+  "longitude": -25.45558
+ },
+ {
+  "distrito_geoapi": "Ilha de São Miguel",
+  "concelho": "Vila Franca do Campo",
+  "codigo_ine": "4206",
+  "latitude": 37.74475,
+  "longitude": -25.41559
+ },
+ {
+  "distrito_geoapi": "Ilha do Corvo",
+  "concelho": "Corvo",
+  "codigo_ine": "4901",
+  "latitude": 39.69771,
+  "longitude": -31.1055
+ },
+ {
+  "distrito_geoapi": "Ilha do Faial",
+  "concelho": "Horta",
+  "codigo_ine": "4701",
+  "latitude": 38.57963,
+  "longitude": -28.71645
+ },
+ {
+  "distrito_geoapi": "Ilha do Pico",
+  "concelho": "Lajes do Pico",
+  "codigo_ine": "4601",
+  "latitude": 38.42988,
+  "longitude": -28.21425
+ },
+ {
+  "distrito_geoapi": "Ilha do Pico",
+  "concelho": "Madalena",
+  "codigo_ine": "4602",
+  "latitude": 38.48653,
+  "longitude": -28.45283
+ },
+ {
+  "distrito_geoapi": "Ilha do Pico",
+  "concelho": "São Roque do Pico",
+  "codigo_ine": "4603",
+  "latitude": 38.49717,
+  "longitude": -28.28296
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Alcobaça",
+  "codigo_ine": "1001",
+  "latitude": 39.56312,
+  "longitude": -9.00775
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Alvaiázere",
+  "codigo_ine": "1002",
+  "latitude": 39.81605,
+  "longitude": -8.39251
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Ansião",
+  "codigo_ine": "1003",
+  "latitude": 39.94114,
+  "longitude": -8.4368
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Batalha",
+  "codigo_ine": "1004",
+  "latitude": 39.6232,
+  "longitude": -8.77247
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Bombarral",
+  "codigo_ine": "1005",
+  "latitude": 39.27491,
+  "longitude": -9.16189
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Caldas da Rainha",
+  "codigo_ine": "1006",
+  "latitude": 39.4006,
+  "longitude": -9.10914
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Castanheira de Pêra",
+  "codigo_ine": "1007",
+  "latitude": 40.01784,
+  "longitude": -8.19204
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Figueiró Dos Vinhos",
+  "codigo_ine": "1008",
+  "latitude": 39.93028,
+  "longitude": -8.28686
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Leiria",
+  "codigo_ine": "1009",
+  "latitude": 39.80115,
+  "longitude": -8.79575
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Marinha Grande",
+  "codigo_ine": "1010",
+  "latitude": 39.78956,
+  "longitude": -8.95414
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Nazaré",
+  "codigo_ine": "1011",
+  "latitude": 39.58058,
+  "longitude": -9.0432
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Óbidos",
+  "codigo_ine": "1012",
+  "latitude": 39.36812,
+  "longitude": -9.17527
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Pedrógão Grande",
+  "codigo_ine": "1013",
+  "latitude": 39.94336,
+  "longitude": -8.18472
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Peniche",
+  "codigo_ine": "1014",
+  "latitude": 39.35226,
+  "longitude": -9.38673
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Pombal",
+  "codigo_ine": "1015",
+  "latitude": 39.9112,
+  "longitude": -8.70111
+ },
+ {
+  "distrito_geoapi": "Leiria",
+  "concelho": "Porto de Mós",
+  "codigo_ine": "1016",
+  "latitude": 39.55838,
+  "longitude": -8.81047
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Alenquer",
+  "codigo_ine": "1101",
+  "latitude": 39.09472,
+  "longitude": -9.04128
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Amadora",
+  "codigo_ine": "1115",
+  "latitude": 38.75949,
+  "longitude": -9.23156
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Arruda Dos Vinhos",
+  "codigo_ine": "1102",
+  "latitude": 38.97512,
+  "longitude": -9.10021
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Azambuja",
+  "codigo_ine": "1103",
+  "latitude": 39.1308,
+  "longitude": -8.8933
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Cadaval",
+  "codigo_ine": "1104",
+  "latitude": 39.23981,
+  "longitude": -9.07683
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Cascais",
+  "codigo_ine": "1105",
+  "latitude": 38.72244,
+  "longitude": -9.39731
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Lisboa",
+  "codigo_ine": "1106",
+  "latitude": 38.7384,
+  "longitude": -9.16214
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Loures",
+  "codigo_ine": "1107",
+  "latitude": 38.85786,
+  "longitude": -9.15738
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Lourinhã",
+  "codigo_ine": "1108",
+  "latitude": 39.24611,
+  "longitude": -9.26374
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Mafra",
+  "codigo_ine": "1109",
+  "latitude": 38.96358,
+  "longitude": -9.29361
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Odivelas",
+  "codigo_ine": "1116",
+  "latitude": 38.79538,
+  "longitude": -9.1955
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Oeiras",
+  "codigo_ine": "1110",
+  "latitude": 38.71255,
+  "longitude": -9.27044
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Sintra",
+  "codigo_ine": "1111",
+  "latitude": 38.83551,
+  "longitude": -9.36061
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Sobral de Monte Agraço",
+  "codigo_ine": "1112",
+  "latitude": 38.9919,
+  "longitude": -9.16956
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Torres Vedras",
+  "codigo_ine": "1113",
+  "latitude": 39.11014,
+  "longitude": -9.27391
+ },
+ {
+  "distrito_geoapi": "Lisboa",
+  "concelho": "Vila Franca de Xira",
+  "codigo_ine": "1114",
+  "latitude": 38.91241,
+  "longitude": -8.97999
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Alter do Chão",
+  "codigo_ine": "1201",
+  "latitude": 39.22349,
+  "longitude": -7.70023
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Arronches",
+  "codigo_ine": "1202",
+  "latitude": 39.10712,
+  "longitude": -7.25021
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Avis",
+  "codigo_ine": "1203",
+  "latitude": 39.07969,
+  "longitude": -7.92433
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Campo Maior",
+  "codigo_ine": "1204",
+  "latitude": 39.01212,
+  "longitude": -7.05024
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Castelo de Vide",
+  "codigo_ine": "1205",
+  "latitude": 39.47592,
+  "longitude": -7.48842
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Crato",
+  "codigo_ine": "1206",
+  "latitude": 39.30806,
+  "longitude": -7.68419
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Elvas",
+  "codigo_ine": "1207",
+  "latitude": 38.90434,
+  "longitude": -7.22858
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Fronteira",
+  "codigo_ine": "1208",
+  "latitude": 39.07885,
+  "longitude": -7.64227
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Gavião",
+  "codigo_ine": "1209",
+  "latitude": 39.44957,
+  "longitude": -7.87717
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Marvão",
+  "codigo_ine": "1210",
+  "latitude": 39.4041,
+  "longitude": -7.36355
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Monforte",
+  "codigo_ine": "1211",
+  "latitude": 39.02777,
+  "longitude": -7.43303
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Nisa",
+  "codigo_ine": "1212",
+  "latitude": 39.52046,
+  "longitude": -7.6817
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Ponte de Sor",
+  "codigo_ine": "1213",
+  "latitude": 39.18143,
+  "longitude": -8.08412
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Portalegre",
+  "codigo_ine": "1214",
+  "latitude": 39.27249,
+  "longitude": -7.395
+ },
+ {
+  "distrito_geoapi": "Portalegre",
+  "concelho": "Sousel",
+  "codigo_ine": "1215",
+  "latitude": 38.95906,
+  "longitude": -7.72723
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Amarante",
+  "codigo_ine": "1301",
+  "latitude": 41.28232,
+  "longitude": -8.05518
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Baião",
+  "codigo_ine": "1302",
+  "latitude": 41.16928,
+  "longitude": -7.99552
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Felgueiras",
+  "codigo_ine": "1303",
+  "latitude": 41.35289,
+  "longitude": -8.19487
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Gondomar",
+  "codigo_ine": "1304",
+  "latitude": 41.10235,
+  "longitude": -8.47834
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Lousada",
+  "codigo_ine": "1305",
+  "latitude": 41.29104,
+  "longitude": -8.26562
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Maia",
+  "codigo_ine": "1306",
+  "latitude": 41.2375,
+  "longitude": -8.60462
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Marco de Canaveses",
+  "codigo_ine": "1307",
+  "latitude": 41.16161,
+  "longitude": -8.16713
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Matosinhos",
+  "codigo_ine": "1308",
+  "latitude": 41.2223,
+  "longitude": -8.6623
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Paços de Ferreira",
+  "codigo_ine": "1309",
+  "latitude": 41.28984,
+  "longitude": -8.38488
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Paredes",
+  "codigo_ine": "1310",
+  "latitude": 41.16403,
+  "longitude": -8.38508
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Penafiel",
+  "codigo_ine": "1311",
+  "latitude": 41.14406,
+  "longitude": -8.28076
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Porto",
+  "codigo_ine": "1312",
+  "latitude": 41.16214,
+  "longitude": -8.62195
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Póvoa de Varzim",
+  "codigo_ine": "1313",
+  "latitude": 41.41827,
+  "longitude": -8.68985
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Santo Tirso",
+  "codigo_ine": "1314",
+  "latitude": 41.31118,
+  "longitude": -8.41815
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Trofa",
+  "codigo_ine": "1318",
+  "latitude": 41.30255,
+  "longitude": -8.57033
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Valongo",
+  "codigo_ine": "1315",
+  "latitude": 41.20489,
+  "longitude": -8.50536
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Vila do Conde",
+  "codigo_ine": "1316",
+  "latitude": 41.3406,
+  "longitude": -8.68929
+ },
+ {
+  "distrito_geoapi": "Porto",
+  "concelho": "Vila Nova de Gaia",
+  "codigo_ine": "1317",
+  "latitude": 41.07839,
+  "longitude": -8.56216
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Abrantes",
+  "codigo_ine": "1401",
+  "latitude": 39.4399,
+  "longitude": -8.14751
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Alcanena",
+  "codigo_ine": "1402",
+  "latitude": 39.48061,
+  "longitude": -8.69043
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Almeirim",
+  "codigo_ine": "1403",
+  "latitude": 39.168,
+  "longitude": -8.57536
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Alpiarça",
+  "codigo_ine": "1404",
+  "latitude": 39.23882,
+  "longitude": -8.56336
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Benavente",
+  "codigo_ine": "1405",
+  "latitude": 38.88172,
+  "longitude": -8.81063
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Cartaxo",
+  "codigo_ine": "1406",
+  "latitude": 39.13502,
+  "longitude": -8.79799
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Chamusca",
+  "codigo_ine": "1407",
+  "latitude": 39.26746,
+  "longitude": -8.37657
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Constância",
+  "codigo_ine": "1408",
+  "latitude": 39.42216,
+  "longitude": -8.29267
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Coruche",
+  "codigo_ine": "1409",
+  "latitude": 38.93643,
+  "longitude": -8.42692
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Entroncamento",
+  "codigo_ine": "1410",
+  "latitude": 39.46597,
+  "longitude": -8.47764
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Ferreira do Zêzere",
+  "codigo_ine": "1411",
+  "latitude": 39.72388,
+  "longitude": -8.32901
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Golegã",
+  "codigo_ine": "1412",
+  "latitude": 39.38808,
+  "longitude": -8.5129
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Mação",
+  "codigo_ine": "1413",
+  "latitude": 39.60862,
+  "longitude": -7.95865
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Ourém",
+  "codigo_ine": "1421",
+  "latitude": 39.68727,
+  "longitude": -8.56267
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Rio Maior",
+  "codigo_ine": "1414",
+  "latitude": 39.35046,
+  "longitude": -8.89232
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Salvaterra de Magos",
+  "codigo_ine": "1415",
+  "latitude": 39.04715,
+  "longitude": -8.69523
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Santarém",
+  "codigo_ine": "1416",
+  "latitude": 39.32588,
+  "longitude": -8.72817
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Sardoal",
+  "codigo_ine": "1417",
+  "latitude": 39.56197,
+  "longitude": -8.13808
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Tomar",
+  "codigo_ine": "1418",
+  "latitude": 39.59219,
+  "longitude": -8.37447
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Torres Novas",
+  "codigo_ine": "1419",
+  "latitude": 39.51462,
+  "longitude": -8.56205
+ },
+ {
+  "distrito_geoapi": "Santarém",
+  "concelho": "Vila Nova da Barquinha",
+  "codigo_ine": "1420",
+  "latitude": 39.48403,
+  "longitude": -8.39742
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Alcácer do Sal",
+  "codigo_ine": "1501",
+  "latitude": 38.36575,
+  "longitude": -8.47623
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Alcochete",
+  "codigo_ine": "1502",
+  "latitude": 38.74876,
+  "longitude": -8.92068
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Almada",
+  "codigo_ine": "1503",
+  "latitude": 38.61937,
+  "longitude": -9.19574
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Barreiro",
+  "codigo_ine": "1504",
+  "latitude": 38.63404,
+  "longitude": -9.046
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Grândola",
+  "codigo_ine": "1505",
+  "latitude": 38.2644,
+  "longitude": -8.57552
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Moita",
+  "codigo_ine": "1506",
+  "latitude": 38.64904,
+  "longitude": -8.99772
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Montijo",
+  "codigo_ine": "1507",
+  "latitude": 38.74506,
+  "longitude": -8.77041
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Palmela",
+  "codigo_ine": "1508",
+  "latitude": 38.62694,
+  "longitude": -8.81915
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Santiago do Cacém",
+  "codigo_ine": "1509",
+  "latitude": 37.93817,
+  "longitude": -8.55938
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Seixal",
+  "codigo_ine": "1510",
+  "latitude": 38.59828,
+  "longitude": -9.11306
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Sesimbra",
+  "codigo_ine": "1511",
+  "latitude": 38.4962,
+  "longitude": -9.12029
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Setúbal",
+  "codigo_ine": "1512",
+  "latitude": 38.51734,
+  "longitude": -8.89351
+ },
+ {
+  "distrito_geoapi": "Setúbal",
+  "concelho": "Sines",
+  "codigo_ine": "1513",
+  "latitude": 37.92712,
+  "longitude": -8.78599
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Arcos de Valdevez",
+  "codigo_ine": "1601",
+  "latitude": 41.90475,
+  "longitude": -8.36136
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Caminha",
+  "codigo_ine": "1602",
+  "latitude": 41.84906,
+  "longitude": -8.77352
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Melgaço",
+  "codigo_ine": "1603",
+  "latitude": 42.03896,
+  "longitude": -8.21255
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Monção",
+  "codigo_ine": "1604",
+  "latitude": 42.02812,
+  "longitude": -8.41816
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Paredes de Coura",
+  "codigo_ine": "1605",
+  "latitude": 41.91345,
+  "longitude": -8.58197
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Ponte da Barca",
+  "codigo_ine": "1606",
+  "latitude": 41.80568,
+  "longitude": -8.32082
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Ponte de Lima",
+  "codigo_ine": "1607",
+  "latitude": 41.74698,
+  "longitude": -8.5806
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Valença",
+  "codigo_ine": "1608",
+  "latitude": 41.99202,
+  "longitude": -8.60556
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Viana do Castelo",
+  "codigo_ine": "1609",
+  "latitude": 41.71804,
+  "longitude": -8.76156
+ },
+ {
+  "distrito_geoapi": "Viana do Castelo",
+  "concelho": "Vila Nova de Cerveira",
+  "codigo_ine": "1610",
+  "latitude": 41.91867,
+  "longitude": -8.71167
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Alijó",
+  "codigo_ine": "1701",
+  "latitude": 41.29164,
+  "longitude": -7.48291
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Boticas",
+  "codigo_ine": "1702",
+  "latitude": 41.6869,
+  "longitude": -7.7403
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Chaves",
+  "codigo_ine": "1703",
+  "latitude": 41.73064,
+  "longitude": -7.40675
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Mesão Frio",
+  "codigo_ine": "1704",
+  "latitude": 41.16058,
+  "longitude": -7.86741
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Mondim de Basto",
+  "codigo_ine": "1705",
+  "latitude": 41.39723,
+  "longitude": -7.88492
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Montalegre",
+  "codigo_ine": "1706",
+  "latitude": 41.757,
+  "longitude": -7.8495
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Murça",
+  "codigo_ine": "1707",
+  "latitude": 41.42594,
+  "longitude": -7.45147
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Peso da Régua",
+  "codigo_ine": "1708",
+  "latitude": 41.19177,
+  "longitude": -7.77113
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Ribeira de Pena",
+  "codigo_ine": "1709",
+  "latitude": 41.52801,
+  "longitude": -7.80697
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Sabrosa",
+  "codigo_ine": "1710",
+  "latitude": 41.28433,
+  "longitude": -7.59484
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Santa Marta de Penaguião",
+  "codigo_ine": "1711",
+  "latitude": 41.2233,
+  "longitude": -7.81969
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Valpaços",
+  "codigo_ine": "1712",
+  "latitude": 41.61196,
+  "longitude": -7.35087
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Vila Pouca de Aguiar",
+  "codigo_ine": "1713",
+  "latitude": 41.5154,
+  "longitude": -7.62801
+ },
+ {
+  "distrito_geoapi": "Vila Real",
+  "concelho": "Vila Real",
+  "codigo_ine": "1714",
+  "latitude": 41.30061,
+  "longitude": -7.76083
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Armamar",
+  "codigo_ine": "1801",
+  "latitude": 41.09103,
+  "longitude": -7.6869
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Carregal do Sal",
+  "codigo_ine": "1802",
+  "latitude": 40.45933,
+  "longitude": -7.98581
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Castro Daire",
+  "codigo_ine": "1803",
+  "latitude": 40.90667,
+  "longitude": -7.94134
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Cinfães",
+  "codigo_ine": "1804",
+  "latitude": 41.03278,
+  "longitude": -8.10697
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Lamego",
+  "codigo_ine": "1805",
+  "latitude": 41.07169,
+  "longitude": -7.82282
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Mangualde",
+  "codigo_ine": "1806",
+  "latitude": 40.58873,
+  "longitude": -7.72933
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Moimenta da Beira",
+  "codigo_ine": "1807",
+  "latitude": 40.95634,
+  "longitude": -7.64416
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Mortágua",
+  "codigo_ine": "1808",
+  "latitude": 40.4198,
+  "longitude": -8.25854
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Nelas",
+  "codigo_ine": "1809",
+  "latitude": 40.52237,
+  "longitude": -7.84599
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Oliveira de Frades",
+  "codigo_ine": "1810",
+  "latitude": 40.68379,
+  "longitude": -8.23157
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Penalva do Castelo",
+  "codigo_ine": "1811",
+  "latitude": 40.67533,
+  "longitude": -7.65956
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Penedono",
+  "codigo_ine": "1812",
+  "latitude": 40.98733,
+  "longitude": -7.39336
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Resende",
+  "codigo_ine": "1813",
+  "latitude": 41.0749,
+  "longitude": -7.93896
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Santa Comba Dão",
+  "codigo_ine": "1814",
+  "latitude": 40.39926,
+  "longitude": -8.11593
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "São João da Pesqueira",
+  "codigo_ine": "1815",
+  "latitude": 41.10702,
+  "longitude": -7.43016
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "São Pedro do Sul",
+  "codigo_ine": "1816",
+  "latitude": 40.83288,
+  "longitude": -8.0913
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Sátão",
+  "codigo_ine": "1817",
+  "latitude": 40.77793,
+  "longitude": -7.67311
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Sernancelhe",
+  "codigo_ine": "1818",
+  "latitude": 40.91722,
+  "longitude": -7.5174
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Tabuaço",
+  "codigo_ine": "1819",
+  "latitude": 41.08993,
+  "longitude": -7.55746
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Tarouca",
+  "codigo_ine": "1820",
+  "latitude": 41.01763,
+  "longitude": -7.75522
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Tondela",
+  "codigo_ine": "1821",
+  "latitude": 40.54432,
+  "longitude": -8.13379
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Vila Nova de Paiva",
+  "codigo_ine": "1822",
+  "latitude": 40.85638,
+  "longitude": -7.77777
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Viseu",
+  "codigo_ine": "1823",
+  "latitude": 40.68917,
+  "longitude": -7.92529
+ },
+ {
+  "distrito_geoapi": "Viseu",
+  "concelho": "Vouzela",
+  "codigo_ine": "1824",
+  "latitude": 40.67535,
+  "longitude": -8.14076
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Alandroal",
+  "codigo_ine": "0701",
+  "latitude": 38.60209,
+  "longitude": -7.38369
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Arraiolos",
+  "codigo_ine": "0702",
+  "latitude": 38.77814,
+  "longitude": -7.91355
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Borba",
+  "codigo_ine": "0703",
+  "latitude": 38.81992,
+  "longitude": -7.47795
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Estremoz",
+  "codigo_ine": "0704",
+  "latitude": 38.84665,
+  "longitude": -7.62633
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Évora",
+  "codigo_ine": "0705",
+  "latitude": 38.55444,
+  "longitude": -7.86032
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Montemor-o-novo",
+  "codigo_ine": "0706",
+  "latitude": 38.65298,
+  "longitude": -8.30589
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Mora",
+  "codigo_ine": "0707",
+  "latitude": 38.91595,
+  "longitude": -8.08099
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Mourão",
+  "codigo_ine": "0708",
+  "latitude": 38.2975,
+  "longitude": -7.26868
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Portel",
+  "codigo_ine": "0709",
+  "latitude": 38.31353,
+  "longitude": -7.69684
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Redondo",
+  "codigo_ine": "0710",
+  "latitude": 38.61533,
+  "longitude": -7.60738
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Reguengos de Monsaraz",
+  "codigo_ine": "0711",
+  "latitude": 38.37698,
+  "longitude": -7.47537
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Vendas Novas",
+  "codigo_ine": "0712",
+  "latitude": 38.64836,
+  "longitude": -8.51835
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Viana do Alentejo",
+  "codigo_ine": "0713",
+  "latitude": 38.39063,
+  "longitude": -8.11556
+ },
+ {
+  "distrito_geoapi": "Évora",
+  "concelho": "Vila Viçosa",
+  "codigo_ine": "0714",
+  "latitude": 38.75963,
+  "longitude": -7.35368
+ }
+]
