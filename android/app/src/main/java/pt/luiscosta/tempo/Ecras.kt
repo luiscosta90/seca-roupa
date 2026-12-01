@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,21 +69,29 @@ data class Paleta(
     val laranja: Color,
     val azul: Color,
     val vermelho: Color,
+    val marca: Color,
     val escura: Boolean,
 )
 
+/** Cores do ícone: gradiente de pôr do sol, do âmbar ao coral. */
+val CorMarcaAmbar = Color(0xFFFFC44D)
+val CorMarcaCoral = Color(0xFFF46036)
+val GradienteDaMarca = Brush.linearGradient(listOf(CorMarcaAmbar, CorMarcaCoral))
+
 val PaletaEscura = Paleta(
-    fundo = Color(0xFF1E2229), fundoCartao = Color(0xFF262B33), fundoHoje = Color(0xFF2F3640),
-    fundoSecagem = Color(0xFF4A4220), textoSecagem = Color(0xFFFFE08A),
-    texto = Color(0xFFE8EAED), textoApagado = Color(0xFF8B93A1),
-    laranja = Color(0xFFF2A33A), azul = Color(0xFF5CC8FF), vermelho = Color(0xFFFF7B72), escura = true,
+    fundo = Color(0xFF17181C), fundoCartao = Color(0xFF222429), fundoHoje = Color(0xFF2B2C32),
+    fundoSecagem = Color(0xFF3D2A22), textoSecagem = Color(0xFFFFB38A),
+    texto = Color(0xFFEDEBE8), textoApagado = Color(0xFF8E8C94),
+    laranja = Color(0xFFF2A33A), azul = Color(0xFF5CC8FF), vermelho = Color(0xFFFF7B72),
+    marca = Color(0xFFFF7A4D), escura = true,
 )
 
 val PaletaClara = Paleta(
-    fundo = Color(0xFFF2F4F7), fundoCartao = Color(0xFFFFFFFF), fundoHoje = Color(0xFFE2EAF4),
-    fundoSecagem = Color(0xFFFFF0BF), textoSecagem = Color(0xFF7A5A00),
-    texto = Color(0xFF1F2328), textoApagado = Color(0xFF5F6B7A),
-    laranja = Color(0xFFC46F00), azul = Color(0xFF0A7BC2), vermelho = Color(0xFFCC3A30), escura = false,
+    fundo = Color(0xFFFAF6F1), fundoCartao = Color(0xFFFFFFFF), fundoHoje = Color(0xFFF3ECE4),
+    fundoSecagem = Color(0xFFFFE9DC), textoSecagem = Color(0xFFC2410C),
+    texto = Color(0xFF26211D), textoApagado = Color(0xFF7A7068),
+    laranja = Color(0xFFC46F00), azul = Color(0xFF0A7BC2), vermelho = Color(0xFFCC3A30),
+    marca = Color(0xFFF05A2A), escura = false,
 )
 
 /** A paleta em uso, disponível em qualquer ecrã. */
@@ -98,6 +107,7 @@ val CorTextoApagado: Color @Composable get() = LocalPaleta.current.textoApagado
 val CorLaranja: Color @Composable get() = LocalPaleta.current.laranja
 val CorAzul: Color @Composable get() = LocalPaleta.current.azul
 val CorVermelho: Color @Composable get() = LocalPaleta.current.vermelho
+val CorMarca: Color @Composable get() = LocalPaleta.current.marca
 
 private val nomesDiasSemana = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 
@@ -115,7 +125,7 @@ fun corDoVento(kmh: Double?): Color = when {
     kmh == null -> CorTextoApagado
     kmh >= 40 -> CorVermelho
     kmh >= 28 -> CorLaranja
-    else -> CorAzul
+    else -> CorTexto
 }
 
 @Composable
@@ -144,12 +154,24 @@ fun InterruptorTema(aoMudarTema: (Boolean) -> Unit) {
             checked = escura,
             onCheckedChange = aoMudarTema,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = CorAzul, checkedThumbColor = Color.White,
+                checkedTrackColor = CorMarca, checkedThumbColor = Color.White,
                 uncheckedTrackColor = CorTextoApagado.copy(alpha = 0.35f), uncheckedThumbColor = Color.White,
                 uncheckedBorderColor = CorTextoApagado,
             ),
             modifier = Modifier.padding(start = 4.dp).scale(0.8f),
         )
+    }
+}
+
+/** O ícone da app em pequeno, para dar identidade aos ecrãs. */
+@Composable
+fun Logotipo(modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(GradienteDaMarca),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(painterResource(R.drawable.icone_app_frente), contentDescription = null,
+            modifier = Modifier.size(40.dp).scale(1.45f))
     }
 }
 
@@ -193,6 +215,7 @@ fun EcraDistritos(
 ) {
     Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Logotipo(Modifier.padding(start = 20.dp))
             Box(Modifier.weight(1f)) { Cabecalho("Onde queres ver o tempo?", "Escolhe o distrito ou a região") }
             InterruptorTema(aoMudarTema)
         }
@@ -244,8 +267,8 @@ fun EcraConcelhos(
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = CorTexto, unfocusedTextColor = CorTexto,
-                focusedBorderColor = CorAzul, unfocusedBorderColor = CorTextoApagado,
-                cursorColor = CorAzul,
+                focusedBorderColor = CorMarca, unfocusedBorderColor = CorTextoApagado,
+                cursorColor = CorMarca,
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         )
@@ -307,14 +330,14 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                 Text(local.descricao, fontSize = 13.sp, color = CorTextoApagado)
             }
             InterruptorTema(aoMudarTema)
-            TextButton(onClick = aoMudarLocal) { Text("Mudar", color = CorAzul) }
+            TextButton(onClick = aoMudarLocal) { Text("Mudar", color = CorMarca, fontWeight = FontWeight.Bold) }
         }
 
         val previsaoAtual = previsao
         when {
             previsaoAtual == null && mensagemErro == null -> Box(
                 Modifier.fillMaxSize(), contentAlignment = Alignment.Center,
-            ) { CircularProgressIndicator(color = CorAzul) }
+            ) { CircularProgressIndicator(color = CorMarca) }
 
             previsaoAtual == null -> Column(
                 Modifier.fillMaxSize().padding(24.dp),
@@ -322,7 +345,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(mensagemErro ?: "", color = CorTexto, textAlign = TextAlign.Center)
-                TextButton(onClick = { numeroDoPedido++ }) { Text("Tentar de novo", color = CorAzul) }
+                TextButton(onClick = { numeroDoPedido++ }) { Text("Tentar de novo", color = CorMarca) }
             }
 
             else -> PullToRefreshBox(
@@ -349,21 +372,35 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
 
 @Composable
 private fun CartaoAgora(previsao: Previsao) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(14.dp)).background(CorFundoCartao).padding(16.dp),
+    val branco = Color.White
+    val hoje = previsao.obtidaEm.toLocalDate()
+    val melhorDia = previsao.indiceMelhorDiaSecagem?.let { previsao.dias[it] }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(22.dp)).background(GradienteDaMarca).padding(18.dp),
     ) {
-        Image(iconeDoTempo(previsao.iconeAgora), contentDescription = previsao.descricaoAgora,
-            modifier = Modifier.size(56.dp))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text("Agora", fontSize = 13.sp, color = CorTextoApagado)
-            Text(formatarNumero(previsao.temperaturaAgora, "°"), fontSize = 34.sp,
-                fontWeight = FontWeight.Bold, color = CorTexto)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Agora", fontSize = 14.sp, color = branco.copy(alpha = 0.85f))
+                Text(formatarNumero(previsao.temperaturaAgora, "°"), fontSize = 48.sp,
+                    fontWeight = FontWeight.Bold, color = branco)
+            }
+            Image(iconeDoTempo(previsao.iconeAgora), contentDescription = previsao.descricaoAgora,
+                modifier = Modifier.size(72.dp))
         }
-        Text("às ${previsao.obtidaEm.format(DateTimeFormatter.ofPattern("HH:mm"))}",
-            fontSize = 12.sp, color = CorTextoApagado)
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(branco.copy(alpha = 0.3f)))
+        Spacer(Modifier.height(10.dp))
+        val secagem = melhorDia?.secagem
+        Text(
+            if (melhorDia != null && secagem != null)
+                "👕 Melhor dia para secar roupa: ${nomeDoDia(melhorDia.data, hoje)} · " +
+                    "${Math.round(secagem.score)}/10 · ${secagem.horaInicio}h–${secagem.horaFim}h"
+            else "👕 Sem bons dias para secar roupa nos próximos 5 dias",
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = branco,
+        )
+        Text("Atualizado às ${previsao.obtidaEm.format(DateTimeFormatter.ofPattern("HH:mm"))}",
+            fontSize = 12.sp, color = branco.copy(alpha = 0.8f), modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -409,7 +446,7 @@ private fun LinhaDoDia(
     }
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(14.dp)).background(corDeFundo).clickable(onClick = aoTocar)
+            .clip(RoundedCornerShape(18.dp)).background(corDeFundo).clickable(onClick = aoTocar)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -440,20 +477,9 @@ private fun LinhaDoDia(
             Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 15.sp, color = CorAzul,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_CHUVA))
             val haHorasDeDiaPorVir = dia.analiseSecagem.horasDeDiaAnalisadas > 0
-            Text(
-                if (haHorasDeDiaPorVir) "${Math.round(dia.secagem?.score ?: 0.0)}/10" else "—",
-                fontSize = 15.sp,
-                fontWeight = if (melhorDiaSecagem) FontWeight.Bold else FontWeight.Normal,
-                color = if (melhorDiaSecagem) CorTextoSecagem else CorTexto,
-                textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_SECAGEM),
-            )
-        }
-        if (melhorDiaSecagem && dia.secagem != null) {
-            Text(
-                "👕 Melhor dia para secar roupa: das ${dia.secagem.horaInicio}h às ${dia.secagem.horaFim}h",
-                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CorTextoSecagem,
-                modifier = Modifier.padding(top = 6.dp),
-            )
+            Box(Modifier.weight(PESO_COLUNA_SECAGEM), contentAlignment = Alignment.Center) {
+                PastilhaScore(if (haHorasDeDiaPorVir) dia.secagem?.score ?: 0.0 else null)
+            }
         }
         AnimatedVisibility(visible = aberto) {
             Column(Modifier.padding(top = 8.dp)) {
@@ -466,6 +492,24 @@ private fun LinhaDoDia(
             }
         }
     }
+}
+
+/** Score de secagem numa pastilha: coral se é bom (>= 7), âmbar se dá (>= 5), neutro se não chega. */
+@Composable
+private fun PastilhaScore(score: Double?) {
+    if (score == null) {
+        Text("—", fontSize = 15.sp, color = CorTextoApagado)
+        return
+    }
+    val pontos = Math.round(score)
+    val (fundo, corTexto) = when {
+        pontos >= 7 -> CorMarcaCoral to Color.White
+        pontos >= SECAGEM_SCORE_MINIMO.toLong() -> CorMarcaAmbar to Color(0xFF3A2400)
+        else -> CorTextoApagado.copy(alpha = 0.15f) to CorTextoApagado
+    }
+    Text("$pontos/10", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = corTexto,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(fundo)
+            .padding(horizontal = 8.dp, vertical = 3.dp))
 }
 
 /** Explica, para o dia aberto, como correu a análise "estender roupa". */

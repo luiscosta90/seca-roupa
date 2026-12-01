@@ -47,8 +47,8 @@ class EcraPrincipal : ComponentActivity() {
                 preferencias.edit().putString("tema", if (escuro) "escuro" else "claro").apply()
             }
             val paleta = if (temaEscuro) PaletaEscura else PaletaClara
-            val esquemaMaterial = if (temaEscuro) darkColorScheme(background = paleta.fundo, surface = paleta.fundo)
-            else lightColorScheme(background = paleta.fundo, surface = paleta.fundo)
+            val esquemaMaterial = if (temaEscuro) darkColorScheme(background = paleta.fundo, surface = paleta.fundo, primary = paleta.marca)
+            else lightColorScheme(background = paleta.fundo, surface = paleta.fundo, primary = paleta.marca)
             // ícones da barra de estado escuros no modo claro (e claros no modo escuro)
             val vistaAtual = LocalView.current
             SideEffect {

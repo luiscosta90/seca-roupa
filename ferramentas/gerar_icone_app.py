@@ -1,6 +1,6 @@
 """Gera o ícone adaptativo da app (fundo + desenho + versão monocromática), ao estilo do widget."""
 import math, sys
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 TAMANHO = 1296          # desenho em alta resolução (3 x 432)
 FINAL = 432             # 108 dp em xxxhdpi
@@ -32,7 +32,7 @@ def pintar(base, forma, cor_cima, cor_baixo, y0, y1):
 
 def sombra(base, forma, deslocamento=1.6, desfoque=2.4, opacidade=80):
     m = forma.filter(ImageFilter.GaussianBlur(desfoque * U)).point(lambda p: p * opacidade // 255)
-    camada = Image.new("RGBA", (TAMANHO, TAMANHO), (10, 30, 60, 0))
+    camada = Image.new("RGBA", (TAMANHO, TAMANHO), (90, 30, 0, 0))
     camada.putalpha(m)
     base.alpha_composite(camada, (0, int(deslocamento * U)))
 
@@ -58,64 +58,73 @@ def sol(base, cx, cy, r):
     return raios, disco
 
 
-def tshirt_forma(cx, topo):
-    """T-shirt pendurada pelos ombros, centrada em cx, com os ombros na linha 'topo'."""
-    m = mascara(); d = ImageDraw.Draw(m)
+def arredondar(forma, raio_dp):
+    """Arredonda os cantos de uma forma: desfoca e volta a cortar a meio."""
+    return forma.filter(ImageFilter.GaussianBlur(raio_dp * U)).point(lambda p: 255 if p > 127 else 0)
+
+
+
+def tshirt(cx, ombros, largura_corpo=30, altura=33):
+    m = mascara(); metade = largura_corpo / 2
     pontos = [
-        (cx - 8, topo), (cx - 17, topo), (cx - 28, topo + 8), (cx - 23, topo + 15),
-        (cx - 16, topo + 11), (cx - 16, topo + 31), (cx + 16, topo + 31), (cx + 16, topo + 11),
-        (cx + 23, topo + 15), (cx + 28, topo + 8), (cx + 17, topo), (cx + 8, topo),
-        (cx + 5, topo + 3.8), (cx, topo + 5.2), (cx - 5, topo + 3.8),
+        (cx - 7, ombros), (cx - metade - 2, ombros), (cx - metade - 13, ombros + 9),
+        (cx - metade - 7, ombros + 17), (cx - metade, ombros + 13), (cx - metade, ombros + altura),
+        (cx + metade, ombros + altura), (cx + metade, ombros + 13), (cx + metade + 7, ombros + 17),
+        (cx + metade + 13, ombros + 9), (cx + metade + 2, ombros),
+        (cx + 7, ombros), (cx + 5, ombros + 3.5), (cx, ombros + 5), (cx - 5, ombros + 3.5),
     ]
-    d.polygon([(x * U, y * U) for x, y in pontos], fill=255)
-    return m.filter(ImageFilter.GaussianBlur(0.25 * U)).point(lambda p: 255 if p > 127 else 0)
+    ImageDraw.Draw(m).polygon([(x * U, y * U) for x, y in pontos], fill=255)
+    return arredondar(m, 0.9)
 
 
-def gota_forma(cx, topo, largura):
-    m = mascara(); d = ImageDraw.Draw(m); r = largura / 2
-    base_y = topo + largura * 1.45
-    d.ellipse(dp(cx - r, base_y - 2 * r, cx + r, base_y), fill=255)
-    d.polygon([(cx * U, topo * U), ((cx - r * 0.93) * U, (base_y - r * 1.3) * U),
-               ((cx + r * 0.93) * U, (base_y - r * 1.3) * U)], fill=255)
+
+def sol_recortado(cx, cy, r):
+    m = mascara(); d = ImageDraw.Draw(m)
+    d.ellipse([(cx - r) * U, (cy - r) * U, (cx + r) * U, (cy + r) * U], fill=255)
+    for k in range(8):
+        a = k * math.pi / 4
+        x0, y0 = cx + math.cos(a) * r * 1.45, cy + math.sin(a) * r * 1.45
+        x1, y1 = cx + math.cos(a) * r * 1.85, cy + math.sin(a) * r * 1.85
+        d.line([x0 * U, y0 * U, x1 * U, y1 * U], fill=255, width=int(r * 0.28 * U))
+    return arredondar(m, 0.3)
+
+
+
+def vapor(cx_lista, y_baixo, y_cima, espessura=2.6, amplitude=2.0):
+    m = mascara(); d = ImageDraw.Draw(m)
+    for cx in cx_lista:
+        pontos = []
+        for passo in range(60):
+            t = passo / 59
+            y = y_baixo + (y_cima - y_baixo) * t
+            x = cx + amplitude * math.sin(t * 2 * math.pi)
+            pontos.append((x * U, y * U))
+        d.line(pontos, fill=255, width=int(espessura * U), joint="curve")
+        for x, y in (pontos[0], pontos[-1]):
+            r = espessura / 2 * U
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
     return m
 
-
-def estendal_forma(x0, x1, y, espessura):
-    m = mascara(); ImageDraw.Draw(m).line(dp(x0, y, x1, y), fill=255, width=int(espessura * U))
-    return m
-
-
-def mola_forma(cx, y):
-    m = mascara()
-    ImageDraw.Draw(m).rounded_rectangle(dp(cx - 1.6, y - 4, cx + 1.6, y + 4), radius=1 * U, fill=255)
-    return m
 
 
 def gerar(pasta):
-    # --- fundo: céu azul em gradiente
-    fundo = gradiente_vertical((93, 177, 245), (35, 102, 196), 0, 108)
+    # --- fundo: gradiente de pôr do sol (âmbar -> coral), as cores da marca
+    fundo = gradiente_vertical((255, 196, 77), (244, 96, 54), 0, 108)
     fundo.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_fundo.png")
 
-    # --- desenho: t-shirt a secar num estendal, com sol e uma gota (dentro do círculo seguro de 66 dp)
+    # --- desenho: t-shirt branca com o sol "estampado" em recorte e vapor a subir (a roupa a secar)
     frente = Image.new("RGBA", (TAMANHO, TAMANHO), (0, 0, 0, 0))
-    raios, disco = sol(frente, 39, 31, 6)
-    forma_estendal = estendal_forma(24, 84, 41, 1.1)
-    pintar(frente, forma_estendal, (235, 242, 250), (235, 242, 250), 40, 42)
-    forma_tshirt = tshirt_forma(57, 41)
-    sombra(frente, forma_tshirt)
-    pintar(frente, forma_tshirt, (255, 255, 255), (208, 222, 240), 41, 72)
-    formas_molas = [mola_forma(57 - 13, 41), mola_forma(57 + 13, 41)]
-    for forma_mola in formas_molas:
-        pintar(frente, forma_mola, (255, 183, 77), (230, 126, 34), 37, 45)
-    forma_gota = gota_forma(57, 74, 6.5)
-    sombra(frente, forma_gota, deslocamento=1, desfoque=1.5)
-    pintar(frente, forma_gota, (178, 235, 255), (64, 196, 255), 74, 84)
+    forma_tshirt = ImageChops.subtract(tshirt(54, 47), sol_recortado(54, 64, 5.5))
+    forma_vapor = vapor([45, 54, 63], 41, 25)
+    sombra(frente, forma_tshirt, deslocamento=1.8, desfoque=2.5, opacidade=70)
+    branco = Image.new("RGBA", (TAMANHO, TAMANHO), (255, 255, 255, 255))
+    for forma, opacidade in ((forma_tshirt, 255), (forma_vapor, 215)):
+        camada = branco.copy(); camada.putalpha(forma.point(lambda p, o=opacidade: p * o // 255))
+        frente.alpha_composite(camada)
     frente.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_frente.png")
 
     # --- monocromático (ícones temáticos do Android 13+): só a silhueta
-    silhueta = Image.new("L", (TAMANHO, TAMANHO), 0)
-    for parte in (raios, disco, forma_estendal, forma_tshirt, forma_gota, *formas_molas):
-        silhueta = Image.composite(Image.new("L", silhueta.size, 255), silhueta, parte)
+    silhueta = ImageChops.lighter(forma_tshirt, forma_vapor)
     mono = Image.new("RGBA", (TAMANHO, TAMANHO), (255, 255, 255, 0)); mono.putalpha(silhueta)
     mono.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_mono.png")
 
