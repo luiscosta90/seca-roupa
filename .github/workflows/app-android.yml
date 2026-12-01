@@ -34,8 +34,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk tempo-teste.apk
-          gh release create "app-teste-${{ github.run_number }}" tempo-teste.apk \
+          # versão lida do build.gradle.kts (versionName), ex.: 0.3 -> tempo_0.3.apk
+          VERSAO=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          NOME_APK="tempo_${VERSAO}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$NOME_APK"
+          gh release create "app-${VERSAO}-teste-${{ github.run_number }}" "$NOME_APK" \
             --target "${{ github.sha }}" --prerelease \
-            --title "App do tempo — teste ${{ github.run_number }}" \
-            --notes "Versão de teste gerada automaticamente a partir do ramo ${{ github.ref_name }}."
+            --title "App do tempo ${VERSAO} (teste ${{ github.run_number }})" \
+            --notes "Versão ${VERSAO} gerada automaticamente a partir do ramo ${{ github.ref_name }}."
