@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seca Roupa · Melhor dia para secar a roupa</title>
+  <meta name="description" content="Previsão do tempo a 5 dias e um score de 0 a 10 para saber quando estender a roupa.">
+  <meta property="og:title" content="Seca Roupa">
+  <meta property="og:description" content="Sabe qual é o melhor dia para estender a roupa.">
+  <meta property="og:image" content="https://luiscosta90.github.io/seca-roupa/icone.png">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#F46036">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <style>
+    :root {
+      --ambar: #FFC44D;
+      --coral: #F46036;
+      --texto: #26211D;
+      --cinzento: #7A7068;
+      --linha: #EEE6DE;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--texto);
+      background: linear-gradient(180deg, var(--ambar) 0%, var(--coral) 55%, var(--coral) 100%) fixed;
+      padding: 2rem 1rem 3rem;
+      line-height: 1.5;
+    }
+    .cartao {
+      max-width: 34rem;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 28px;
+      padding: 2.5rem 1.75rem 2rem;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(120, 40, 0, 0.25);
+      animation: entrar 0.6s ease-out both;
+    }
+    .icone { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; display: block; margin: 0 auto 1rem; }
+    h1 { font-size: 2.4rem; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
+    .subtitulo { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.6rem; }
+    .descricao { color: var(--cinzento); font-size: 1.02rem; margin: 0 auto 1.4rem; max-width: 27rem; }
+    .botao {
+      display: inline-block;
+      background: var(--coral);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.1rem;
+      padding: 0.85rem 1.9rem;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(244, 96, 54, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .botao:hover, .botao:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(244, 96, 54, 0.45); }
+    .botao:active { transform: translateY(0); }
+    .nota-botao { color: var(--cinzento); font-size: 0.85rem; margin-top: 0.6rem; }
+    .telemovel { width: min(17rem, 80%); height: auto; display: block; margin: 1.5rem auto 0.5rem; }
+    .surgir { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease-out, transform 0.7s ease-out; }
+    .surgir.visivel { opacity: 1; transform: none; }
+    hr { border: 0; border-top: 1px solid var(--linha); width: 50%; margin: 1.75rem auto; }
+    .vantagens { list-style: none; display: grid; gap: 1.1rem; }
+    .vantagens strong { display: block; font-size: 1.05rem; }
+    .vantagens span { color: var(--cinzento); }
+    .confianca { color: var(--cinzento); font-size: 0.9rem; font-style: italic; margin-top: 1.4rem; }
+    h2 { font-size: 1.15rem; margin-bottom: 0.9rem; }
+    .passos { list-style: none; counter-reset: passo; display: grid; gap: 0.75rem; text-align: left; max-width: 27rem; margin: 0 auto; }
+    .passos li { counter-increment: passo; position: relative; padding-left: 2.3rem; color: #4A4440; }
+    .passos li::before {
+      content: counter(passo);
+      position: absolute; left: 0; top: 0.05rem;
+      width: 1.6rem; height: 1.6rem; border-radius: 50%;
+      background: #FFE9DC; color: var(--coral); font-weight: 700; font-size: 0.9rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .aviso { color: var(--cinzento); font-size: 0.92rem; margin-top: 1rem; }
+    footer { color: var(--cinzento); font-size: 0.82rem; margin-top: 1.75rem; }
+    footer a { color: inherit; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .cartao { animation: none; }
+      .surgir { opacity: 1; transform: none; transition: none; }
+    }
+    @media (max-width: 420px) {
+      body { padding: 1rem 0.75rem 2rem; }
+      .cartao { padding: 2rem 1.25rem 1.75rem; }
+      h1 { font-size: 2.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="cartao">
+    <img class="icone" src="icone.png" alt="Ícone da app Seca Roupa">
+    <h1>Seca Roupa</h1>
+    <p class="subtitulo">Sabe qual é o melhor dia para estender a roupa.</p>
+    <p class="descricao">Previsão do tempo a 5 dias e um score de 0 a 10 que te diz quando a roupa seca mais depressa: sol, vento e ar seco, tudo contado.</p>
+
+    <a class="botao" href="https://github.com/luiscosta90/seca-roupa/releases/latest/download/seca-roupa.apk">Descarregar para Android</a>
+    <p class="nota-botao">Gratuita · Android 8 ou mais recente</p>
+
+    <video class="telemovel surgir" src="app.mp4" poster="app-capa.jpg" autoplay muted loop playsinline
+           aria-label="A app Seca Roupa a mostrar a previsão e o melhor dia para secar roupa"></video>
+
+    <hr>
+
+    <ul class="vantagens surgir">
+      <li>👕 <strong>Score de 0 a 10</strong><span>Vês logo se vale a pena estender.</span></li>
+      <li>☀️ <strong>Previsão a 5 dias</strong><span>Com detalhe de 4 em 4 horas.</span></li>
+      <li>📍 <strong>Todo o país</strong><span>Qualquer concelho ou freguesia.</span></li>
+    </ul>
+    <p class="confianca">Gratuita · Sem anúncios · Não recolhe dados pessoais</p>
+
+    <hr>
+
+    <section class="surgir">
+      <h2>Como instalar</h2>
+      <ol class="passos">
+        <li>Toca em <strong>Descarregar para Android</strong> e depois em <em>Transferir mesmo assim</em>.</li>
+        <li>Abre o ficheiro e, se o telemóvel pedir, permite instalar a partir do browser.</li>
+        <li>Se aparecer <em>Análise da app recomendada</em>, toca em <strong>Analisar app</strong>. Nos Xiaomi, toca em <strong>Verificar</strong>.</li>
+      </ol>
+      <p class="aviso">Os avisos aparecem porque a app não está na Play Store. É normal.</p>
+    </section>
+
+    <footer>
+      Feito por Luís Costa · Dados: <a href="https://open-meteo.com/">Open-Meteo</a> · Concelhos: <a href="https://geoapi.pt/">GeoAPI.pt</a>
+    </footer>
+  </main>
+
+  <script>
+    // Faz surgir o vídeo e as secções quando chegam ao ecrã (sem nada se o browser não suportar)
+    const elementosParaSurgir = document.querySelectorAll(".surgir");
+    if ("IntersectionObserver" in window) {
+      const observador = new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+          if (entrada.isIntersecting) {
+            entrada.target.classList.add("visivel");
+            observador.unobserve(entrada.target);
+          }
+        });
+      }, { threshold: 0.15 });
+      elementosParaSurgir.forEach((elemento) => observador.observe(elemento));
+    } else {
+      elementosParaSurgir.forEach((elemento) => elemento.classList.add("visivel"));
+    }
+  </script>
+</body>
+</html>
