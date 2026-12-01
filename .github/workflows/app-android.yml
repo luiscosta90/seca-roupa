@@ -1,0 +1,41 @@
+# Constrói a app Android e publica o APK como "release" de teste.
+# Corre sempre que há alterações na pasta android/ (ou à mão, no separador Actions).
+name: App Android
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/app-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necessário para publicar o APK nas Releases
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Construir o APK
+        run: gradle -p android assembleDebug --stacktrace
+
+      - name: Publicar o APK nas Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk tempo-teste.apk
+          gh release create "app-teste-${{ github.run_number }}" tempo-teste.apk \
+            --target "${{ github.sha }}" --prerelease \
+            --title "App do tempo — teste ${{ github.run_number }}" \
+            --notes "Versão de teste gerada automaticamente a partir do ramo ${{ github.ref_name }}."
