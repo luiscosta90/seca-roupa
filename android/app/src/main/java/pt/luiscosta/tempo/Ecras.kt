@@ -377,7 +377,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
     }
 }
 
-/** Aviso discreto de versão nova: abre a página de download no browser. */
+/** Aviso discreto de versão nova: o botão começa logo o download do APK. */
 @Composable
 private fun AvisoVersaoNova(versaoDisponivel: VersaoDisponivel) {
     val contexto = LocalContext.current
@@ -389,7 +389,7 @@ private fun AvisoVersaoNova(versaoDisponivel: VersaoDisponivel) {
     ) {
         Text("✨ Nova versão ${versaoDisponivel.versao} disponível", fontSize = 14.sp,
             color = CorTextoSecagem, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        TextButton(onClick = { abrirPaginaDaVersaoNova(contexto) }) {
+        TextButton(onClick = { descarregarVersaoNova(contexto) }) {
             Text("Atualizar", color = CorMarca, fontWeight = FontWeight.Bold)
         }
     }

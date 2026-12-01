@@ -12,8 +12,9 @@ data class VersaoDisponivel(val versao: String, val enderecoApk: String)
 
 private const val ENDERECO_ULTIMA_VERSAO =
     "https://api.github.com/repos/luiscosta90/seca-roupa/releases/latest"
-private const val ENDERECO_PAGINA_ULTIMA_VERSAO =
-    "https://github.com/luiscosta90/seca-roupa/releases/latest"
+/** Download direto do APK mais recente (nome fixo publicado em cada versão). */
+private const val ENDERECO_DOWNLOAD_ULTIMA_VERSAO =
+    "https://github.com/luiscosta90/seca-roupa/releases/latest/download/seca-roupa.apk"
 
 fun versaoInstalada(context: Context): String =
     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
@@ -46,11 +47,11 @@ suspend fun procurarVersaoNova(context: Context): VersaoDisponivel? = withContex
 }
 
 /**
- * Abre a página da versão nova no browser. A app não descarrega nem instala APKs sozinha:
+ * Começa logo o download da versão nova no browser (sem passar pela página do GitHub). A app não descarrega nem instala APKs sozinha:
  * isso exigiria a permissão de instalar apps, que o Play Protect trata como sinal de malware.
  */
-fun abrirPaginaDaVersaoNova(context: Context) {
+fun descarregarVersaoNova(context: Context) {
     context.startActivity(
-        Intent(Intent.ACTION_VIEW, Uri.parse(ENDERECO_PAGINA_ULTIMA_VERSAO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(Intent.ACTION_VIEW, Uri.parse(ENDERECO_DOWNLOAD_ULTIMA_VERSAO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     )
 }
