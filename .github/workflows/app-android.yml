@@ -38,13 +38,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # versão lida do build.gradle.kts (versionName), ex.: 0.3 -> tempo_0.3.apk
+          # versão lida do build.gradle.kts (versionName), ex.: 1.5 -> seca-roupa_1.5.apk
+          # e também seca-roupa.apk (nome fixo: .../releases/latest/download/seca-roupa.apk)
           VERSAO=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
-          NOME_APK="tempo_${VERSAO}.apk"
+          NOME_APK="seca-roupa_${VERSAO}.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$NOME_APK"
+          cp "$NOME_APK" seca-roupa.apk
           # se a mesma versão já foi publicada (versionName não mudou), substitui-a
           gh release delete "app-${VERSAO}" --cleanup-tag --yes || true
-          gh release create "app-${VERSAO}" "$NOME_APK" \
+          gh release create "app-${VERSAO}" "$NOME_APK" seca-roupa.apk \
             --target "${{ github.sha }}" --latest \
-            --title "App do tempo ${VERSAO}" \
+            --title "Seca Roupa ${VERSAO}" \
             --notes "Versão ${VERSAO} gerada automaticamente a partir do ramo ${{ github.ref_name }}."
