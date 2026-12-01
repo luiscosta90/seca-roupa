@@ -11,9 +11,9 @@ import org.json.JSONObject
 data class VersaoDisponivel(val versao: String, val enderecoApk: String)
 
 private const val ENDERECO_ULTIMA_VERSAO =
-    "https://api.github.com/repos/luiscosta90/widget-tempo/releases/latest"
+    "https://api.github.com/repos/luiscosta90/seca-roupa/releases/latest"
 private const val ENDERECO_PAGINA_ULTIMA_VERSAO =
-    "https://github.com/luiscosta90/widget-tempo/releases/latest"
+    "https://github.com/luiscosta90/seca-roupa/releases/latest"
 
 fun versaoInstalada(context: Context): String =
     context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
