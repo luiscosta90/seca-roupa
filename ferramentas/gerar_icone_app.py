@@ -78,27 +78,34 @@ def tshirt(cx, ombros, largura_corpo=30, altura=33):
 
 
 
-def sol_recortado(cx, cy, r):
+def traco_redondo(desenho, pontos_dp, espessura):
+    """Traço com pontas redondas: fila densa de círculos ao longo dos pontos (em dp)."""
+    raio = espessura / 2 * U
+    for (x0, y0), (x1, y1) in zip(pontos_dp, pontos_dp[1:]):
+        passos = max(2, int(math.hypot(x1 - x0, y1 - y0) * 12))
+        for passo in range(passos + 1):
+            fracao = passo / passos
+            x, y = (x0 + (x1 - x0) * fracao) * U, (y0 + (y1 - y0) * fracao) * U
+            desenho.ellipse([x - raio, y - raio, x + raio, y + raio], fill=255)
+
+
+def sol_recortado(cx, cy, r, espessura=2.1, inicio_raio=1.55, fim_raio=2.05):
+    """Sol estampado: disco e 8 raios com pontas redondas, com a mesma espessura do vapor."""
     m = mascara(); d = ImageDraw.Draw(m)
     d.ellipse([(cx - r) * U, (cy - r) * U, (cx + r) * U, (cy + r) * U], fill=255)
-    for k in range(8):
-        a = k * math.pi / 4
-        x0, y0 = cx + math.cos(a) * r * 1.45, cy + math.sin(a) * r * 1.45
-        x1, y1 = cx + math.cos(a) * r * 1.85, cy + math.sin(a) * r * 1.85
-        d.line([x0 * U, y0 * U, x1 * U, y1 * U], fill=255, width=int(r * 0.28 * U))
-    return arredondar(m, 0.3)
+    for indice_raio in range(8):
+        angulo = indice_raio * math.pi / 4
+        traco_redondo(d, [(cx + math.cos(angulo) * r * inicio_raio, cy + math.sin(angulo) * r * inicio_raio),
+                          (cx + math.cos(angulo) * r * fim_raio, cy + math.sin(angulo) * r * fim_raio)], espessura)
+    return m
 
-
-
-def vapor(cx_lista, y_baixo, y_cima, espessura=2.6, amplitude=2.0):
-    """Linhas de vapor onduladas, desenhadas como uma fila densa de círculos (traço liso, sem falhas)."""
-    m = mascara(); d = ImageDraw.Draw(m); raio = espessura / 2 * U
+def vapor(cx_lista, y_baixo, y_cima, espessura=2.1, amplitude=1.8):
+    """Linhas de vapor onduladas, com a mesma espessura e pontas redondas dos raios do sol."""
+    m = mascara(); d = ImageDraw.Draw(m)
     for cx in cx_lista:
-        for passo in range(600):
-            t = passo / 599
-            y = (y_baixo + (y_cima - y_baixo) * t) * U
-            x = (cx + amplitude * math.sin(t * 2 * math.pi)) * U
-            d.ellipse([x - raio, y - raio, x + raio, y + raio], fill=255)
+        pontos = [(cx + amplitude * math.sin(fracao * 2 * math.pi), y_baixo + (y_cima - y_baixo) * fracao)
+                  for fracao in [passo / 80 for passo in range(81)]]
+        traco_redondo(d, pontos, espessura)
     return m
 
 def gerar(pasta):
@@ -108,11 +115,11 @@ def gerar(pasta):
 
     # --- desenho: t-shirt branca com o sol "estampado" em recorte e vapor a subir (a roupa a secar)
     frente = Image.new("RGBA", (TAMANHO, TAMANHO), (0, 0, 0, 0))
-    forma_tshirt = ImageChops.subtract(tshirt(54, 47), sol_recortado(54, 64, 5.5))
-    forma_vapor = vapor([45, 54, 63], 41, 25)
+    forma_tshirt = ImageChops.subtract(tshirt(54, 47), sol_recortado(54, 64, 5.2))
+    forma_vapor = vapor([45, 54, 63], 41, 26)
     sombra(frente, forma_tshirt, deslocamento=1.8, desfoque=2.5, opacidade=70)
     branco = Image.new("RGBA", (TAMANHO, TAMANHO), (255, 255, 255, 255))
-    for forma, opacidade in ((forma_tshirt, 255), (forma_vapor, 215)):
+    for forma, opacidade in ((forma_tshirt, 255), (forma_vapor, 230)):
         camada = branco.copy(); camada.putalpha(forma.point(lambda p, o=opacidade: p * o // 255))
         frente.alpha_composite(camada)
     frente.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_frente.png")
