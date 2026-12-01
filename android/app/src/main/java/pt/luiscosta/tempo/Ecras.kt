@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
@@ -272,12 +274,14 @@ private fun TituloSeccao(texto: String) {
 
 // ------------------------------------------------------------------ ecrã 3: previsão
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) -> Unit) {
     var previsao by remember { mutableStateOf<Previsao?>(null) }
     var mensagemErro by remember { mutableStateOf<String?>(null) }
     var numeroDoPedido by remember { mutableIntStateOf(0) }
     var diaAberto by remember { mutableStateOf<LocalDate?>(null) }
+    var aAtualizar by remember { mutableStateOf(false) }
 
     LaunchedEffect(local, numeroDoPedido) {
         mensagemErro = null
@@ -286,6 +290,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
         } catch (erro: Exception) {
             mensagemErro = "Não consegui obter a previsão. Confirma a ligação à internet."
         }
+        aAtualizar = false
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -316,8 +321,12 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                 TextButton(onClick = { numeroDoPedido++ }) { Text("Tentar de novo", color = CorAzul) }
             }
 
-            else -> LazyColumn {
-                item { CartaoAgora(previsaoAtual) { numeroDoPedido++ } }
+            else -> PullToRefreshBox(
+                isRefreshing = aAtualizar,
+                onRefresh = { aAtualizar = true; numeroDoPedido++ },
+                modifier = Modifier.fillMaxSize(),
+            ) { LazyColumn(Modifier.fillMaxSize()) {
+                item { CartaoAgora(previsaoAtual) }
                 item { CabecalhoTabelaDias() }
                 itemsIndexed(previsaoAtual.dias) { indiceDia, dia ->
                     LinhaDoDia(
@@ -329,13 +338,13 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                     )
                 }
                 item { Legenda() }
-            }
+            } }
         }
     }
 }
 
 @Composable
-private fun CartaoAgora(previsao: Previsao, aoAtualizar: () -> Unit) {
+private fun CartaoAgora(previsao: Previsao) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
@@ -348,13 +357,9 @@ private fun CartaoAgora(previsao: Previsao, aoAtualizar: () -> Unit) {
             Text("Agora", fontSize = 13.sp, color = CorTextoApagado)
             Text(formatarNumero(previsao.temperaturaAgora, "°"), fontSize = 34.sp,
                 fontWeight = FontWeight.Bold, color = CorTexto)
-            Text(previsao.descricaoAgora, fontSize = 14.sp, color = CorTextoApagado)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            TextButton(onClick = aoAtualizar) { Text("Atualizar", color = CorAzul) }
-            Text("às ${previsao.obtidaEm.format(DateTimeFormatter.ofPattern("HH:mm"))}",
-                fontSize = 12.sp, color = CorTextoApagado)
-        }
+        Text("às ${previsao.obtidaEm.format(DateTimeFormatter.ofPattern("HH:mm"))}",
+            fontSize = 12.sp, color = CorTextoApagado)
     }
 }
 
@@ -403,10 +408,8 @@ private fun LinhaDoDia(
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(PESO_COLUNA_DIA)) {
-                Text(nomeDoDia(dia.data, hoje), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = CorTexto)
-                Text(dia.descricao, fontSize = 12.sp, color = CorTextoApagado, maxLines = 1)
-            }
+            Text(nomeDoDia(dia.data, hoje), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = CorTexto,
+                modifier = Modifier.weight(PESO_COLUNA_DIA))
             Image(iconeDoTempo(dia.icone), contentDescription = dia.descricao,
                 modifier = Modifier.size(LARGURA_COLUNA_ICONE))
             Column(Modifier.weight(PESO_COLUNA_TEMPERATURA), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -539,7 +542,7 @@ private fun LinhaDoBloco(bloco: BlocoQuatroHoras) {
 @Composable
 private fun Legenda() {
     Text(
-        "Toca num dia para ver o detalhe de 4 em 4 horas.\n" +
+        "Toca num dia para ver o detalhe de 4 em 4 horas. Puxa para baixo para atualizar.\n" +
             "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em nós.\n" +
             "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
             "👕 Secagem de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
