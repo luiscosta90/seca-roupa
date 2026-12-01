@@ -12,18 +12,32 @@ android {
         applicationId = "pt.luiscosta.tempo"
         minSdk = 26          // Android 8.0 ou mais recente
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.1"
+        versionCode = 12
+        versionName = "1.2"
     }
 
-    // Chave de testes fixa (está no repositório): permite instalar cada versão de teste
-    // por cima da anterior. Antes de distribuir pelos amigos, trocamos por uma chave privada.
+    // Chave de testes fixa (está no repositório): só para versões de teste no computador.
+    // A versão final é assinada com a chave privada; a palavra-passe vem do segredo
+    // CHAVE_PASSWORD do GitHub (nunca está escrita no repositório).
     signingConfigs {
         getByName("debug") {
             storeFile = rootProject.file("chave-testes.jks")
             storePassword = "android"
             keyAlias = "testes"
             keyPassword = "android"
+        }
+        create("final") {
+            storeFile = rootProject.file("chave-final.jks")
+            storePassword = System.getenv("CHAVE_PASSWORD")
+            keyAlias = "tempo"
+            keyPassword = System.getenv("CHAVE_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("final")
         }
     }
 

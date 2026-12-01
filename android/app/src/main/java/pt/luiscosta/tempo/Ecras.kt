@@ -34,6 +34,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -309,6 +312,9 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
     var numeroDoPedido by remember { mutableIntStateOf(0) }
     var diaAberto by remember { mutableStateOf<LocalDate?>(null) }
     var aAtualizar by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    var versaoNova by remember { mutableStateOf<VersaoDisponivel?>(null) }
+    LaunchedEffect(Unit) { versaoNova = procurarVersaoNova(contexto) }
 
     LaunchedEffect(local, numeroDoPedido) {
         mensagemErro = null
@@ -353,6 +359,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                 onRefresh = { aAtualizar = true; numeroDoPedido++ },
                 modifier = Modifier.fillMaxSize(),
             ) { LazyColumn(Modifier.fillMaxSize()) {
+                versaoNova?.let { versao -> item { AvisoVersaoNova(versao) } }
                 item { CartaoAgora(previsaoAtual) }
                 item { CabecalhoTabelaDias() }
                 itemsIndexed(previsaoAtual.dias) { indiceDia, dia ->
@@ -367,6 +374,46 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) 
                 item { Legenda() }
             } }
         }
+    }
+}
+
+/** Aviso discreto de versão nova: descarrega do GitHub e abre o instalador do Android. */
+@Composable
+private fun AvisoVersaoNova(versaoDisponivel: VersaoDisponivel) {
+    val contexto = LocalContext.current
+    val ambito = rememberCoroutineScope()
+    var estado by remember { mutableStateOf("Nova versão ${versaoDisponivel.versao} disponível") }
+    var aDescarregar by remember { mutableStateOf(false) }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp)).background(CorFundoSecagem)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Text("✨ $estado", fontSize = 14.sp, color = CorTextoSecagem, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f))
+        TextButton(
+            enabled = !aDescarregar,
+            onClick = {
+                if (!podeInstalarAtualizacoes(contexto)) {
+                    estado = "Autoriza a instalação e volta a tocar"
+                    abrirAutorizacaoDeInstalacao(contexto)
+                    return@TextButton
+                }
+                aDescarregar = true
+                estado = "A descarregar…"
+                ambito.launch {
+                    try {
+                        val ficheiroApk = descarregarApk(contexto, versaoDisponivel)
+                        estado = "Versão ${versaoDisponivel.versao} pronta a instalar"
+                        abrirInstalador(contexto, ficheiroApk)
+                    } catch (erro: Exception) {
+                        estado = "Não consegui descarregar. Tenta outra vez"
+                    }
+                    aDescarregar = false
+                }
+            },
+        ) { Text("Atualizar", color = CorMarca, fontWeight = FontWeight.Bold) }
     }
 }
 
