@@ -373,6 +373,7 @@ private const val PESO_COLUNA_ICONE_E_TEMPERATURA = 1.2f
 private val TAMANHO_ICONE_DO_DIA = 58.dp
 private const val PESO_COLUNA_VENTO = 1.1f
 private const val PESO_COLUNA_CHUVA = 0.8f
+private const val PESO_COLUNA_SECAGEM = 0.8f
 
 /** Cabeçalho da tabela dos 5 dias. */
 @Composable
@@ -389,6 +390,7 @@ private fun CabecalhoTabelaDias() {
         Titulo("Máx\nMín °C", Modifier.weight(PESO_COLUNA_ICONE_E_TEMPERATURA))
         Titulo("Vento\n(rajada)", Modifier.weight(PESO_COLUNA_VENTO))
         Titulo("Chuva\nprob.", Modifier.weight(PESO_COLUNA_CHUVA))
+        Titulo("Secar\nroupa", Modifier.weight(PESO_COLUNA_SECAGEM))
     }
 }
 
@@ -437,17 +439,19 @@ private fun LinhaDoDia(
             }
             Text(formatarNumero(dia.probabilidadeChuva, "%"), fontSize = 15.sp, color = CorAzul,
                 textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_CHUVA))
-        }
-        if (dia.analiseSecagem.horasDeDiaAnalisadas > 0) {
-            val periodo = dia.secagem
-            val scoreArredondado = Math.round(periodo?.score ?: 0.0)
-            val janela = if (periodo != null) " · das ${periodo.horaInicio}h às ${periodo.horaFim}h" else ""
+            val haHorasDeDiaPorVir = dia.analiseSecagem.horasDeDiaAnalisadas > 0
             Text(
-                if (melhorDiaSecagem) "👕 Melhor dia para secar roupa: $scoreArredondado/10$janela"
-                else "👕 Secagem $scoreArredondado/10$janela",
-                fontSize = 13.sp,
+                if (haHorasDeDiaPorVir) "${Math.round(dia.secagem?.score ?: 0.0)}/10" else "—",
+                fontSize = 15.sp,
                 fontWeight = if (melhorDiaSecagem) FontWeight.Bold else FontWeight.Normal,
-                color = if (melhorDiaSecagem) CorTextoSecagem else CorTextoApagado,
+                color = if (melhorDiaSecagem) CorTextoSecagem else CorTexto,
+                textAlign = TextAlign.Center, modifier = Modifier.weight(PESO_COLUNA_SECAGEM),
+            )
+        }
+        if (melhorDiaSecagem && dia.secagem != null) {
+            Text(
+                "👕 Melhor dia para secar roupa: das ${dia.secagem.horaInicio}h às ${dia.secagem.horaFim}h",
+                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CorTextoSecagem,
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
@@ -555,7 +559,7 @@ private fun Legenda() {
         "Toca num dia para ver o detalhe de 4 em 4 horas. Puxa para baixo para atualizar.\n" +
             "Vento: velocidade máxima e, entre parênteses, a rajada máxima, em km/h.\n" +
             "Chuva: probabilidade máxima no dia (ou no bloco de 4 horas).\n" +
-            "👕 Secagem de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
+            "Secar roupa, de 0 a 10: quanto a roupa seca no melhor período sem chuva do dia " +
             "(sol direto, ar seco e vento). 10 = dia de verão excelente; a amarelo, o melhor dia com 5 ou mais.\n" +
             "Dados: Open-Meteo.",
         fontSize = 12.sp, color = CorTextoApagado, textAlign = TextAlign.Center,

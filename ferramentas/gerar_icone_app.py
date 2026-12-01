@@ -58,12 +58,36 @@ def sol(base, cx, cy, r):
     return raios, disco
 
 
-def nuvem_forma(x, y, w):
-    m = mascara(); d = ImageDraw.Draw(m); h = w * 0.62
-    d.ellipse(dp(x + w * 0.18, y + h * 0.05, x + w * 0.66, y + h * 0.82), fill=255)
-    d.ellipse(dp(x, y + h * 0.42, x + w * 0.40, y + h), fill=255)
-    d.ellipse(dp(x + w * 0.50, y + h * 0.30, x + w, y + h), fill=255)
-    d.rounded_rectangle(dp(x + w * 0.18, y + h * 0.55, x + w * 0.82, y + h), radius=h * 0.2 * U, fill=255)
+def tshirt_forma(cx, topo):
+    """T-shirt pendurada pelos ombros, centrada em cx, com os ombros na linha 'topo'."""
+    m = mascara(); d = ImageDraw.Draw(m)
+    pontos = [
+        (cx - 8, topo), (cx - 17, topo), (cx - 28, topo + 8), (cx - 23, topo + 15),
+        (cx - 16, topo + 11), (cx - 16, topo + 31), (cx + 16, topo + 31), (cx + 16, topo + 11),
+        (cx + 23, topo + 15), (cx + 28, topo + 8), (cx + 17, topo), (cx + 8, topo),
+        (cx + 5, topo + 3.8), (cx, topo + 5.2), (cx - 5, topo + 3.8),
+    ]
+    d.polygon([(x * U, y * U) for x, y in pontos], fill=255)
+    return m.filter(ImageFilter.GaussianBlur(0.25 * U)).point(lambda p: 255 if p > 127 else 0)
+
+
+def gota_forma(cx, topo, largura):
+    m = mascara(); d = ImageDraw.Draw(m); r = largura / 2
+    base_y = topo + largura * 1.45
+    d.ellipse(dp(cx - r, base_y - 2 * r, cx + r, base_y), fill=255)
+    d.polygon([(cx * U, topo * U), ((cx - r * 0.93) * U, (base_y - r * 1.3) * U),
+               ((cx + r * 0.93) * U, (base_y - r * 1.3) * U)], fill=255)
+    return m
+
+
+def estendal_forma(x0, x1, y, espessura):
+    m = mascara(); ImageDraw.Draw(m).line(dp(x0, y, x1, y), fill=255, width=int(espessura * U))
+    return m
+
+
+def mola_forma(cx, y):
+    m = mascara()
+    ImageDraw.Draw(m).rounded_rectangle(dp(cx - 1.6, y - 4, cx + 1.6, y + 4), radius=1 * U, fill=255)
     return m
 
 
@@ -72,17 +96,25 @@ def gerar(pasta):
     fundo = gradiente_vertical((93, 177, 245), (35, 102, 196), 0, 108)
     fundo.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_fundo.png")
 
-    # --- desenho: sol atrás de uma nuvem, dentro da zona segura (círculo de 66 dp)
+    # --- desenho: t-shirt a secar num estendal, com sol e uma gota (dentro do círculo seguro de 66 dp)
     frente = Image.new("RGBA", (TAMANHO, TAMANHO), (0, 0, 0, 0))
-    raios, disco = sol(frente, 46, 48, 12.5)
-    forma_nuvem = nuvem_forma(33, 51, 46)
-    sombra(frente, forma_nuvem)
-    pintar(frente, forma_nuvem, (255, 255, 255), (214, 225, 240), 51, 51 + 46 * 0.62)
+    raios, disco = sol(frente, 39, 31, 6)
+    forma_estendal = estendal_forma(24, 84, 41, 1.1)
+    pintar(frente, forma_estendal, (235, 242, 250), (235, 242, 250), 40, 42)
+    forma_tshirt = tshirt_forma(57, 41)
+    sombra(frente, forma_tshirt)
+    pintar(frente, forma_tshirt, (255, 255, 255), (208, 222, 240), 41, 72)
+    formas_molas = [mola_forma(57 - 13, 41), mola_forma(57 + 13, 41)]
+    for forma_mola in formas_molas:
+        pintar(frente, forma_mola, (255, 183, 77), (230, 126, 34), 37, 45)
+    forma_gota = gota_forma(57, 74, 6.5)
+    sombra(frente, forma_gota, deslocamento=1, desfoque=1.5)
+    pintar(frente, forma_gota, (178, 235, 255), (64, 196, 255), 74, 84)
     frente.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_frente.png")
 
     # --- monocromático (ícones temáticos do Android 13+): só a silhueta
     silhueta = Image.new("L", (TAMANHO, TAMANHO), 0)
-    for parte in (raios, disco, forma_nuvem):
+    for parte in (raios, disco, forma_estendal, forma_tshirt, forma_gota, *formas_molas):
         silhueta = Image.composite(Image.new("L", silhueta.size, 255), silhueta, parte)
     mono = Image.new("RGBA", (TAMANHO, TAMANHO), (255, 255, 255, 0)); mono.putalpha(silhueta)
     mono.resize((FINAL, FINAL), Image.LANCZOS).save(f"{pasta}/icone_app_mono.png")
