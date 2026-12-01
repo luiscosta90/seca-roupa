@@ -32,6 +32,14 @@ data class PeriodoSecagem(
         get() = horas >= SECAGEM_HORAS_MINIMAS && potencialMilimetros >= SECAGEM_POTENCIAL_MINIMO_MM
 }
 
+/** Porque é que as horas de dia (ainda por vir) não contaram como "secas". */
+data class AnaliseSecagemDoDia(
+    val horasDeDiaAnalisadas: Int = 0,
+    val excluidasPorChuva: Int = 0,
+    val excluidasPorProbabilidade: Int = 0,
+    val excluidasPorHumidade: Int = 0,
+)
+
 data class DiaPrevisto(
     val data: LocalDate,
     val icone: String,
@@ -43,6 +51,7 @@ data class DiaPrevisto(
     val rajadaNos: Double?,
     val blocosQuatroHoras: List<BlocoQuatroHoras>,
     val secagem: PeriodoSecagem?,
+    val analiseSecagem: AnaliseSecagemDoDia,
 )
 
 data class Previsao(
@@ -130,6 +139,7 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
     val blocosPorData = mutableMapOf<LocalDate, MutableList<BlocoQuatroHoras>>()
     val melhorSecagemPorData = mutableMapOf<LocalDate, PeriodoSecagem>()
     val periodoAtualPorData = mutableMapOf<LocalDate, PeriodoSecagem?>()
+    val analisePorData = mutableMapOf<LocalDate, AnaliseSecagemDoDia>()
 
     for (posicao in 0 until instantes.length()) {
         val instante = LocalDateTime.parse(instantes.getString(posicao))
@@ -168,6 +178,18 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
             chuvaMilimetros < SECAGEM_CHUVA_MAXIMA_MM &&
             probabilidadeChuva <= SECAGEM_PROB_CHUVA_MAXIMA &&
             humidade != null && humidade < SECAGEM_HUMIDADE_MAXIMA
+        if (eDeDia && !instante.isBefore(inicioDaHoraAtual)) {
+            val analise = analisePorData[data] ?: AnaliseSecagemDoDia()
+            analisePorData[data] = when {
+                chuvaMilimetros >= SECAGEM_CHUVA_MAXIMA_MM ->
+                    analise.copy(excluidasPorChuva = analise.excluidasPorChuva + 1)
+                probabilidadeChuva > SECAGEM_PROB_CHUVA_MAXIMA ->
+                    analise.copy(excluidasPorProbabilidade = analise.excluidasPorProbabilidade + 1)
+                humidade == null || humidade >= SECAGEM_HUMIDADE_MAXIMA ->
+                    analise.copy(excluidasPorHumidade = analise.excluidasPorHumidade + 1)
+                else -> analise
+            }.let { it.copy(horasDeDiaAnalisadas = it.horasDeDiaAnalisadas + 1) }
+        }
         if (!horaSeca) {
             periodoAtualPorData[data] = null
             continue
@@ -207,6 +229,7 @@ fun interpretarPrevisao(resposta: JSONObject): Previsao {
             rajadaNos = diario.optJSONArray("wind_gusts_10m_max").numeroNaPosicao(posicao),
             blocosQuatroHoras = blocosPorData[data].orEmpty(),
             secagem = melhorSecagemPorData[data],
+            analiseSecagem = analisePorData[data] ?: AnaliseSecagemDoDia(),
         )
     }
 

@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +39,24 @@ class EcraPrincipal : ComponentActivity() {
         val distritos = Localidades.distritos(this)
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(background = CorFundo, surface = CorFundo)) {
+            // Modo claro/escuro: começa como o do telemóvel; depois fica o que escolheres no interruptor
+            val sistemaEscuro = isSystemInDarkTheme()
+            var temaEscuro by remember { mutableStateOf(preferencias.getString("tema", null)?.let { it == "escuro" } ?: sistemaEscuro) }
+            val mudarTema: (Boolean) -> Unit = { escuro ->
+                temaEscuro = escuro
+                preferencias.edit().putString("tema", if (escuro) "escuro" else "claro").apply()
+            }
+            val paleta = if (temaEscuro) PaletaEscura else PaletaClara
+            val esquemaMaterial = if (temaEscuro) darkColorScheme(background = paleta.fundo, surface = paleta.fundo)
+            else lightColorScheme(background = paleta.fundo, surface = paleta.fundo)
+            // ícones da barra de estado escuros no modo claro (e claros no modo escuro)
+            val vistaAtual = LocalView.current
+            SideEffect {
+                WindowCompat.getInsetsController(window, vistaAtual).isAppearanceLightStatusBars = !temaEscuro
+                WindowCompat.getInsetsController(window, vistaAtual).isAppearanceLightNavigationBars = !temaEscuro
+            }
+            CompositionLocalProvider(LocalPaleta provides paleta) {
+            MaterialTheme(colorScheme = esquemaMaterial) {
                 // Abre logo na previsão do último local escolhido, se houver
                 val tarefasEmSegundoPlano = rememberCoroutineScope()
                 var ecraAtual by remember { mutableStateOf<Ecra>(lerUltimoLocal(preferencias)?.let { Ecra.PrevisaoDoLocal(it) } ?: Ecra.Distritos) }
@@ -50,9 +73,11 @@ class EcraPrincipal : ComponentActivity() {
                 Surface(color = CorFundo, modifier = Modifier.fillMaxSize()) {
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         when (val ecra = ecraAtual) {
-                            Ecra.Distritos -> EcraDistritos(distritos) { distrito ->
-                                ecraAtual = Ecra.Concelhos(distrito)
-                            }
+                            Ecra.Distritos -> EcraDistritos(
+                                distritos = distritos,
+                                aoEscolherDistrito = { distrito -> ecraAtual = Ecra.Concelhos(distrito) },
+                                aoMudarTema = mudarTema,
+                            )
 
                             is Ecra.Concelhos -> EcraConcelhos(
                                 distrito = ecra.distrito,
@@ -71,10 +96,15 @@ class EcraPrincipal : ComponentActivity() {
                                 aoVoltar = { ecraAtual = Ecra.Distritos },
                             )
 
-                            is Ecra.PrevisaoDoLocal -> EcraPrevisao(ecra.local) { ecraAtual = Ecra.Distritos }
+                            is Ecra.PrevisaoDoLocal -> EcraPrevisao(
+                                local = ecra.local,
+                                aoMudarLocal = { ecraAtual = Ecra.Distritos },
+                                aoMudarTema = mudarTema,
+                            )
                         }
                     }
                 }
+            }
             }
         }
     }

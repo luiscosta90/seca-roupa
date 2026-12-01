@@ -3,10 +3,7 @@
 name: Analisar secagem
 
 on:
-  push:
-    paths:
-      - ".github/workflows/analise-secagem.yml"
-  workflow_dispatch:
+  workflow_dispatch:   # só corre à mão (separador Actions)
 
 permissions:
   contents: write

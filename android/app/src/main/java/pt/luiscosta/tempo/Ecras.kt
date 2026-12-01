@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,9 +33,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -46,16 +50,48 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-// Cores iguais às do widget do PC
-val CorFundo = Color(0xFF1E2229)
-val CorFundoCartao = Color(0xFF262B33)
-val CorFundoHoje = Color(0xFF2F3640)
-val CorFundoSecagem = Color(0xFF4A4220)
-val CorTexto = Color(0xFFE8EAED)
-val CorTextoApagado = Color(0xFF8B93A1)
-val CorLaranja = Color(0xFFF2A33A)
-val CorAzul = Color(0xFF5CC8FF)
-val CorVermelho = Color(0xFFFF7B72)
+/** Conjunto de cores da app. Há um modo escuro (igual ao widget do PC) e um modo claro. */
+data class Paleta(
+    val fundo: Color,
+    val fundoCartao: Color,
+    val fundoHoje: Color,
+    val fundoSecagem: Color,
+    val textoSecagem: Color,
+    val texto: Color,
+    val textoApagado: Color,
+    val laranja: Color,
+    val azul: Color,
+    val vermelho: Color,
+    val escura: Boolean,
+)
+
+val PaletaEscura = Paleta(
+    fundo = Color(0xFF1E2229), fundoCartao = Color(0xFF262B33), fundoHoje = Color(0xFF2F3640),
+    fundoSecagem = Color(0xFF4A4220), textoSecagem = Color(0xFFFFE08A),
+    texto = Color(0xFFE8EAED), textoApagado = Color(0xFF8B93A1),
+    laranja = Color(0xFFF2A33A), azul = Color(0xFF5CC8FF), vermelho = Color(0xFFFF7B72), escura = true,
+)
+
+val PaletaClara = Paleta(
+    fundo = Color(0xFFF2F4F7), fundoCartao = Color(0xFFFFFFFF), fundoHoje = Color(0xFFE2EAF4),
+    fundoSecagem = Color(0xFFFFF0BF), textoSecagem = Color(0xFF7A5A00),
+    texto = Color(0xFF1F2328), textoApagado = Color(0xFF5F6B7A),
+    laranja = Color(0xFFC46F00), azul = Color(0xFF0A7BC2), vermelho = Color(0xFFCC3A30), escura = false,
+)
+
+/** A paleta em uso, disponível em qualquer ecrã. */
+val LocalPaleta = staticCompositionLocalOf { PaletaEscura }
+
+val CorFundo: Color @Composable get() = LocalPaleta.current.fundo
+val CorFundoCartao: Color @Composable get() = LocalPaleta.current.fundoCartao
+val CorFundoHoje: Color @Composable get() = LocalPaleta.current.fundoHoje
+val CorFundoSecagem: Color @Composable get() = LocalPaleta.current.fundoSecagem
+val CorTextoSecagem: Color @Composable get() = LocalPaleta.current.textoSecagem
+val CorTexto: Color @Composable get() = LocalPaleta.current.texto
+val CorTextoApagado: Color @Composable get() = LocalPaleta.current.textoApagado
+val CorLaranja: Color @Composable get() = LocalPaleta.current.laranja
+val CorAzul: Color @Composable get() = LocalPaleta.current.azul
+val CorVermelho: Color @Composable get() = LocalPaleta.current.vermelho
 
 private val nomesDiasSemana = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 
@@ -68,6 +104,7 @@ fun nomeDoDia(data: LocalDate, hoje: LocalDate): String = when (data) {
 fun formatarNumero(valor: Double?, sufixo: String = ""): String =
     if (valor == null) "—" else "${valor.roundToInt()}$sufixo"
 
+@Composable
 fun corDoVento(nos: Double?): Color = when {
     nos == null -> CorTextoApagado
     nos >= 22 -> CorVermelho
@@ -90,6 +127,25 @@ fun iconeDoTempo(nomeIcone: String) = painterResource(
         else -> R.drawable.icone_nublado
     }
 )
+
+/** Interruptor claro/escuro: 🌙 ligado = modo escuro. */
+@Composable
+fun InterruptorTema(aoMudarTema: (Boolean) -> Unit) {
+    val escura = LocalPaleta.current.escura
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
+        Text(if (escura) "🌙" else "☀️", fontSize = 16.sp)
+        Switch(
+            checked = escura,
+            onCheckedChange = aoMudarTema,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = CorAzul, checkedThumbColor = Color.White,
+                uncheckedTrackColor = CorTextoApagado.copy(alpha = 0.35f), uncheckedThumbColor = Color.White,
+                uncheckedBorderColor = CorTextoApagado,
+            ),
+            modifier = Modifier.padding(start = 4.dp).scale(0.8f),
+        )
+    }
+}
 
 @Composable
 private fun Cabecalho(titulo: String, subtitulo: String? = null, aoVoltar: (() -> Unit)? = null) {
@@ -124,9 +180,16 @@ private fun LinhaDeLista(texto: String, detalhe: String? = null, aoTocar: () -> 
 // ------------------------------------------------------------------ ecrã 1: distritos
 
 @Composable
-fun EcraDistritos(distritos: List<String>, aoEscolherDistrito: (String) -> Unit) {
+fun EcraDistritos(
+    distritos: List<String>,
+    aoEscolherDistrito: (String) -> Unit,
+    aoMudarTema: (Boolean) -> Unit,
+) {
     Column(Modifier.fillMaxSize()) {
-        Cabecalho("Onde queres ver o tempo?", "Escolhe o distrito ou a região")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { Cabecalho("Onde queres ver o tempo?", "Escolhe o distrito ou a região") }
+            InterruptorTema(aoMudarTema)
+        }
         LazyColumn {
             items(distritos) { distrito -> LinhaDeLista(distrito) { aoEscolherDistrito(distrito) } }
             item { Spacer(Modifier.height(16.dp)) }
@@ -210,7 +273,7 @@ private fun TituloSeccao(texto: String) {
 // ------------------------------------------------------------------ ecrã 3: previsão
 
 @Composable
-fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit) {
+fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit, aoMudarTema: (Boolean) -> Unit) {
     var previsao by remember { mutableStateOf<Previsao?>(null) }
     var mensagemErro by remember { mutableStateOf<String?>(null) }
     var numeroDoPedido by remember { mutableIntStateOf(0) }
@@ -234,6 +297,7 @@ fun EcraPrevisao(local: Local, aoMudarLocal: () -> Unit) {
                 Text("📍 ${local.nome}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CorTexto)
                 Text(local.descricao, fontSize = 13.sp, color = CorTextoApagado)
             }
+            InterruptorTema(aoMudarTema)
             TextButton(onClick = aoMudarLocal) { Text("Mudar", color = CorAzul) }
         }
 
@@ -336,17 +400,49 @@ private fun LinhaDoDia(
             Text(
                 "👕 Melhor dia para secar roupa: das ${dia.secagem.horaInicio}h às ${dia.secagem.horaFim}h " +
                     "(potencial $potencial mm)",
-                fontSize = 13.sp, color = Color(0xFFFFE08A), modifier = Modifier.padding(top = 6.dp),
+                fontSize = 13.sp, color = CorTextoSecagem, modifier = Modifier.padding(top = 6.dp),
             )
         }
         AnimatedVisibility(visible = aberto) {
             Column(Modifier.padding(top = 8.dp)) {
+                ResumoSecagem(dia, melhorDiaSecagem)
                 if (dia.blocosQuatroHoras.isEmpty()) {
                     Text("Sem detalhe para este dia.", fontSize = 13.sp, color = CorTextoApagado)
                 }
                 dia.blocosQuatroHoras.forEach { bloco -> LinhaDoBloco(bloco) }
             }
         }
+    }
+}
+
+/** Explica, para o dia aberto, como correu a análise "estender roupa". */
+@Composable
+private fun ResumoSecagem(dia: DiaPrevisto, melhorDiaSecagem: Boolean) {
+    val portugues = Locale("pt", "PT")
+    val periodo = dia.secagem
+    val analise = dia.analiseSecagem
+    val linhas = mutableListOf<String>()
+    when {
+        analise.horasDeDiaAnalisadas == 0 -> linhas += "👕 As horas de dia deste dia já passaram."
+        periodo == null -> linhas += "👕 Nenhuma hora de dia conta como seca."
+        periodo.diaBom -> linhas += "👕 Bom para secar: das ${periodo.horaInicio}h às ${periodo.horaFim}h " +
+            "(${periodo.horas} h, potencial ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm)" +
+            if (melhorDiaSecagem) " — é o melhor dos 5 dias." else " — há um dia melhor ou mais próximo."
+        else -> linhas += "👕 Melhor período seco: das ${periodo.horaInicio}h às ${periodo.horaFim}h " +
+            "(${periodo.horas} h, ${"%.1f".format(portugues, periodo.potencialMilimetros)} mm) — " +
+            "não chega (mínimo $SECAGEM_HORAS_MINIMAS h seguidas e ${"%.1f".format(portugues, SECAGEM_POTENCIAL_MINIMO_MM)} mm)."
+    }
+    val motivos = listOfNotNull(
+        analise.excluidasPorChuva.takeIf { it > 0 }?.let { "$it com chuva prevista" },
+        analise.excluidasPorProbabilidade.takeIf { it > 0 }?.let { "$it com probabilidade de chuva acima de 20 %" },
+        analise.excluidasPorHumidade.takeIf { it > 0 }?.let { "$it com humidade de 90 % ou mais" },
+    )
+    if (motivos.isNotEmpty()) linhas += "Horas de dia que não contaram: " + motivos.joinToString(", ") + "."
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp))
+            .background(CorFundo.copy(alpha = 0.5f)).padding(10.dp),
+    ) {
+        linhas.forEach { Text(it, fontSize = 13.sp, color = CorTexto) }
     }
 }
 
