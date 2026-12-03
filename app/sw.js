@@ -1,7 +1,7 @@
 // Service worker da Seca Roupa: guarda a "casca" da app para abrir sem internet.
 // A página e os dados vêm primeiro da rede (para as atualizações chegarem logo);
 // os ícones vêm primeiro da cache. A previsão em si fica guardada pela página.
-const NOME_CACHE = "seca-roupa-v11";
+const NOME_CACHE = "seca-roupa-v12";
 const FICHEIROS_DA_APP = [
   "./",
   "./index.html",
