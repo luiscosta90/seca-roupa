@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.8"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.9"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -912,7 +912,7 @@ def executar_widget():
                      bg=COR_FUNDO, fg=COR_TEXTO_APAGADO, font=(TIPO_LETRA, 9)
                      ).grid(row=0, column=0, pady=24)
             return moldura
-        for linha, etiqueta in enumerate(["", "", "°C", "Vento (raj.)", "Chuva", "mm"]):
+        for linha, etiqueta in enumerate(["", "", "°C", "Vento (raj.)", "Chuva"]):
             tk.Label(moldura, text=etiqueta, bg=COR_FUNDO, fg=COR_TEXTO_APAGADO,
                      font=(TIPO_LETRA, 8), anchor="e"
                      ).grid(row=linha, column=0, sticky="e", padx=(0, 6))
@@ -948,11 +948,6 @@ def executar_widget():
             colocar(3, celula_vento)
             colocar(4, tk.Label(moldura, text=formatar_numero(bloco["prob_chuva"], "%"),
                                 bg=COR_FUNDO, fg=cor_forcada or COR_AZUL, font=(TIPO_LETRA, 9)))
-            chuva_mm = bloco.get("chuva_mm") or 0
-            texto_mm = f"{chuva_mm:.1f}".replace(".", ",") if chuva_mm >= 0.1 else "—"
-            cor_mm = cor_forcada or (COR_AZUL if chuva_mm >= 0.1 else COR_TEXTO_APAGADO)
-            colocar(5, tk.Label(moldura, text=texto_mm, bg=COR_FUNDO, fg=cor_mm,
-                                font=(TIPO_LETRA, 9)))
         return moldura
 
     def atualizar_titulo():
