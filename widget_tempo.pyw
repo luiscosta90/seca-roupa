@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.11"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.12"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -355,7 +355,6 @@ def periodo_secagem_por_dia(resposta_open_meteo):
         if melhor is None or periodo["potencial_mm"] > melhor["potencial_mm"]:
             melhor_por_data[data_iso] = dict(periodo)
     for periodo in melhor_por_data.values():
-        periodo["potencial_mm"] = round(periodo["potencial_mm"], 2)
         periodo["score"] = min(10.0, 10.0 * periodo["potencial_mm"] / SECAGEM_MILIMETROS_DE_REFERENCIA)
         periodo["dia_bom"] = (periodo["horas"] >= SECAGEM_HORAS_MINIMAS
                               and periodo["score"] >= SECAGEM_SCORE_MINIMO)
