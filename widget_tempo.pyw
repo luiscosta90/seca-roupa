@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.14"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.15"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -340,11 +340,15 @@ def periodo_secagem_por_dia(resposta_open_meteo):
             continue
         periodo = periodo_atual_por_data.get(data_iso)
         if periodo is None:
-            periodo = {"hora_inicio": hora, "hora_fim": hora, "horas": 0, "potencial_mm": 0.0}
+            periodo = {"hora_inicio": hora, "hora_fim": hora, "horas": 0, "potencial_mm": 0.0,
+                       "horas_de_sol": 0.0, "humidade_minima": 100.0, "soma_vento_nos": 0.0}
             periodo_atual_por_data[data_iso] = periodo
         periodo["horas"] += 1
         periodo["hora_fim"] = hora + 1
         temperatura = valor_horario("temperature_2m", posicao)
+        periodo["horas_de_sol"] += (valor_horario("sunshine_duration", posicao) or 0) / 3600
+        periodo["humidade_minima"] = min(periodo["humidade_minima"], humidade)
+        periodo["soma_vento_nos"] += valor_horario("wind_speed_10m", posicao) or 0
         periodo["potencial_mm"] += evaporacao_penman_numa_hora(
             15.0 if temperatura is None else temperatura, humidade,
             valor_horario("wind_speed_10m", posicao) or 0,
@@ -375,18 +379,57 @@ def indice_melhor_dia_secagem(dias):
 
 
 def explicacao_melhor_dia(dias, indice_melhor):
-    """Uma linha a explicar porque é que esse dia é o melhor para secar."""
-    melhor = dias[indice_melhor]["secagem"]
+    """Explica, em linguagem física, porque é que o melhor dia seca melhor: compara-o com o
+    segundo melhor e destaca os 1 ou 2 fatores com mais diferença (sol, ar seco, brisa, horas).
+    Mesma lógica da app web."""
+    melhor_dia = dias[indice_melhor]
+    melhor = melhor_dia["secagem"]
+    janela = f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h"
+
+    def vento_medio(periodo):
+        return periodo.get("soma_vento_nos", 0) / max(1, periodo["horas"])
+
+    def resumo_condicoes(periodo):
+        return (f"sol {round(periodo.get('horas_de_sol', 0))} h, humidade mín. "
+                f"{round(periodo.get('humidade_minima', 0))} %, brisa {round(vento_medio(periodo))} nós")
+
     nota = arredondar_score(melhor["score"])
-    empatados = [dia["nome_dia"] for indice_dia, dia in enumerate(dias)
-                 if indice_dia != indice_melhor and (dia.get("secagem") or {}).get("dia_bom")
-                 and dia["secagem"].get("score") is not None
-                 and arredondar_score(dia["secagem"]["score"]) == nota]
+    outros = [dia for indice_dia, dia in enumerate(dias)
+              if indice_dia != indice_melhor and (dia.get("secagem") or {}).get("score") is not None]
+    empatados = [dia["nome_dia"] for dia in outros
+                 if dia["secagem"].get("dia_bom") and arredondar_score(dia["secagem"]["score"]) == nota]
     if empatados:
-        return (f"👕 Nota mais alta ({nota}/10), empatada com {' e '.join(empatados)}: "
-                "escolhido o dia mais próximo.")
-    return (f"👕 Nota mais alta dos 5 dias: {nota}/10, "
-            f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h.")
+        resumo = resumo_condicoes(melhor)
+        return (f"👕 Empatado com {' e '.join(empatados)} ({nota}/10): escolhido o mais próximo.\n"
+                f"{resumo[0].upper()}{resumo[1:]}, {janela}.")
+    if not outros:
+        return (f"👕 Sol direto {round(melhor.get('horas_de_sol', 0))} h, humidade mín. "
+                f"{round(melhor.get('humidade_minima', 0))} % e brisa de {round(vento_medio(melhor))} nós,\n{janela}.")
+    segundo_dia = max(outros, key=lambda dia: dia["secagem"]["score"])
+    segundo = segundo_dia["secagem"]
+    fatores = []
+    diferenca_sol = melhor.get("horas_de_sol", 0) - segundo.get("horas_de_sol", 0)
+    if diferenca_sol >= 1:
+        fatores.append((diferenca_sol / 2, f"mais sol direto ({round(melhor['horas_de_sol'])} h contra "
+                                           f"{round(segundo['horas_de_sol'])} h)"))
+    diferenca_humidade = segundo.get("humidade_minima", 0) - melhor.get("humidade_minima", 0)
+    if diferenca_humidade >= 5:
+        fatores.append((diferenca_humidade / 10, f"ar mais seco (humidade mín. {round(melhor['humidade_minima'])} % "
+                                                 f"contra {round(segundo['humidade_minima'])} %)"))
+    diferenca_vento_kmh = (vento_medio(melhor) - vento_medio(segundo)) * 1.852
+    if diferenca_vento_kmh >= 3:
+        fatores.append((diferenca_vento_kmh / 5, f"mais brisa ({round(vento_medio(melhor))} nós contra "
+                                                 f"{round(vento_medio(segundo))} nós)"))
+    diferenca_horas = melhor["horas"] - segundo["horas"]
+    if diferenca_horas >= 2:
+        fatores.append((diferenca_horas / 2, f"mais horas secas seguidas ({melhor['horas']} h contra "
+                                             f"{segundo['horas']} h)"))
+    fatores.sort(key=lambda fator: -fator[0])
+    if not fatores:
+        return (f"👕 Condições parecidas às de {segundo_dia['nome_dia']}, mas um pouco melhores no conjunto\n"
+                f"({resumo_condicoes(melhor)}), {janela}.")
+    texto_fatores = " e ".join(texto for _, texto in fatores[:2])
+    return f"👕 {texto_fatores[0].upper()}{texto_fatores[1:]}\ndo que {segundo_dia['nome_dia']}, {janela}."
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
@@ -450,6 +493,7 @@ def obter_open_meteo(config):
         "longitude": config["longitude"],
         "hourly": ",".join([
             "weather_code", "temperature_2m", "precipitation_probability", "precipitation", "wind_speed_10m",
+            "sunshine_duration",
             "is_day", "relative_humidity_2m", "direct_radiation", "diffuse_radiation",
         ]),
         "timezone": "Europe/Lisbon",
