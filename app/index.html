@@ -131,6 +131,9 @@
 
     .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
     .legenda a { color: inherit; }
+    /* apoio discreto (Ko-fi): uma pastilha, sem código externo */
+    .apoio { display: inline-block; margin-top: 0.9rem; padding: 0.45rem 0.9rem; border-radius: 999px;
+             background: var(--cartao); color: var(--texto) !important; text-decoration: none; font-weight: 600; }
     .estado { text-align: center; padding: 2.5rem 1.5rem; color: var(--apagado); }
     .estado button { margin-top: 0.8rem; }
     .puxar { height: 0; overflow: hidden; text-align: center; color: var(--apagado); font-size: 0.85rem; transition: height 0.15s; }
@@ -154,7 +157,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.19";
+  const VERSAO_APP = "web 1.20";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -793,7 +796,7 @@
       </div>
       <div class="titulos-tabela"><span></span><span>Máx<br>Mín °C</span><span>Vento<br>(rajada)</span><span>Chuva<br>prob.</span><span></span><span>Secar<br>roupa</span></div>
       ${linhasDias}
-      <p class="legenda">👕 = melhor dia para estender · nota 0–10 = quão depressa seca<br>Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e IPMA<br><br>© 2026 Luís Costa · Todos os direitos reservados<br>${VERSAO_APP}</p>`;
+      <p class="legenda">👕 = melhor dia para estender · nota 0–10 = quão depressa seca<br>Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e IPMA<br><a class="apoio" href="https://ko-fi.com/secaroupa" target="_blank" rel="noopener">☕ Gostas da Seca Roupa? Paga-me um café</a><br><br>© 2026 Luís Costa · Todos os direitos reservados<br>${VERSAO_APP}</p>`;
   }
 
   // ------------------------------------------------------------------ toques
