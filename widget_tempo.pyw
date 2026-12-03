@@ -12,6 +12,7 @@ Passar o rato sobre um ícone mostra a descrição do tempo.
 Clicar num dia (ícone ou nome) mostra o detalhe de 4 em 4 horas; novo clique volta.
 """
 import datetime
+import math
 import json
 import os
 import queue
@@ -21,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.11.19.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -234,18 +235,42 @@ def blocos_4h_por_dia(resposta_open_meteo):
     return blocos_por_data
 
 
-# Melhor dia para secar roupa na rua.
+# Melhor dia para secar roupa na rua (mesma regra da app Seca Roupa).
 # Uma hora conta como "seca" se for de dia, sem chuva prevista (< 0,1 mm), com probabilidade
-# de chuva até 20% e humidade < 90%. O potencial de secagem de um período é a soma da
-# evapotranspiração de referência (ET0, FAO-56 Penman-Monteith: sol, temperatura, humidade
-# e vento) dessas horas, em mm. Um dia é bom se tiver pelo menos 4 horas secas seguidas
-# com potencial >= 0,5 mm.
+# de chuva até 20% e humidade < 85%. O potencial de secagem de um período é a soma da
+# evaporação de roupa molhada (Penman para água livre, sol direto a contar o dobro) dessas
+# horas, em mm. Score = 10 × mm ÷ 3 (máximo 10). Um dia é bom com pelo menos 4 horas secas
+# seguidas e score >= 5; muito bom com score >= 8.
 SECAGEM_PROB_CHUVA_MAXIMA = 20      # %
 SECAGEM_CHUVA_MAXIMA_MM = 0.1       # mm por hora
-SECAGEM_HUMIDADE_MAXIMA = 90        # % (exclusive)
+SECAGEM_HUMIDADE_MAXIMA = 85        # % (exclusive)
 SECAGEM_HORAS_MINIMAS = 4
-SECAGEM_POTENCIAL_MINIMO_MM = 0.5
-SECAGEM_VANTAGEM_DIA_DISTANTE = 1.10  # um dia mais distante só ganha se for 10% melhor
+SECAGEM_MILIMETROS_DE_REFERENCIA = 3.0   # um dia de verão excelente em Lisboa = score 10
+SECAGEM_SCORE_MINIMO = 5                 # a partir daqui o dia é bom (amarelo suave)
+SECAGEM_SCORE_MUITO_BOM = 8              # a partir daqui o dia é muito bom (amarelo forte)
+SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0  # um dia mais distante só ganha com +1 ponto
+
+
+def evaporacao_penman_numa_hora(temperatura_graus, humidade_relativa, vento_nos,
+                                radiacao_direta, radiacao_difusa):
+    """Evaporação de uma superfície molhada numa hora, em mm (Penman para água livre,
+    forma de Shuttleworth). O sol direto conta o dobro do difuso; 70 % da radiação fica
+    como radiação líquida. É a mesma fórmula da app Seca Roupa."""
+    calor_latente_vaporizacao = 2.45   # MJ/kg
+    constante_psicrometrica = 0.066    # kPa/°C, perto do nível do mar
+    pressao_saturacao = 0.6108 * math.exp(17.27 * temperatura_graus / (temperatura_graus + 237.3))
+    pressao_vapor = pressao_saturacao * humidade_relativa / 100.0
+    declive_pressao_saturacao = 4098.0 * pressao_saturacao / (temperatura_graus + 237.3) ** 2
+    vento_dois_metros = vento_nos * 0.5144 * 0.748      # m/s, de 10 m para 2 m de altura
+    radiacao_efetiva = 0.7 * (radiacao_direta + 0.5 * radiacao_difusa)   # W/m²
+    radiacao_megajoules_hora = radiacao_efetiva * 3600.0 / 1_000_000.0
+    parcela_do_sol = (declive_pressao_saturacao / (declive_pressao_saturacao + constante_psicrometrica)
+                      * radiacao_megajoules_hora / calor_latente_vaporizacao)
+    parcela_do_ar_e_vento = (constante_psicrometrica / (declive_pressao_saturacao + constante_psicrometrica)
+                             * 6.43 * (1 + 0.536 * vento_dois_metros)
+                             * max(0.0, pressao_saturacao - pressao_vapor)
+                             / calor_latente_vaporizacao / 24.0)
+    return max(0.0, parcela_do_sol + parcela_do_ar_e_vento)
 
 
 def periodo_secagem_por_dia(resposta_open_meteo):
@@ -278,14 +303,21 @@ def periodo_secagem_por_dia(resposta_open_meteo):
             periodo_atual_por_data[data_iso] = periodo
         periodo["horas"] += 1
         periodo["hora_fim"] = hora + 1
-        periodo["potencial_mm"] += valor_horario("et0_fao_evapotranspiration", posicao) or 0
+        temperatura = valor_horario("temperature_2m", posicao)
+        periodo["potencial_mm"] += evaporacao_penman_numa_hora(
+            15.0 if temperatura is None else temperatura, humidade,
+            valor_horario("wind_speed_10m", posicao) or 0,
+            valor_horario("direct_radiation", posicao) or 0,
+            valor_horario("diffuse_radiation", posicao) or 0)
         melhor = melhor_por_data.get(data_iso)
         if melhor is None or periodo["potencial_mm"] > melhor["potencial_mm"]:
             melhor_por_data[data_iso] = dict(periodo)
     for periodo in melhor_por_data.values():
         periodo["potencial_mm"] = round(periodo["potencial_mm"], 2)
+        periodo["score"] = round(min(10.0, 10.0 * periodo["potencial_mm"]
+                                     / SECAGEM_MILIMETROS_DE_REFERENCIA), 1)
         periodo["dia_bom"] = (periodo["horas"] >= SECAGEM_HORAS_MINIMAS
-                              and periodo["potencial_mm"] >= SECAGEM_POTENCIAL_MINIMO_MM)
+                              and periodo["score"] >= SECAGEM_SCORE_MINIMO)
     return melhor_por_data
 
 
@@ -299,8 +331,8 @@ def indice_melhor_dia_secagem(dias):
         if indice_melhor is None:
             indice_melhor = indice_dia
             continue
-        potencial_atual = dias[indice_melhor]["secagem"]["potencial_mm"]
-        if periodo["potencial_mm"] > potencial_atual * SECAGEM_VANTAGEM_DIA_DISTANTE:
+        score_atual = dias[indice_melhor]["secagem"].get("score", 0)
+        if periodo.get("score", 0) >= score_atual + SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS:
             indice_melhor = indice_dia
     return indice_melhor
 
@@ -349,7 +381,7 @@ def obter_open_meteo(config):
         "hourly": ",".join([
             "weather_code", "temperature_2m", "precipitation_probability", "precipitation",
             "wind_speed_10m", "wind_gusts_10m", "is_day",
-            "et0_fao_evapotranspiration", "relative_humidity_2m",
+            "relative_humidity_2m", "direct_radiation", "diffuse_radiation",
         ]),
         "timezone": "Europe/Lisbon",
         "forecast_days": 5,
@@ -604,7 +636,8 @@ def executar_widget():
         pass
 
     COR_FUNDO, COR_FUNDO_HOJE = "#1e2229", "#2a3039"
-    COR_FUNDO_SECAGEM = "#4a4220"  # amarelado: melhor dia para secar roupa
+    COR_FUNDO_SECAGEM_MUITO_BOM = "#57491a"  # amarelo forte: score de secagem 8 a 10
+    COR_FUNDO_SECAGEM_BOM = "#36321f"        # amarelo suave: score de secagem 5 a 7
     COR_TEXTO, COR_TEXTO_APAGADO = "#e8eaed", "#8b93a1"
     COR_LARANJA, COR_AZUL, COR_VERMELHO = "#f2a33a", "#5cc8ff", "#ff7b72"
     TIPO_LETRA = "Segoe UI"
@@ -884,8 +917,12 @@ def executar_widget():
 
             indice_dia_secagem = indice_melhor_dia_secagem(dias)
             for coluna, dia in enumerate(dias, start=1):
-                if coluna - 1 == indice_dia_secagem:
-                    cor_fundo_coluna = COR_FUNDO_SECAGEM
+                periodo = dia.get("secagem") or {}
+                score_secagem = periodo.get("score") if periodo.get("dia_bom") else None
+                if score_secagem is not None and score_secagem >= SECAGEM_SCORE_MUITO_BOM:
+                    cor_fundo_coluna = COR_FUNDO_SECAGEM_MUITO_BOM
+                elif score_secagem is not None:
+                    cor_fundo_coluna = COR_FUNDO_SECAGEM_BOM
                 elif dia["nome_dia"] == "Hoje":
                     cor_fundo_coluna = COR_FUNDO_HOJE
                 else:
@@ -894,7 +931,9 @@ def executar_widget():
                 def colocar(linha, elemento):
                     elemento.grid(row=linha, column=coluna, sticky="nsew", ipadx=4)
 
-                etiqueta_dia = tk.Label(grelha, text=dia["nome_dia"], bg=cor_fundo_coluna,
+                # o melhor dia para secar leva o 👕 junto ao nome
+                nome_com_marca = dia["nome_dia"] + (" 👕" if coluna - 1 == indice_dia_secagem else "")
+                etiqueta_dia = tk.Label(grelha, text=nome_com_marca, bg=cor_fundo_coluna,
                                         fg=COR_TEXTO, font=(TIPO_LETRA, 9, "bold"), pady=3,
                                         cursor="hand2")
                 etiqueta_dia.indice_dia = coluna - 1
@@ -902,11 +941,13 @@ def executar_widget():
 
                 imagem = imagens_icone.get(dia["icone"], imagens_icone["nublado"])
                 texto_dica = dia["descricao"]
-                if coluna - 1 == indice_dia_secagem:
-                    periodo = dia["secagem"]
-                    potencial_texto = f"{periodo['potencial_mm']:.1f}".replace(".", ",")
-                    texto_dica += (f"\n👕 Melhor dia para secar roupa: das {periodo['hora_inicio']}h "
-                                   f"às {periodo['hora_fim']}h (potencial {potencial_texto} mm)")
+                if periodo.get("score") is not None:
+                    texto_secagem = (f"secar roupa {round(periodo['score'])}/10, "
+                                     f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
+                    if coluna - 1 == indice_dia_secagem:
+                        texto_dica += f"\n👕 Melhor dia para {texto_secagem}"
+                    else:
+                        texto_dica += f"\n👕 {texto_secagem[0].upper()}{texto_secagem[1:]}"
                 if dia["nome_dia"] == "Hoje" and observacao_recente:
                     # ícone de hoje com a temperatura medida sobreposta (algarismos translúcidos)
                     icone = tk.Canvas(grelha, width=tamanho_icone, height=tamanho_icone,
