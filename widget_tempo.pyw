@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.23"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.24"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1036,10 +1036,53 @@ def executar_widget():
             posicao_x += imagem.width() - margem_transparente
 
     # linha fina da cor da marca no topo (o único toque de laranja)
-    # (afastada dos cantos, para acabar onde começa o arredondado do Windows 11)
-    tk.Frame(janela, bg=COR_MARCA, height=3).pack(fill="x", padx=int(8 * escala_ecra))
-    corpo = tk.Frame(janela, bg=COR_FUNDO, padx=12, pady=8)
-    corpo.pack()
+    # Acompanha os cantos arredondados do Windows 11 (raio de 8 px, à escala do ecrã).
+    RAIO_CANTOS = max(4, round(8 * escala_ecra))
+    ESPESSURA_LINHA = max(2, round(2 * escala_ecra))
+
+    def misturar_cores(cor_a, cor_b, proporcao_a):
+        """Cor entre a e b (proporcao_a = 1 dá a cor a), para suavizar a curva."""
+        canais_a = [int(cor_a[posicao:posicao + 2], 16) for posicao in (1, 3, 5)]
+        canais_b = [int(cor_b[posicao:posicao + 2], 16) for posicao in (1, 3, 5)]
+        return "#" + "".join(f"{round(canal_a * proporcao_a + canal_b * (1 - proporcao_a)):02x}"
+                             for canal_a, canal_b in zip(canais_a, canais_b))
+
+    def imagem_do_canto(lado):
+        """Quarto de círculo laranja (antisserrilhado) para o canto superior esquerdo ou direito."""
+        imagem = tk.PhotoImage(width=RAIO_CANTOS, height=RAIO_CANTOS)
+        amostras_por_lado = 4
+        for linha_pixel in range(RAIO_CANTOS):
+            cores_da_linha = []
+            for coluna_pixel in range(RAIO_CANTOS):
+                amostras_na_linha_laranja = 0
+                for amostra_y in range(amostras_por_lado):
+                    for amostra_x in range(amostras_por_lado):
+                        ponto_x = coluna_pixel + (amostra_x + 0.5) / amostras_por_lado
+                        ponto_y = linha_pixel + (amostra_y + 0.5) / amostras_por_lado
+                        distancia_ao_centro = math.hypot(RAIO_CANTOS - ponto_x, RAIO_CANTOS - ponto_y)
+                        if RAIO_CANTOS - ESPESSURA_LINHA <= distancia_ao_centro <= RAIO_CANTOS:
+                            amostras_na_linha_laranja += 1
+                proporcao = amostras_na_linha_laranja / amostras_por_lado ** 2
+                cores_da_linha.append(misturar_cores(COR_MARCA, COR_FUNDO, proporcao))
+            if lado == "direito":
+                cores_da_linha.reverse()
+            imagem.put("{" + " ".join(cores_da_linha) + "}", to=(0, linha_pixel))
+        return imagem
+
+    imagens_cantos = {"esquerdo": imagem_do_canto("esquerdo"), "direito": imagem_do_canto("direito")}
+    tela_linha_topo = tk.Canvas(janela, bg=COR_FUNDO, highlightthickness=0, height=RAIO_CANTOS, width=1)
+    tela_linha_topo.pack(fill="x")
+
+    def desenhar_linha_topo(_evento=None):
+        largura = tela_linha_topo.winfo_width()
+        tela_linha_topo.delete("all")
+        tela_linha_topo.create_image(0, 0, image=imagens_cantos["esquerdo"], anchor="nw")
+        tela_linha_topo.create_image(largura, 0, image=imagens_cantos["direito"], anchor="ne")
+        tela_linha_topo.create_rectangle(RAIO_CANTOS, 0, largura - RAIO_CANTOS, ESPESSURA_LINHA - 1,
+                                         fill=COR_MARCA, outline=COR_MARCA)
+    tela_linha_topo.bind("<Configure>", desenhar_linha_topo)
+    corpo = tk.Frame(janela, bg=COR_FUNDO, padx=12)
+    corpo.pack(pady=(max(0, 8 - RAIO_CANTOS + ESPESSURA_LINHA), 8))
 
     def arredondar_cantos():
         """Cantos arredondados no Windows 11 (no Windows 10 não faz nada)."""
