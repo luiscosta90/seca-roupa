@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.26"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.27"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1593,6 +1593,12 @@ def executar_widget():
         menu_tema.add_radiobutton(label=nome_tema, value=valor_tema, variable=opcao_tema,
                                   command=mudar_tema)
     menu.add_cascade(label="Tema", menu=menu_tema)
+
+    def abrir_pagina_de_apoio():
+        import webbrowser
+        registar("[menu] página de apoio (Ko-fi) aberta")
+        webbrowser.open("https://ko-fi.com/secaroupa")
+    menu.add_command(label="☕ Paga-me um café", command=abrir_pagina_de_apoio)
 
     def seguir_tema_do_windows():
         """No modo automático, se o Windows mudar de claro para escuro (ou vice-versa),
