@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.18"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.19"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -488,15 +488,16 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
     periodo = dia.get("secagem")
     if "motivos" not in dia:   # previsão guardada por uma versão antiga: só a nota
         if periodo and periodo.get("score") is not None:
-            return f"👕 {arredondar_score(periodo['score'])}/10 · {periodo['hora_inicio']}h–{periodo['hora_fim']}h", ""
-        return "👕 sem horas secas", ""
+            return f"Secar roupa {arredondar_score(periodo['score'])}/10 · {periodo['hora_inicio']}h–{periodo['hora_fim']}h", ""
+        return "Sem horas secas.", ""
     motivos = dia["motivos"]
     if motivos is None:
-        return "👕 horas de sol já passaram", ""
+        return "As horas de sol deste dia já passaram.", ""
     nota = f"{arredondar_score(periodo['score'])}/10" if periodo and periodo.get("score") is not None else "0/10"
     janela = f" · {periodo['hora_inicio']}h–{periodo['hora_fim']}h" if periodo else ""
     if indice_dia == indice_melhor:
-        return f"👕 Melhor dia · {nota}{janela}", explicacao_melhor_dia(dias, indice_melhor)
+        return (f"Melhor dia para estender · {nota}{janela}",
+                explicacao_melhor_dia(dias, indice_melhor).replace("👕 ", "", 1))
     if periodo and periodo.get("dia_bom") and indice_melhor is not None:
         melhor_dia = dias[indice_melhor]
         melhor = melhor_dia["secagem"]
@@ -526,7 +527,7 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
             diferencas.sort(key=lambda diferenca: -diferenca[0])
             frase = (f"Seca, mas mais devagar do que {melhor_dia['nome_dia']}:\n{diferencas[0][1]}."
                      if diferencas else f"Seca bem, só um pouco mais devagar do que {melhor_dia['nome_dia']}.")
-        return f"✅ Dá para estender · {nota}{janela}", frase
+        return f"Dá para estender · {nota}{janela}", frase
     # não recomendado: o motivo principal
     horas_com_chuva = motivos["horas_com_chuva"]
     if len(horas_com_chuva) >= 2 or (not periodo and horas_com_chuva):
@@ -539,7 +540,7 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
         frase = f"Só {periodo['horas'] if periodo else 0}h secas seguidas: não chega para secar."
     else:
         frase = "A roupa seca devagar: pouco sol direto e ar húmido."
-    return f"✗ Não recomendado · {nota}", frase
+    return f"Não recomendado · {nota}", frase
 
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
@@ -984,6 +985,8 @@ def executar_widget():
                                  tamanhos_icone[-1])
     imagens_icone_pequeno = {nome: tk.PhotoImage(data=png_por_tamanho[tamanho_icone_pequeno])
                              for nome, png_por_tamanho in ICONES_PNG.items()}
+    tamanho_tshirt = next((t for t in sorted(TSHIRT_PNG) if t >= 16 * escala_ecra * 0.97), max(TSHIRT_PNG))
+    imagem_tshirt = tk.PhotoImage(data=TSHIRT_PNG[tamanho_tshirt])
 
     def sobrepor_temperatura(tela_icone, temperatura):
         """Escreve a temperatura no centro do ícone com algarismos translúcidos."""
@@ -1181,23 +1184,24 @@ def executar_widget():
         if titulo is None:
             return
         if estado_vista["dia_em_detalhe"] is None:
-            titulo.config(text=f"📍 {config['nome_local']}", cursor="")
+            titulo.config(text=f"📍 {config['nome_local']}", cursor="", image="")
         else:
             indice_dia = estado_vista["dia_em_detalhe"]
             dia = estado_vista["dias"][indice_dia]
-            # no detalhe, o título diz se dá para estender; o porquê aparece ao passar o rato
-            veredicto, _ = explicacao_do_dia(estado_vista["dias"], indice_dia,
-                                             indice_melhor_dia_secagem(estado_vista["dias"]))
-            titulo.config(text=f"‹  {dia['nome_dia']}   {veredicto}", cursor="hand2")
+            # no detalhe, o título é só o dia (com a t-shirt se for o melhor);
+            # a nota, as horas e o porquê aparecem ao passar o rato
+            e_o_melhor = indice_dia == indice_melhor_dia_secagem(estado_vista["dias"])
+            titulo.config(text=f"‹  {dia['nome_dia']} ", cursor="hand2",
+                          image=imagem_tshirt if e_o_melhor else "", compound="right")
 
     def texto_dica_do_titulo():
         """Na grelha: atualização, fontes e versão. No detalhe: porque é (ou não) bom dia."""
         indice_dia = estado_vista["dia_em_detalhe"]
         if indice_dia is None:
             return estado_vista.get("texto_info", "")
-        _, frase = explicacao_do_dia(estado_vista["dias"], indice_dia,
-                                     indice_melhor_dia_secagem(estado_vista["dias"]))
-        return frase
+        veredicto, frase = explicacao_do_dia(estado_vista["dias"], indice_dia,
+                                             indice_melhor_dia_secagem(estado_vista["dias"]))
+        return f"{veredicto}\n{frase}" if frase else veredicto
 
     def deslizar_para(indice_dia):
         """indice_dia = dia a mostrar em detalhe; None = voltar à grelha dos 5 dias."""
@@ -1286,13 +1290,15 @@ def executar_widget():
                     elemento.grid(row=linha, column=coluna, sticky="nsew", ipadx=4)
 
                 # o melhor dia para secar leva o 👕 junto ao nome
-                nome_com_marca = dia["nome_dia"] + (" 👕" if coluna - 1 == indice_dia_secagem else "")
-                etiqueta_dia = tk.Label(grelha, text=nome_com_marca, bg=cor_fundo_coluna,
-                                        fg=COR_TEXTO, font=(TIPO_LETRA, 9, "bold"), pady=3,
-                                        cursor="hand2")
+                e_o_melhor_dia = coluna - 1 == indice_dia_secagem
+                etiqueta_dia = tk.Label(grelha, text=dia["nome_dia"] + (" " if e_o_melhor_dia else ""),
+                                        image=imagem_tshirt if e_o_melhor_dia else "", compound="right",
+                                        bg=cor_fundo_coluna, fg=COR_TEXTO, font=(TIPO_LETRA, 9, "bold"),
+                                        pady=3, cursor="hand2")
                 etiqueta_dia.indice_dia = coluna - 1
                 if coluna - 1 == indice_dia_secagem:
-                    texto_melhor = explicacao_melhor_dia(dias, indice_dia_secagem)
+                    veredicto_melhor, frase_melhor = explicacao_do_dia(dias, indice_dia_secagem, indice_dia_secagem)
+                    texto_melhor = f"{veredicto_melhor}\n{frase_melhor}" if frase_melhor else veredicto_melhor
                     etiqueta_dia.bind("<Enter>", lambda evento, texto=texto_melhor: mostrar_dica(evento, texto))
                     etiqueta_dia.bind("<Leave>", esconder_dica)
                 colocar(0, etiqueta_dia)
@@ -1525,6 +1531,18 @@ def executar_widget():
 
 
 # ---------------------------------------------------------------- dados dos ícones
+# T-shirt 👕 a cores, igual à da app Seca Roupa no Android (Noto Emoji, Google,
+# licença Apache 2.0). O Tk só desenha emojis a preto e branco, por isso vai como imagem.
+TSHIRT_PNG = {
+    16: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACP0lEQVR42q2RT0hUURTGv+/e+8b7Zp6SG3UhRlAMlEGrFlFoizYJQRsXgS5qEQgtahnEKEHLJIh2rYLAaSOhbgJdFC1aRAsJNUiSwWIUHNPxvZn33j0tZsaMDIL6wYV7Dr/vcP8ATYrFosZfctA1AFAU0cNkWlhYtVfOHLn8ZIlDL958zvjGfRSCtRpOXT1/PLx1UuZefqjMDV88FrUybE2a/fLtkmftw46c7V8LDR4vCdrdFgwFm9KJm3mNfBBjuxotxlF0Z+hozysA4KMVacv75dvG2gdKKYbVvdRqwdeawfttIwBwuiNln40RpYSfy2rnnCRRdHc57Jpkfi68fu+sfdobl9PdGE4regLAoyCjGqeLHVAXggBSJ3HgQZW8Ln3/XXRDLW9iYXqlWmYmq4Mg64ENMRZiN2msVhgkgiDrMZPV0yvV8vImFhRG/dX5dY7NbPgVRHtTzrmK0gYERBFQRGOvDZxzFUR7UzMbfmV+nWMY9VcJEYIUPKv2Pj/n4s628JPSuj1NEiFJABAR0cbQpenOVs0/ce2t8jCSK0GECqQMFMRgJFfq9mMLgYbI758vAgh0tx9bjORKAwUxIEUBwOA4HAqiknpNSbN3GMKGg4KowXE4APgpT9CJUpqgksPCAAgqUUpjgq7VV/hHzMGirpUxzhFOkua9uf8CTvadPw5QJG0251nfIokTCBohgjCeQRRGSGsRD2Z+KYqLi5mgs2dIgRdE0j4I2pvWDqnXXBq/3v3ePTvczzr+Fz8ANRgHr1hUVTcAAAAASUVORK5CYII=",
+    18: "iVBORw0KGgoAAAANSUhEUgAAABIAAAASCAYAAABWzo5XAAACoUlEQVR42rWUzUtUURjGn/ece++M80WOXxhhmKDUwkasoFzVptq0q6SyP6B1myIY29imdQs3QdgmQloE6iZrFZKSRBAJo2D5lTqSH+N17pzztLimOQqu+sFZned9OOd5X17gH16RGmXI9imnXOsAAEnpBuSGiHk+PBxtzJw5f/+Df3F85OtKyav9Dljl+IstmXMnjzy9lHg3NT768YaInyVVN0ARoZPNUomIBcDB2aW7ovRDT9ByoaUaBZ1Bk7MMJcBk8TQyjWl4sv7o6MnM98HZpZ4rIi8eA8hmqQQAJpYmUlNB1bOKWOx2UAwQbG1aQuzbXxWYXisqJURNLGKv1fnwxCgnElOe52KzUHjZ6C7fa65uXpWGN/6pJ5lCX1Ntoi2/vGIACESUAuApIl/UIIC0Z1CiwBAAaQEwXVWpc7/WPz8Yj91RKwGOjxZSbcHvfGAJiEAEAAH4RpB0LVKuwZYNTQShxhIIfueD0UKqbSXAcbV2PTowNOX355w6N52IatGOkAw7JoAhYCg73SMJ0Y6kE1Gdc+rcoSm/f+16dECDlMXR4vuNIq82uJvDKWXGI4lkaykoGgCqrP2mIpFU2PL7fqzbb32TWkYWzU287ikoAMCt5EJufqajq6mmk5BZ13XB8Hd7IMDwTma7mmo6c/MzHbiVXAjnSIQgJQesgpCBaRsPszwY0qJkbJyEACdWhRSIUG2Hwd6xMUcEhFI4FKUgAvaOjYUPAbBTVdnevv0MRg53CjW7Nf8Y/UVrbQ+zOUizz4iWan/MZYlb7qtz9gtt3JKEoBSOE3f3gKBkSW1p44caWUjei0QEkopqtXerGGscz4tgA5I/aN3sYWhuLq4QPVuyppW2dEwpFQMAa21BlPPTUfqLhf/pcn39Bv4HfwAAxTFQ4vV6mgAAAABJRU5ErkJggg==",
+    20: "iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAADCElEQVR42rWUzWucVRTGn+fe+847n4XWapJKNdpSwmjJVlEKkSK0K9Ei2LUKFbp1IYS0CC7cCirqP9BBghvtxnRAEF1ZbSFtF4FgOmFiJYGZTub9vI+LmdQ3pdEs9MCBy+E8P84599wLFEwSW5ItxgjAjJ3YbS3JStoVdjuHBcmQ9ABytdvuw6MvzX6+tDq7/uvqitz0XTgSw9+fmnpu6tkLZ45fn1/78TeS2Y728kg7ArYk+yaZLywsuBfevfjeNWfefj69f/LIsWfwWNWjgUECghGmgvzx45gpDdBuzt682vnzq5+/+OTTy2S2w6AkktR3q+vNoFz5rFyrnorjGCYZ4nqvlH/TMeawvU9LoZs2dHpS/tSh2PpSBWEYIhps/5BGwwtnp48sSyIB4OraxutBWP4yKAWHBv1+NhoZTWiFu9sWy/1AAHCinnG6liHOCUAegK81Gi5N0s00jt45c3RikeHX6dwHzfja6SdibG1nuTV8MH8BCCiEZjTnREDiWbwc5V7+YNXZ7/8I8dFy+IqJk+TOUhedXubywEACyFHhIIBURD8beRFGEgIYGKiXuXypi06cJHcMztfWb/Xs/OLmAVuv1xwk7+XTItRw5EWYl08h+Xq95hY3D9hbPTuP87V1i5bs9hvBL1uvvl+nIV4+HF/sJ+asda7i81wPyv17V2Wdo8/Ve7Kmt66shU9/u5Je6bxW/RgtWY6zSFIC8FO3O7GVmVVrTDnfC2gtc++jg85Pvzg5ucHxowApM+5B5yRrCERkY3wf/2aKyIYhcE6yIIXxiwIANAF5icMI4j5oBDCMRppmoQDzUJpcYEuSAkngHiBJkBS4wJYA7urG4D+2/w94aaelLHMkoX/oWaMPAGmWuaL2kRV6Z0thpeIAEqCHlAvIBGSQcoAeIMNKxcnZ0sN6V1wDADCy9+Lh8AaIk5VqzVrrQDNeVy/keYbh9kDxcHgzpLtX1OIRnzAAoN2WS2Y2Z1KfHjMeEzSmPAL6yBtsBCZYKd2+cXtubi7bx7ruaw33zP0LalKFGJin+poAAAAASUVORK5CYII=",
+    24: "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAD2UlEQVR42r1WTWhcVRT+vnPfm5nMpKY/MTRtFaFYWrCCqMXi0kXFVrNyoIpSShddFNzpcsyqGzfuRUpLhU4oSCCWdDOLorZFEET8IxUKqbXTadK0yUtm3rv3czGZdjpOYxD0g8fj3Xfud8493zmHC/SBJNZqtUiSddYIABUZKjI+amurtsR6UJVc9/fTZ+qjOPrltp4QiGPnd+w+Xx9da++DwDpRAwBJTd64MRxx4O0BZAc+mSm++s2VX50UZu4hd8tkHLTmqPPZzhdf2Zt+tGvp6yY4nak18db27Y1uHgCIAKBarTqSHgAuzN46EkVxJS4Unykw4LWtHr/v3YO9A3de3uiaIIDlsAFXFoexfwQY3DA45oKNpSvJhxdmb42TPNXhLJfLnpVKxcbHx8PZ734ZHt42/Gl+oPhOlrbQaq54gMiZrHY7j+l6rJItiwAWfYH7twS+uXUZXgyCkMsXXBTn0FxOvmj80fjg3Zd2NyqVipEApmbrL8RxfLpQLD63ePeuB0CQBgACUDDhz6bhehIBIJ4ayLCt4NEM7FY7ANDgxo1uJUl+TNP0/YM7Rr4nzurZozsXvj22J94yf28xMzLqFSoAyBGITQCANBCpugTstpWyTU8MRp/9nN75/NrQfhsaQuPqXDw/syBfMFkQoHY0D2AAUgFLGbGU9SeXFIKAgslmFuSvzsXzQ0No2MIhzt9u6eTkXMmB9I4KhWLRSP6t3Iztp5ecJArFojkqgPSTcyV3u6WTC4c4b5Ds+Fjp1OXrybnJZCTO5/O2kiSXQgj3zRwg6bFNI8nMIYRwfyVJLuXzeZtMRuLL15Nzx8dKpyCZAdA4Gdxc/cjFa83TU7PhxL7N7rBAkm2RH8sPoG1D7tvsDk/NhhMXrzVPu7n6kXEytDuy05ngA66p2fouk34w5/Lee7E3Xw8PIOccg/fNQD5/cMfIb490O9iZNRQkVqSoWq26tEVq7eB7T6K0RVarVVeRIuhhwNallACEcrns45zWTd5BnJPK5bIHEFa58KgDAB+vvqPgcySd1uFHEki6KPhcN0dfBw+zZw6ro3qtGdw1KU0018/G8B/j/3UwMTFBAPDOYpAm6R9z1LaheWdxN0cHUd+K8IyCISgEkETo0aMjvZFBEmiGzLMvV9/FFlJtKA05kMhaKbzPEEIAVquKJMwMzkUuysWAhOz+gtYshG5M37xZCj56j8bXg8JuSE9SHBQUtTcxE7UIoeGi6KfMp9OR05kDo6NL63LQja+k/EB9aVOSJk/E1i7FNARfjIv3lkdK82+QzX+lfu+1Za2BWqvVosf9/wu6Ve6juo2CywAAAABJRU5ErkJggg==",
+    28: "iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAEfElEQVR42s1WTWxUVRT+vvP+ZtpOARFqgaYUiSQYNBEILt0YozZEYjo7NxBZoi7YuCndsDFB3ZqwMi6YicICJUWD7AyBmoihRpFKAwJtDf1hpsybN+9+LmYKbZliS2LCl9zk5b57vi/3nHPPOcRjIIlFwFAE8n1wyBcN29cRL74mAMCV88TwhFDoc4UiDH1AH+BICiuBJBYK8pr9MwBsrLnvxSgU5Elq9gt+s8MkUwDpyb8mV3fn4t3Hb6x645tLt3bd/vWPYbdu82+IkzHAmbJhJ/4e2d65Y9sL77y66eL7XdODo/eii/t6ODXHlc8znc/PeddioVi0fD6fnh4dXROEbR844b2WgFuupzkc/cXQOn0TGati+r4DAaxq8aCaMJbrweGXge3hDMqJRoz4MqmWPu/t7p4sFApevq/PoeFmAkB/v2xggA4Avr1x603PCz9taWvbVq1UEFdiZT25k3ey+GHCx+7WcXT4sySASZfRT6UO7GgX9neVkYgWRBGjTAazpdLvaVr96O2uDWfmaxASQaogee03x49YEHzs+b7Fs7MpSYq0uXgNjoU4/0+I1NVgAGA+dq1OsHdDjNCAVAAlJ0lRS4uX1mrOJcnRmU3rj+TJFBIJAF9fH+9sCeyL1ra23vK9GUkSSXvg7YYrMibcTYjx2AMBrI0cng0cqmJdbGHiOZJszbWzXCqdnk3cwXc3r7/NVV9Nrdmzwfv+8CuZnem9uzUneCSbZpgDEBDwGlmfiqhpcTIsEJURqZd7xv/k58rQhVvp67Y1V46vln0OTbha1gOF5mJzT6ImIHZE7OpiXEKs7hky64FDE652texza64c29DejbOJdGxwIvSnE8pn3R2S1IyJi1azA6rD+QSmE2pwIvQT6djQ3o2zhn7Zgd7siavjpbOnptf5kblqlMlYEIaUk8MKIScXhCGjTMYic9VT0+v8q+Olswd6syfQLzMAGCBra1tt/7nR+PKZuCN0tXg4idNDIKc834ckLaM6yfN9gJxK4vSQq8XDZ+KO8NxofHltq+0fIGsPY90vwwBd98n7m3OrwgO9raXPerdUo5nYXTPzMi5NtVQiLUgQz6NzaaU9sudPj4Tx6XLbh/emq8dH92Wvz2ksqDSYV3S/u3HnJdAumNkKBV0Fcnve6nrucjNuexhsChIPXlIgiXRK8YSgU6oG1+KL2MKTVOdOpCQVBIGeVDAIArHBhUWtypYyqqb3fUC2cjlZ3Xbpt7wARx7YZSIKPpo/x6bvExLqNploAddybvh/4ekR9IUnTprH2T4iWCzWw5HIRTQzSQCXEUUSkkAzS+Si+VzLuiGNPs1WXEtp5mj0V+xSkV4QhtaooymkFFLa6CQP1tw+gFSSgjA0kd6S7l68ceVK3f+RxztxpTISRtGWIIp8gnDOQYsaCGkwMwhCEseoVirXIo935nM1n9qa4MfJydWVWbfHuXQnga2kOiSsAeE1OmxKYlLimIA/zbyhSnXmwr6enik8LeCyRn0AKAJ9fY+O8ZJYbIz5wH+P+v8CoIBx2P3zovsAAAAASUVORK5CYII=",
+    32: "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFiUlEQVR42rVXXWhkZxl+3vc7fzP53ZhuNsFtcSPIIlokCyKsbexFJcUVFFLolUWhImjVeuGF4iQWL7ywCvWqF7VeFSagC9taF7Z0cVv2osG6iF1sbZdouyE/JtkkO3Nmzvnex4szm7+dzc+mvvDBnG/mvM87z/sP7ENISoXU8SodqnSoUFGpKEgBKahUFONVhyrdeJWuQipJwWGlUqFWSbfzvp3mdndV0lUq1N0w5E7/GICIiBXPkGf+tTL8/D/Dh99/7S9Wt86/YaD7A6BzDfVVwZHubszO3xs3Vu4ffugL+NZJnH/qk73viYAtfQqAIsKdWEEbcG0B808zM8PmSo9dmJUv3xc2P9Pb19PTOzyM5MaSX3O67P3NVSmpuqzW3dVjR5LO49LZ14OhYOHGq7MLf3/pA55XX39RRN7bobu9AdUqnYj43127lgxFXT8UkR/E5fLRPPfodyk+nyzb9Xs/jgfKgeuVWn9qrh8Ays6jznvw+s0hO+lWcaysPRYkp7ucO92oue+d/3DxN9eba78WkbRapXv0UfHbXUAKW5Sf+8/c/aHT35bKHacb9RQ+z3zxHcQo8sJMCX9dUX6qdAODcZ0CYqGZyNu1XhwvQ75zoo7uwJgTVIAuCF1cSlCv3Xw98/bdM8cHrpBUAQiR7ZH60szs41Ec/SqMkr705ronoCIiAEAAToDcgFfnI1xejlDLi/fKDvhsT4aHjzbRHRIZN4OLRUBZ0tHpsma61Gw0f/SV+wZf2GBAADx/jck9weIvkjh8yszgs8xD5LboJwAFEDtiLROs5gIB0BUSXQGRmSDnHSPbuzB0qoq0kT2zkPf/5JufkFRGphlmi7Xf//hzyWOD/r9Wy02c6h1zmEVWwElxAMATMBYO3S35vRnLgXLWfUx/+Vb6Ythf/oaeGIEtN2XgjQV4hVFEZa+8VQEMQMbiWIvKvSqPiIrC+MYC/HJTBk6MwHRKxJecPnt5Hm6m5iR2oG1kK203Q7aeXeqoAQVDsQNnak4uz8OVnD47JeIVpIwOxC8vracXzq70qzd6FZKkhVGsrRi8KxERhFGsJE2F9EZ/dqVfl9bTC6MD8csgRTEBee6UZH2Jf/LKXGPu7GJvkKgg6ejQZtp414w1VQVI7huZpKrCjLVm2ng36ejQRAVnF3uDK3ONub7EP/ncKckwAblVBxQidvKV2hebCP7wtcG0/8zR2s+WGnIuCfCaC8PePMso+6SDJIMwFJ9lK2mOL/XFPHNuvvzzP84mixHyr18dK1+6haktrgwV6tWx8iWX1R6ZmtGxB4eOPR04yyFSMrMD029mgEgpcJY/OHTs6akZHXNZ7ZGrY+VLqBTg20vxZGHEO1+VNwGgQmr04XzggbvuqwQYqQYVUidF/ly0WComN/vB9lbZMuKJ6elwUsRI8LAtnQQnReyJ6elwJ3jbbohJscGJQ+PeJoMjIx6n5DZf7josIPoIkPfQ0daAiVv0ZUEZZEQSB4kDQStryYhZUN6q80AMWA4FcJjZTlo6DsbApuQfgQ9yHMKA/7/oXnl86DTcQ0fQ7nJqaqrwu7NYNZCDtIGtBUBVRYIiDzZ07ouB8fECX6NIVTdb20HaIABVRW4ab9W5LwY2R5gc0MBv7gkbU9werWiDfbq7ccFWSTo6nM9zZI0GvPdAMQARO93Ssg4QDQKHMI7FBQHW19ZxYAPGCxCsofEmV1d/qipjZnZSRPuiKFYXOKi6LaMvYObhc49ms4Hc50tM+bZ5e0WZTm/Vua/V7PYdsaIPfPv7x+u+cUI1GILxKATd0lpAKUIQq1CZN8uvl1z8/kODR/7dbhU7YCBT2i2n+5Uq6fbakmWflkhlAvLpieL34wAuXry47d3R0VFOtT7/YwKcnCg2n71U/w91+bDt44lpGgAAAABJRU5ErkJggg==",
+}
+
+
 ICONES_PNG = {
     "sol": {
         28: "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",
