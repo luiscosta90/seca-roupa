@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.6"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.7"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -62,7 +62,10 @@ if os.path.normcase(PASTA_DADOS) != os.path.normcase(PASTA_PROGRAMA):
 CAMINHO_CONFIG = os.path.join(PASTA_DADOS, "config.json")
 CAMINHO_CACHE = os.path.join(PASTA_DADOS, "cache.json")
 CAMINHO_REGISTO_ERROS = os.path.join(PASTA_DADOS, "erro.log")
-CAMINHO_REGISTO_ATUALIZACOES = os.path.join(PASTA_DADOS, "atualizacoes.log")
+CAMINHO_REGISTO_ATUALIZACOES = os.path.join(PASTA_DADOS, "atualizacoes.log")  # antigo
+CAMINHO_REGISTO = os.path.join(PASTA_DADOS, "widget.log")        # registo de tudo o que acontece
+CAMINHO_REGISTO_ANTERIOR = os.path.join(PASTA_DADOS, "widget_anterior.log")
+TAMANHO_MAXIMO_REGISTO = 200 * 1024  # bytes; ao passar disto, começa um ficheiro novo
 
 CONFIG_POR_OMISSAO = {
     "nome_local": "Prior Velho",
@@ -406,7 +409,8 @@ def obter_open_meteo(config):
     try:
         resposta_secagem = pedir_json("https://api.open-meteo.com/v1/forecast?"
                                       + urllib.parse.urlencode(parametros_secagem))
-    except Exception:
+    except Exception as erro:
+        registar(f"[previsão] secagem: pedido ao modelo automático falhou ({erro}); uso o GFS")
         resposta_secagem = None
     return interpretar_open_meteo(resposta_principal, resposta_secagem)
 
@@ -573,12 +577,20 @@ def ja_esta_aberto(segundos_de_espera=0):
 
 # ---------------------------------------------------------------- atualização automática
 
-def registar_atualizacao(mensagem):
+def registar(mensagem):
+    """Escreve uma linha no widget.log (com data e hora). Nunca deixa o widget falhar."""
     try:
-        with open(CAMINHO_REGISTO_ATUALIZACOES, "a", encoding="utf-8") as registo:
+        if (os.path.exists(CAMINHO_REGISTO)
+                and os.path.getsize(CAMINHO_REGISTO) > TAMANHO_MAXIMO_REGISTO):
+            os.replace(CAMINHO_REGISTO, CAMINHO_REGISTO_ANTERIOR)
+        with open(CAMINHO_REGISTO, "a", encoding="utf-8") as registo:
             registo.write(f"{datetime.datetime.now():%d/%m/%Y %H:%M:%S}  {mensagem}\n")
     except Exception:
         pass
+
+
+def registar_atualizacao(mensagem):
+    registar(f"[atualização] {mensagem}")
 
 
 def versao_como_numeros(texto_versao):
@@ -598,7 +610,10 @@ def procurar_e_instalar_atualizacao(url_base=None):
         manifesto = pedir_json(f"{url_base}versao.json?t={marca_tempo}")
         versao_publicada = str(manifesto["versao"])
         if versao_como_numeros(versao_publicada) <= versao_como_numeros(VERSAO_PROGRAMA):
+            registar_atualizacao(f"sem versão nova (instalada {VERSAO_PROGRAMA}, "
+                                 f"publicada {versao_publicada})")
             return False
+        registar_atualizacao(f"versão nova encontrada: {versao_publicada}; a descarregar")
         pedido = urllib.request.Request(
             f"{url_base}{manifesto['ficheiro']}?t={marca_tempo}",
             headers={"User-Agent": "WidgetTempo/1.0"})
@@ -637,6 +652,7 @@ def reiniciar_widget():
     pythonw = os.path.join(os.path.dirname(executavel), "pythonw.exe")
     if os.path.exists(pythonw):
         executavel = pythonw
+    registar("[arranque] a reiniciar para abrir a versão nova")
     subprocess.Popen([executavel, os.path.abspath(__file__), "--apos-atualizacao"],
                      cwd=os.path.dirname(os.path.abspath(__file__)))
 
@@ -646,7 +662,10 @@ def executar_widget():
     import tkinter as tk
 
     if ja_esta_aberto(segundos_de_espera=15 if "--apos-atualizacao" in sys.argv else 0):
+        registar(f"[arranque] versão {VERSAO_PROGRAMA}: já havia um widget aberto, este fecha")
         return
+    registar(f"[arranque] versão {VERSAO_PROGRAMA} aberta"
+             + (" (depois de atualizar)" if "--apos-atualizacao" in sys.argv else ""))
 
     try:  # texto nítido em ecrãs com escala (Windows)
         import ctypes
@@ -737,6 +756,15 @@ def executar_widget():
 
     menu = tk.Menu(janela, tearoff=0)
     menu.add_command(label="Atualizar agora", command=lambda: pedir_atualizacao(manual=True))
+
+    def abrir_registo():
+        registar("[menu] registo aberto pelo utilizador")
+        try:
+            os.startfile(CAMINHO_REGISTO)  # abre no programa associado (Bloco de Notas)
+        except Exception as erro:
+            registar(f"[menu] não consegui abrir o registo ({erro})")
+
+    menu.add_command(label="Ver registo", command=abrir_registo)
     menu.add_checkbutton(label="Sempre visível", variable=opcao_sempre_visivel,
                          command=alternar_sempre_visivel)
     if sys.platform == "win32":
@@ -1055,8 +1083,12 @@ def executar_widget():
         resultado = {"atualizado_em": datetime.datetime.now().strftime("%d/%m %H:%M")}
         for fonte_previsao, funcao_obter in (("accuweather", obter_accuweather),
                                              ("open_meteo", obter_open_meteo)):
+            inicio_pedido = datetime.datetime.now()
             try:
                 resultado[fonte_previsao] = {"dias": funcao_obter(config)}
+                segundos = (datetime.datetime.now() - inicio_pedido).total_seconds()
+                registar(f"[previsão] {fonte_previsao}: ok, "
+                         f"{len(resultado[fonte_previsao]['dias'])} dias em {segundos:.1f} s")
             except Exception as erro:
                 if isinstance(erro, urllib.error.HTTPError):
                     mensagem_erro = f"erro HTTP {erro.code}"
@@ -1064,6 +1096,7 @@ def executar_widget():
                     mensagem_erro = "sem ligação à internet"
                 else:
                     mensagem_erro = str(erro)
+                registar(f"[previsão] {fonte_previsao}: falhou ({mensagem_erro}); fica a cache")
                 # mantém os últimos dias recebidos dessa fonte
                 resultado[fonte_previsao] = {"dias": dias_da_cache(cache, fonte_previsao),
                                              "erro": mensagem_erro}
@@ -1072,8 +1105,8 @@ def executar_widget():
     def pedir_observacao():
         try:
             resultados_dos_pedidos.put({"observacao_aeroporto": {"medicao": obter_metar(config)}})
-        except Exception:
-            pass  # sem medição: mantém-se a última
+        except Exception as erro:
+            registar(f"[aeroporto] medição falhou ({erro}); fica a última")
 
     def verificar_resultados():
         try:
@@ -1299,6 +1332,7 @@ if __name__ == "__main__":
         executar_widget()
     except Exception:
         import traceback
+        registar("[erro] o widget fechou com um erro; detalhes em erro.log")
         with open(CAMINHO_REGISTO_ERROS, "a", encoding="utf-8") as registo_erros:
             registo_erros.write(f"\n--- {datetime.datetime.now():%d/%m/%Y %H:%M:%S}\n")
             traceback.print_exc(file=registo_erros)
