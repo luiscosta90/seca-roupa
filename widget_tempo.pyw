@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.17"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.18"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -452,12 +452,103 @@ def explicacao_melhor_dia(dias, indice_melhor):
     return (f"👕 {texto_fatores[0].upper()}{texto_fatores[1:]}\n"
             f"do que {segundo_dia['nome_dia']}, {janela}.{final}")
 
+
+def motivos_por_dia(resposta_open_meteo):
+    """Para cada dia, as horas de dia ainda por vir: quantas, quais têm chuva provável,
+    quantas são muito húmidas. Servem para dizer porque é que um dia não é bom."""
+    previsao_horaria = resposta_open_meteo.get("hourly") or {}
+
+    def valor_horario(variavel, posicao):
+        valores = previsao_horaria.get(variavel) or []
+        return valores[posicao] if posicao < len(valores) else None
+
+    inicio_hora_atual = datetime.datetime.now().replace(minute=0, second=0, microsecond=0)
+    motivos_por_data = {}
+    for posicao, instante in enumerate(previsao_horaria.get("time") or []):
+        if valor_horario("is_day", posicao) != 1 or datetime.datetime.fromisoformat(instante) < inicio_hora_atual:
+            continue
+        motivos = motivos_por_data.setdefault(instante[:10], {
+            "horas_de_dia": 0, "horas_com_chuva": [], "probabilidade_maxima": 0, "horas_humidas": 0})
+        probabilidade = valor_horario("precipitation_probability", posicao) or 0
+        motivos["horas_de_dia"] += 1
+        if ((valor_horario("precipitation", posicao) or 0) >= SECAGEM_CHUVA_MAXIMA_MM
+                or probabilidade > SECAGEM_PROB_CHUVA_MAXIMA):
+            motivos["horas_com_chuva"].append(int(instante[11:13]))
+            motivos["probabilidade_maxima"] = max(motivos["probabilidade_maxima"], probabilidade)
+        humidade = valor_horario("relative_humidity_2m", posicao)
+        if humidade is None or humidade >= SECAGEM_HUMIDADE_MAXIMA:
+            motivos["horas_humidas"] += 1
+    return motivos_por_data
+
+
+def explicacao_do_dia(dias, indice_dia, indice_melhor):
+    """Veredicto curto para o título do detalhe e uma frase com o porquê (mesma lógica
+    da app web): melhor dia, dá para estender, ou não recomendado e o motivo principal."""
+    dia = dias[indice_dia]
+    periodo = dia.get("secagem")
+    if "motivos" not in dia:   # previsão guardada por uma versão antiga: só a nota
+        if periodo and periodo.get("score") is not None:
+            return f"👕 {arredondar_score(periodo['score'])}/10 · {periodo['hora_inicio']}h–{periodo['hora_fim']}h", ""
+        return "👕 sem horas secas", ""
+    motivos = dia["motivos"]
+    if motivos is None:
+        return "👕 horas de sol já passaram", ""
+    nota = f"{arredondar_score(periodo['score'])}/10" if periodo and periodo.get("score") is not None else "0/10"
+    janela = f" · {periodo['hora_inicio']}h–{periodo['hora_fim']}h" if periodo else ""
+    if indice_dia == indice_melhor:
+        return f"👕 Melhor dia · {nota}{janela}", explicacao_melhor_dia(dias, indice_melhor)
+    if periodo and periodo.get("dia_bom") and indice_melhor is not None:
+        melhor_dia = dias[indice_melhor]
+        melhor = melhor_dia["secagem"]
+        if arredondar_score(periodo["score"]) == arredondar_score(melhor["score"]):
+            frase = f"Tão bom como {melhor_dia['nome_dia']}, que fica marcado por ser mais cedo."
+        else:
+            diferencas = []  # (peso, texto)
+            if (melhor.get("horas_de_sol") is not None and periodo.get("horas_de_sol") is not None
+                    and melhor["horas_de_sol"] - periodo["horas_de_sol"] >= 1):
+                diferencas.append(((melhor["horas_de_sol"] - periodo["horas_de_sol"]) / 2,
+                                   f"menos sol direto ({round(periodo['horas_de_sol'])}h contra "
+                                   f"{round(melhor['horas_de_sol'])}h)"))
+            if (melhor.get("humidade_minima") is not None and periodo.get("humidade_minima") is not None
+                    and periodo["humidade_minima"] - melhor["humidade_minima"] >= 5):
+                diferencas.append(((periodo["humidade_minima"] - melhor["humidade_minima"]) / 10,
+                                   f"ar mais húmido (mín. {round(periodo['humidade_minima'])}% contra "
+                                   f"{round(melhor['humidade_minima'])}%)"))
+            if melhor.get("soma_vento_nos") is not None and periodo.get("soma_vento_nos") is not None:
+                vento_dia = periodo["soma_vento_nos"] / max(1, periodo["horas"])
+                vento_melhor = melhor["soma_vento_nos"] / max(1, melhor["horas"])
+                if (vento_melhor - vento_dia) * 1.852 >= 3:
+                    diferencas.append(((vento_melhor - vento_dia) * 1.852 / 5,
+                                       f"menos brisa ({round(vento_dia)} nós contra {round(vento_melhor)} nós)"))
+            if melhor["horas"] - periodo["horas"] >= 2:
+                diferencas.append(((melhor["horas"] - periodo["horas"]) / 2,
+                                   f"menos horas secas seguidas ({periodo['horas']}h contra {melhor['horas']}h)"))
+            diferencas.sort(key=lambda diferenca: -diferenca[0])
+            frase = (f"Seca, mas mais devagar do que {melhor_dia['nome_dia']}:\n{diferencas[0][1]}."
+                     if diferencas else f"Seca bem, só um pouco mais devagar do que {melhor_dia['nome_dia']}.")
+        return f"✅ Dá para estender · {nota}{janela}", frase
+    # não recomendado: o motivo principal
+    horas_com_chuva = motivos["horas_com_chuva"]
+    if len(horas_com_chuva) >= 2 or (not periodo and horas_com_chuva):
+        probabilidade = (f" (até {round(motivos['probabilidade_maxima'])}%)"
+                         if motivos["probabilidade_maxima"] else "")
+        frase = f"Chuva provável das {min(horas_com_chuva)}h às {max(horas_com_chuva) + 1}h{probabilidade}."
+    elif motivos["horas_humidas"] >= motivos["horas_de_dia"] / 2:
+        frase = "Humidade acima de 85% grande parte do dia:\no ar quase não absorve a água da roupa."
+    elif not periodo or periodo["horas"] < SECAGEM_HORAS_MINIMAS:
+        frase = f"Só {periodo['horas'] if periodo else 0}h secas seguidas: não chega para secar."
+    else:
+        frase = "A roupa seca devagar: pouco sol direto e ar húmido."
+    return f"✗ Não recomendado · {nota}", frase
+
+
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
     # a secagem usa o modelo automático do Open-Meteo (o mesmo da app Seca Roupa);
     # se esse pedido falhar, usa a resposta principal (GFS)
     secagem_por_data = periodo_secagem_por_dia(resposta_secagem or resposta_open_meteo)
     nevoeiro_por_data = horas_de_nevoeiro_por_dia(resposta_secagem or resposta_open_meteo)
+    motivos_por_data = motivos_por_dia(resposta_secagem or resposta_open_meteo)
     previsao_diaria = resposta_open_meteo["daily"]
     datas = previsao_diaria["time"]
 
@@ -484,6 +575,7 @@ def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
             "blocos_4h": blocos_por_data.get(data_iso[:10], []),
             "secagem": secagem_por_data.get(data_iso[:10]),
             "nevoeiro_horas": nevoeiro_por_data.get(data_iso[:10], []),
+            "motivos": motivos_por_data.get(data_iso[:10]),
         })
     return dias_previstos
 
@@ -678,6 +770,8 @@ def juntar_fontes(dias_accuweather, dias_open_meteo):
             "secagem": dia_open_meteo.get("secagem"),
             "nevoeiro_horas": dia_open_meteo.get("nevoeiro_horas") or [],
         })
+        if "motivos" in dia_open_meteo:   # previsões guardadas por versões antigas não têm
+            dias_juntos[-1]["motivos"] = dia_open_meteo["motivos"]
     return dias_juntos
 
 # ---------------------------------------------------------------- ícones
@@ -1089,16 +1183,21 @@ def executar_widget():
         if estado_vista["dia_em_detalhe"] is None:
             titulo.config(text=f"📍 {config['nome_local']}", cursor="")
         else:
-            dia = estado_vista["dias"][estado_vista["dia_em_detalhe"]]
-            # no detalhe, o título mostra também o score de secagem do dia (sem linha extra)
-            periodo = dia.get("secagem") or {}
-            if periodo.get("score") is not None:
-                texto_secagem = (f"👕 {arredondar_score(periodo['score'])}/10 · "
-                                 f"{periodo['hora_inicio']}h–{periodo['hora_fim']}h")
-            else:
-                texto_secagem = "👕 sem horas secas"
-            titulo.config(text=f"‹  {dia['nome_dia']} — de 4 em 4 horas   {texto_secagem}",
-                          cursor="hand2")
+            indice_dia = estado_vista["dia_em_detalhe"]
+            dia = estado_vista["dias"][indice_dia]
+            # no detalhe, o título diz se dá para estender; o porquê aparece ao passar o rato
+            veredicto, _ = explicacao_do_dia(estado_vista["dias"], indice_dia,
+                                             indice_melhor_dia_secagem(estado_vista["dias"]))
+            titulo.config(text=f"‹  {dia['nome_dia']}   {veredicto}", cursor="hand2")
+
+    def texto_dica_do_titulo():
+        """Na grelha: atualização, fontes e versão. No detalhe: porque é (ou não) bom dia."""
+        indice_dia = estado_vista["dia_em_detalhe"]
+        if indice_dia is None:
+            return estado_vista.get("texto_info", "")
+        _, frase = explicacao_do_dia(estado_vista["dias"], indice_dia,
+                                     indice_melhor_dia_secagem(estado_vista["dias"]))
+        return frase
 
     def deslizar_para(indice_dia):
         """indice_dia = dia a mostrar em detalhe; None = voltar à grelha dos 5 dias."""
@@ -1209,6 +1308,10 @@ def executar_widget():
                         texto_dica += f"\n👕 Melhor dia para {texto_secagem}"
                     else:
                         texto_dica += f"\n👕 {texto_secagem[0].upper()}{texto_secagem[1:]}"
+                if "motivos" in dia and coluna - 1 != indice_dia_secagem:
+                    _, frase_do_dia = explicacao_do_dia(dias, coluna - 1, indice_dia_secagem)
+                    if frase_do_dia:
+                        texto_dica += f"\n{frase_do_dia}"
                 if dia["nome_dia"] == "Hoje" and observacao_recente:
                     # ícone de hoje com a temperatura medida sobreposta (algarismos translúcidos)
                     icone = tk.Canvas(grelha, width=tamanho_icone, height=tamanho_icone,
@@ -1298,7 +1401,13 @@ def executar_widget():
                   + (f" · {config['estacao_metar']}" if observacao else "") + " · IPMA")
         texto_info = (f"Atualizado {cache.get('atualizado_em', '—')}\nDados: {fontes}"
                       f"\nVersão {VERSAO_PROGRAMA}")
-        estado_vista["titulo"].bind("<Enter>", lambda evento: mostrar_dica(evento, texto_info))
+        estado_vista["texto_info"] = texto_info
+
+        def mostrar_dica_do_titulo(evento):
+            texto = texto_dica_do_titulo()
+            if texto:
+                mostrar_dica(evento, texto)
+        estado_vista["titulo"].bind("<Enter>", mostrar_dica_do_titulo)
         estado_vista["titulo"].bind("<Leave>", esconder_dica)
         ligar_rato(janela)
 
