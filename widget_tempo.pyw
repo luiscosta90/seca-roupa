@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.21"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.22"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -81,7 +81,41 @@ CONFIG_POR_OMISSAO = {
     "posicao": None,
     "estacao_metar": "LPPT",
     "area_aviso_ipma": "LSB",  # zona de avisos do IPMA (LSB = distrito de Lisboa)
+    "tema": "automatico",      # automatico (segue o Windows), escuro ou claro
 }
+
+# Cores dos dois temas (as mesmas da app web Seca Roupa)
+PALETAS = {
+    "escuro": {
+        "fundo": "#17181c", "fundo_hoje": "#2b2c32", "dica": "#33353c", "marca": "#ff7a4d",
+        "secagem": {5: "#2f2e24", 6: "#3a3622", 7: "#463e20", 8: "#52461d", 9: "#5f4f1a", 10: "#6d5916"},
+        "texto_secagem": "#ffd98a", "texto": "#edebe8", "texto_apagado": "#8e8c94",
+        "laranja": "#f2a33a", "azul": "#5cc8ff", "vermelho": "#ff7b72",
+    },
+    "claro": {
+        "fundo": "#faf6f1", "fundo_hoje": "#f0e8df", "dica": "#ffffff", "marca": "#f05a2a",
+        "secagem": {5: "#fff6dd", 6: "#ffefc4", 7: "#ffe7a8", 8: "#ffde8a", 9: "#ffd46c", 10: "#ffc94f"},
+        "texto_secagem": "#8a4b00", "texto": "#26211d", "texto_apagado": "#7a7068",
+        "laranja": "#c46f00", "azul": "#0a7bc2", "vermelho": "#cc3a30",
+    },
+}
+
+
+def tema_do_windows():
+    """'claro' ou 'escuro', conforme o modo das aplicações nas definições do Windows."""
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as chave:
+            usa_tema_claro, _ = winreg.QueryValueEx(chave, "AppsUseLightTheme")
+        return "claro" if usa_tema_claro else "escuro"
+    except Exception:
+        return "escuro"
+
+
+def tema_escolhido(config):
+    preferencia = config.get("tema", "automatico")
+    return preferencia if preferencia in PALETAS else tema_do_windows()
 
 # ---------------------------------------------------------------- utilitários
 
@@ -954,16 +988,18 @@ def executar_widget():
     except Exception:
         pass
 
-    COR_FUNDO, COR_FUNDO_HOJE = "#1e2229", "#2a3039"
+    config = ler_config()
+    tema_ativo = tema_escolhido(config)
+    paleta = PALETAS[tema_ativo]
+    COR_FUNDO, COR_FUNDO_HOJE, COR_DICA, COR_MARCA = (paleta["fundo"], paleta["fundo_hoje"],
+                                                      paleta["dica"], paleta["marca"])
     # fundo dos dias bons para secar: um tom por ponto de score (5 = ténue ... 10 = forte)
-    COR_FUNDO_SECAGEM_POR_SCORE = {5: "#2f2e24", 6: "#3a3622", 7: "#463e20", 8: "#52461d",
-                                   9: "#5f4f1a", 10: "#6d5916"}
-    COR_TEXTO_SECAGEM = "#ffe08a"
-    COR_TEXTO, COR_TEXTO_APAGADO = "#e8eaed", "#8b93a1"
-    COR_LARANJA, COR_AZUL, COR_VERMELHO = "#f2a33a", "#5cc8ff", "#ff7b72"
+    COR_FUNDO_SECAGEM_POR_SCORE = paleta["secagem"]
+    COR_TEXTO_SECAGEM = paleta["texto_secagem"]
+    COR_TEXTO, COR_TEXTO_APAGADO = paleta["texto"], paleta["texto_apagado"]
+    COR_LARANJA, COR_AZUL, COR_VERMELHO = paleta["laranja"], paleta["azul"], paleta["vermelho"]
     TIPO_LETRA = "Segoe UI"
 
-    config = ler_config()
     cache = ler_cache()
     resultados_dos_pedidos = queue.Queue()
 
@@ -999,8 +1035,23 @@ def executar_widget():
             tela_icone.create_image(posicao_x, tamanho_icone * 0.56, image=imagem, anchor="w")
             posicao_x += imagem.width() - margem_transparente
 
+    # linha fina da cor da marca no topo (o único toque de laranja)
+    tk.Frame(janela, bg=COR_MARCA, height=2).pack(fill="x")
     corpo = tk.Frame(janela, bg=COR_FUNDO, padx=12, pady=8)
     corpo.pack()
+
+    def arredondar_cantos():
+        """Cantos arredondados no Windows 11 (no Windows 10 não faz nada)."""
+        try:
+            import ctypes
+            identificador_janela = ctypes.windll.user32.GetParent(janela.winfo_id())
+            preferencia_cantos = ctypes.c_int(2)   # DWMWCP_ROUND
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(identificador_janela, 33,
+                                                       ctypes.byref(preferencia_cantos), 4)
+        except Exception as erro:
+            registar(f"[aspeto] cantos arredondados indisponíveis ({erro})")
+    if sys.platform == "win32":
+        janela.after(200, arredondar_cantos)
 
     # --- arrastar e clicar
     arrasto = {"desvio_x": 0, "desvio_y": 0, "inicio_x": -99, "inicio_y": -99}
@@ -1061,6 +1112,35 @@ def executar_widget():
 
         menu.add_checkbutton(label="Iniciar com o Windows", variable=opcao_arranque,
                              command=alternar_arranque)
+    # tema: automático (segue o Windows), escuro ou claro; mudar reabre o widget
+    opcao_tema = tk.StringVar(value=config.get("tema", "automatico"))
+
+    def mudar_tema():
+        config["tema"] = opcao_tema.get()
+        gravar_json(CAMINHO_CONFIG, config)
+        if tema_escolhido(config) != tema_ativo:
+            registar(f"[aspeto] tema mudado para {config['tema']}: a reabrir o widget")
+            reiniciar_widget()
+            janela.destroy()
+
+    menu_tema = tk.Menu(menu, tearoff=0)
+    for valor_tema, nome_tema in (("automatico", "Automático (como o Windows)"),
+                                  ("escuro", "Escuro"), ("claro", "Claro")):
+        menu_tema.add_radiobutton(label=nome_tema, value=valor_tema, variable=opcao_tema,
+                                  command=mudar_tema)
+    menu.add_cascade(label="Tema", menu=menu_tema)
+
+    def seguir_tema_do_windows():
+        """No modo automático, se o Windows mudar de claro para escuro (ou vice-versa),
+        o widget acompanha."""
+        if config.get("tema", "automatico") == "automatico" and tema_do_windows() != tema_ativo:
+            registar("[aspeto] o Windows mudou de tema: a reabrir o widget")
+            reiniciar_widget()
+            janela.destroy()
+            return
+        janela.after(60 * 1000, seguir_tema_do_windows)
+    janela.after(60 * 1000, seguir_tema_do_windows)
+
     menu.add_separator()
     menu.add_command(label="Sair", command=janela.destroy)
 
@@ -1093,7 +1173,7 @@ def executar_widget():
         tapa_o_titulo = limite_direito - inicio_x < largura_minima   # nome do local muito comprido
         if tapa_o_titulo:
             inicio_x = max(janela.winfo_rootx(), limite_direito - largura_minima)
-        tk.Label(janela_dica, text=texto, bg="#3a414c", fg=COR_TEXTO, font=(TIPO_LETRA, 9),
+        tk.Label(janela_dica, text=texto, bg=COR_DICA, fg=COR_TEXTO, font=(TIPO_LETRA, 9),
                  padx=6, pady=3, justify="left", wraplength=limite_direito - inicio_x - 12).pack()
         janela_dica.update_idletasks()
         posicao_x = max(inicio_x, limite_direito - janela_dica.winfo_reqwidth())
