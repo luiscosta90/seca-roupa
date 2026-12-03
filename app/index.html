@@ -82,7 +82,7 @@
 
     /* tabela dos dias */
     .titulos-tabela, .dia-linha {
-      display: grid; grid-template-columns: 1.2fr 1.15fr 1.05fr 0.8fr 1.2fr; align-items: center;
+      display: grid; grid-template-columns: 1.2fr 1.15fr 1.05fr 0.75fr 0.6fr 0.9fr; align-items: center;
     }
     .titulos-tabela { padding: 0 1.75rem 0.35rem; color: var(--apagado); font-size: 0.72rem; font-weight: 600; text-align: center; }
     .dia { margin: 0 0.75rem 0.45rem; background: var(--cartao); border-radius: 18px; overflow: hidden; }
@@ -96,9 +96,14 @@
     .vento { font-weight: 700; }
     .vento small { font-weight: 400; font-size: 0.8rem; }
     .chuva { color: var(--azul); }
-    .aviso { font-weight: 900; margin-left: 0.15rem; }
-    .celula-score { display: inline-flex; align-items: center; justify-content: center; gap: 0.15rem; }
-    .marca-melhor { display: inline-block; width: 1.25rem; text-align: center; font-size: 1rem; }
+    .aviso { font-weight: 900; font-size: 1.05rem; }
+    .celula-score { display: inline-flex; align-items: center; justify-content: center; }
+    /* espaço entre a chuva e a classificação: só "!" -> ao centro; só 👕 -> junto à nota; os dois -> lado a lado */
+    .marcas { display: flex; align-items: center; height: 100%; }
+    .marcas.so-aviso { justify-content: center; }
+    .marcas.so-melhor { justify-content: flex-end; }
+    .marcas.as-duas { justify-content: space-between; padding-left: 0.35rem; }
+    .marca-melhor { font-size: 1rem; }
     .pastilha { display: inline-block; font-weight: 800; font-size: 0.82rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
     html[data-tema="escuro"] .pastilha { background: rgba(255,255,255,0.08); }
     .pastilha.boa { color: var(--texto-secagem); background: rgba(255,255,255,0.55); }
@@ -142,7 +147,7 @@
   const SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.2";
+  const VERSAO_APP = "web 1.3";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -572,8 +577,9 @@
           <span class="icone-temperatura"><img src="${enderecoIcone(dia.icone)}" alt="${escaparTexto(dia.descricao)}">
             <span>${arredondar(dia.maxima, "°")}<span class="minima">${arredondar(dia.minima, "°")}</span></span></span>
           <span class="vento" style="color:${corDoVento(dia.ventoKmh)}">${arredondar(dia.ventoKmh)} <small style="color:${corDoVento(dia.rajadaKmh)}">(${arredondar(dia.rajadaKmh)})</small></span>
-          <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}</span>
-          <span class="celula-score"><span class="marca-melhor" ${indice === previsao.indiceMelhorDia ? 'title="Melhor dia para secar roupa">👕' : 'aria-hidden="true">'}</span>${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
+          <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}</span>
+          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? '<span class="marca-melhor" title="Melhor dia para secar roupa">👕</span>' : ""}</span>
+          <span class="celula-score">${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
         </button>
         ${aberto ? htmlDoDetalhe(dia, avisosNoDia) : ""}
       </section>`;
@@ -588,7 +594,7 @@
         <div class="secagem">${linhaSecagem}</div>
         <div class="atualizado">${estado.aCarregar ? "A atualizar…" : `Atualizado às ${horaAtualizacao}`}${estado.erro ? " · sem ligação" : ""}</div>
       </div>
-      <div class="titulos-tabela"><span></span><span>Máx<br>Mín °C</span><span>Vento<br>(rajada)</span><span>Chuva<br>prob.</span><span>Secar<br>roupa</span></div>
+      <div class="titulos-tabela"><span></span><span>Máx<br>Mín °C</span><span>Vento<br>(rajada)</span><span>Chuva<br>prob.</span><span></span><span>Secar<br>roupa</span></div>
       ${linhasDias}
       <p class="legenda">Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e IPMA<br><br>${VERSAO_APP}</p>`;
   }

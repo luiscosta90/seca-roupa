@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seca Roupa · Melhor dia para secar a roupa</title>
-  <meta name="description" content="Previsão do tempo a 5 dias e um score de 0 a 10 para saber quando estender a roupa.">
+  <meta name="description" content="Previsão do tempo a 5 dias e um score de 0 a 10 para saber quando estender a roupa. Funciona no iPhone, Android e computador.">
   <meta property="og:title" content="Seca Roupa">
   <meta property="og:description" content="Sabe qual é o melhor dia para estender a tua roupa.">
   <meta property="og:image" content="https://luiscosta90.github.io/seca-roupa/partilha.jpg">
@@ -82,6 +82,17 @@
       display: flex; align-items: center; justify-content: center;
     }
     .aviso { color: var(--cinzento); font-size: 0.92rem; margin-top: 1rem; }
+    .sistemas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; text-align: left; }
+    .sistema { background: #FFF6EF; border-radius: 16px; padding: 0.9rem 1rem; }
+    .titulo-sistema { display: block; margin-bottom: 0.4rem; color: var(--coral); font-weight: 700; }
+    .sistema ol { padding-left: 1.1rem; color: #4A4440; font-size: 0.93rem; display: grid; gap: 0.35rem; }
+    .simbolo { display: inline-block; background: #fff; border-radius: 6px; padding: 0 0.3rem; font-weight: 700; }
+    .fas { color: var(--cinzento); font-size: 0.88rem; margin-top: 1.75rem; }
+    .fas a, .fas .ligacao { color: var(--coral); text-decoration: underline; }
+    .fas summary { cursor: pointer; list-style: none; }
+    .fas summary::-webkit-details-marker { display: none; }
+    .passos-widget { text-align: left; max-width: 27rem; margin: 0.8rem auto 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; color: #4A4440; font-size: 0.9rem; }
+    @media (max-width: 420px) { .sistemas { grid-template-columns: 1fr; } }
     footer { color: var(--cinzento); font-size: 0.82rem; margin-top: 1.75rem; }
     footer a { color: inherit; }
     @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -103,8 +114,8 @@
     <p class="subtitulo">Sabe qual é o melhor dia para estender a tua roupa.</p>
     <p class="descricao">Previsão do tempo a 5 dias e um score de 0 a 10 que te diz quando a roupa seca mais depressa: sol, vento e ar seco, tudo contabilizado.</p>
 
-    <a class="botao" href="https://github.com/luiscosta90/seca-roupa/releases/latest/download/seca-roupa.apk">Descarregar para Android</a>
-    <p class="nota-botao">Gratuita · Android 8 ou mais recente</p>
+    <a class="botao" href="app/">Abrir Seca Roupa</a>
+    <p class="nota-botao">Gratuita · Funciona no iPhone, Android e computador · Sem instalar nada</p>
 
     <video class="telemovel surgir" src="app.mp4" poster="app-capa.jpg" autoplay muted loop playsinline
            aria-label="A app Seca Roupa a mostrar a previsão e o melhor dia para secar roupa"></video>
@@ -121,14 +132,34 @@
     <hr>
 
     <section class="surgir">
-      <h2>Como instalar</h2>
-      <ol class="passos">
-        <li>Toca em <strong>Descarregar para Android</strong> e depois em <em>Transferir mesmo assim</em>.</li>
-        <li>Abre o ficheiro e, se o telemóvel pedir, permite instalar a partir do browser.</li>
-        <li>Se aparecer algum aviso de segurança, escolhe <strong>Analisar app</strong>, <strong>Verificar</strong> ou <strong>Instalar mesmo assim</strong>.</li>
-      </ol>
-      <p class="aviso">Os avisos aparecem porque a app não está na Play Store. É normal.<br>Só funciona em Android (não há versão para iPhone).</p>
+      <h2>Pôr no ecrã principal do telemóvel</h2>
+      <p class="aviso" style="margin:0 0 1rem">Fica com ícone e abre como uma app. É opcional.</p>
+      <div class="sistemas">
+        <div class="sistema">
+          <span class="titulo-sistema">iPhone</span>
+          <ol>
+            <li>Abre a Seca Roupa no <strong>Safari</strong>.</li>
+            <li>Toca em <span class="simbolo">⬆︎</span> <em>Partilhar</em> e depois em <em>Adicionar ao ecrã principal</em>.</li>
+          </ol>
+        </div>
+        <div class="sistema">
+          <span class="titulo-sistema">Android</span>
+          <ol>
+            <li>Abre a Seca Roupa no <strong>Chrome</strong>.</li>
+            <li>Toca em <span class="simbolo">⋮</span> e depois em <em>Adicionar ao ecrã principal</em>.</li>
+          </ol>
+        </div>
+      </div>
     </section>
+
+    <details class="fas">
+      <summary>💻 Para fãs: <span class="ligacao">widget para o ambiente de trabalho do Windows</span>, com a previsão sempre à vista.</summary>
+      <ol class="passos-widget">
+        <li>Instala o <a href="https://www.python.org/downloads/windows/" target="_blank" rel="noopener">Python para Windows</a> (gratuito). Na instalação, marca <em>Add python.exe to PATH</em>.</li>
+        <li>Descarrega o <a href="https://raw.githubusercontent.com/luiscosta90/seca-roupa/main/widget_tempo.pyw" download>widget_tempo.pyw</a> para uma pasta tua, por exemplo <em>Documentos\WidgetTempo</em>.</li>
+        <li>Abre o ficheiro com duplo clique. Com o botão direito no widget, liga <em>Iniciar com o Windows</em>. Atualiza-se sozinho.</li>
+      </ol>
+    </details>
 
     <footer>
       Feito por Luís Costa · Dados: <a href="https://open-meteo.com/">Open-Meteo</a> · Concelhos: <a href="https://geoapi.pt/">GeoAPI.pt</a>
