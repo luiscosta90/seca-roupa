@@ -50,7 +50,7 @@
     .logotipo { width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; flex: none; }
     .botao-tema { font-size: 1.2rem; padding: 0.3rem; }
     .botao-texto { color: var(--marca); font-weight: 700; padding: 0.4rem 0.2rem; }
-    .voltar { font-size: 1.4rem; padding: 0.2rem 0.4rem 0.2rem 0; color: var(--marca); text-decoration: none; }
+    .voltar { display: flex; align-items: center; padding: 0.4rem 0.3rem 0.4rem 0; margin-left: -0.3rem; color: var(--marca); text-decoration: none; flex: none; }
     /* a seta para a página inicial só faz sentido no navegador, não na app instalada */
     @media (display-mode: standalone) { .so-no-navegador { display: none; } }
 
@@ -153,7 +153,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.11";
+  const VERSAO_APP = "web 1.12";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -507,7 +507,7 @@
     const haLocal = Boolean(lerGuardado(CHAVE_LOCAL));
     ecra.innerHTML = `
       <div class="cabecalho">
-        ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="Voltar">‹</button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
+        ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
         <div class="titulos"><h1>Onde queres ver o tempo?</h1><p>Escolhe o distrito ou a região</p></div>
         ${botaoTema()}
       </div>
@@ -522,7 +522,7 @@
       .sort((concelhoA, concelhoB) => ordenarPortugues(concelhoA.concelho, concelhoB.concelho));
     ecra.innerHTML = `
       <div class="cabecalho">
-        <button class="voltar" data-acao="voltar" aria-label="Voltar">‹</button>
+        <button class="voltar" data-acao="voltar" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
         <div class="titulos"><h1>${escaparTexto(estado.distrito)}</h1><p>Escolhe o concelho ou procura uma freguesia</p></div>
       </div>
       <div class="pesquisa"><input id="campo-pesquisa" type="search" placeholder="Procurar freguesia ou localidade…" autocomplete="off"></div>
@@ -628,7 +628,7 @@
     if (!local) { mostrarEcra("distritos", null, false); return; }
     const cabecalho = `
       <div class="cabecalho">
-        <a class="voltar so-no-navegador" href="../" aria-label="Voltar à página inicial">‹</a>
+        <a class="voltar so-no-navegador" href="../" aria-label="Voltar à página inicial"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a>
         <div class="titulos"><h1>📍 ${escaparTexto(local.nome)}</h1><p>${escaparTexto(local.descricao)}</p></div>
         ${botaoTema()}
         <button class="botao-texto" data-acao="mudar">Mudar</button>
