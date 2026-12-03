@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.13"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.14"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -285,7 +285,6 @@ SECAGEM_HORAS_MINIMAS = 4
 SECAGEM_MILIMETROS_DE_REFERENCIA = 3.0   # um dia de verão excelente em Lisboa = score 10
 SECAGEM_SCORE_MINIMO = 5                 # a partir daqui o dia é bom (amarelo suave)
 SECAGEM_SCORE_MUITO_BOM = 8              # (referência) a partir daqui o dia é muito bom
-SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0  # um dia mais distante só ganha com +1 ponto
 
 
 def arredondar_score(score):
@@ -362,20 +361,32 @@ def periodo_secagem_por_dia(resposta_open_meteo):
 
 
 def indice_melhor_dia_secagem(dias):
-    """Índice do melhor dia para secar roupa (ou None se nenhum for bom)."""
+    """Índice do melhor dia para secar roupa: o dia bom com a nota mais alta (a que se vê,
+    arredondada); em empate, o mais próximo. None se nenhum for bom."""
     indice_melhor = None
     for indice_dia, dia in enumerate(dias):
         periodo = dia.get("secagem")
-        if not periodo or not periodo.get("dia_bom"):
+        if not periodo or not periodo.get("dia_bom") or periodo.get("score") is None:
             continue
-        if indice_melhor is None:
-            indice_melhor = indice_dia
-            continue
-        score_atual = dias[indice_melhor]["secagem"].get("score", 0)
-        if periodo.get("score", 0) >= score_atual + SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS:
+        if (indice_melhor is None or arredondar_score(periodo["score"])
+                > arredondar_score(dias[indice_melhor]["secagem"]["score"])):
             indice_melhor = indice_dia
     return indice_melhor
 
+
+def explicacao_melhor_dia(dias, indice_melhor):
+    """Uma linha a explicar porque é que esse dia é o melhor para secar."""
+    melhor = dias[indice_melhor]["secagem"]
+    nota = arredondar_score(melhor["score"])
+    empatados = [dia["nome_dia"] for indice_dia, dia in enumerate(dias)
+                 if indice_dia != indice_melhor and (dia.get("secagem") or {}).get("dia_bom")
+                 and dia["secagem"].get("score") is not None
+                 and arredondar_score(dia["secagem"]["score"]) == nota]
+    if empatados:
+        return (f"👕 Nota mais alta ({nota}/10), empatada com {' e '.join(empatados)}: "
+                "escolhido o dia mais próximo.")
+    return (f"👕 Nota mais alta dos 5 dias: {nota}/10, "
+            f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h.")
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
@@ -1116,6 +1127,10 @@ def executar_widget():
                                         fg=COR_TEXTO, font=(TIPO_LETRA, 9, "bold"), pady=3,
                                         cursor="hand2")
                 etiqueta_dia.indice_dia = coluna - 1
+                if coluna - 1 == indice_dia_secagem:
+                    texto_melhor = explicacao_melhor_dia(dias, indice_dia_secagem)
+                    etiqueta_dia.bind("<Enter>", lambda evento, texto=texto_melhor: mostrar_dica(evento, texto))
+                    etiqueta_dia.bind("<Leave>", esconder_dica)
                 colocar(0, etiqueta_dia)
 
                 imagem = imagens_icone.get(dia["icone"], imagens_icone["nublado"])
