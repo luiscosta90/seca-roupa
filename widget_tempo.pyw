@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.9"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.10"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -241,6 +241,37 @@ def blocos_4h_por_dia(resposta_open_meteo):
     return blocos_por_data
 
 
+CODIGOS_NEVOEIRO = (45, 48)
+NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10  # %: até aqui, o detalhe mostra só 🌫️ em vez da chuva
+
+
+def horas_de_nevoeiro_por_dia(resposta_open_meteo):
+    """Para cada dia, as horas com nevoeiro previsto (códigos WMO 45 e 48)."""
+    previsao_horaria = resposta_open_meteo.get("hourly") or {}
+    codigos = previsao_horaria.get("weather_code") or []
+    horas_por_data = {}
+    for posicao, instante in enumerate(previsao_horaria.get("time") or []):
+        if posicao < len(codigos) and codigos[posicao] in CODIGOS_NEVOEIRO:
+            horas_por_data.setdefault(instante[:10], []).append(int(instante[11:13]))
+    return horas_por_data
+
+
+def texto_horas_de_nevoeiro(horas):
+    """[6, 7, 8, 9, 20] -> 'das 6h às 10h e das 20h às 21h'."""
+    intervalos, inicio, anterior = [], None, None
+    for hora in sorted(horas):
+        if inicio is None:
+            inicio = anterior = hora
+        elif hora == anterior + 1:
+            anterior = hora
+        else:
+            intervalos.append((inicio, anterior + 1))
+            inicio = anterior = hora
+    if inicio is not None:
+        intervalos.append((inicio, anterior + 1))
+    return " e ".join(f"das {inicio}h às {fim}h" for inicio, fim in intervalos)
+
+
 # Melhor dia para secar roupa na rua (mesma regra da app Seca Roupa).
 # Uma hora conta como "seca" se for de dia, sem chuva prevista (< 0,1 mm), com probabilidade
 # de chuva até 20% e humidade < 85%. O potencial de secagem de um período é a soma da
@@ -348,6 +379,7 @@ def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     # a secagem usa o modelo automático do Open-Meteo (o mesmo da app Seca Roupa);
     # se esse pedido falhar, usa a resposta principal (GFS)
     secagem_por_data = periodo_secagem_por_dia(resposta_secagem or resposta_open_meteo)
+    nevoeiro_por_data = horas_de_nevoeiro_por_dia(resposta_secagem or resposta_open_meteo)
     previsao_diaria = resposta_open_meteo["daily"]
     datas = previsao_diaria["time"]
 
@@ -373,6 +405,7 @@ def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
             "direcao": rumo_do_vento(direcao_graus),
             "blocos_4h": blocos_por_data.get(data_iso[:10], []),
             "secagem": secagem_por_data.get(data_iso[:10]),
+            "nevoeiro_horas": nevoeiro_por_data.get(data_iso[:10], []),
         })
     return dias_previstos
 
@@ -402,7 +435,7 @@ def obter_open_meteo(config):
         "latitude": config["latitude"],
         "longitude": config["longitude"],
         "hourly": ",".join([
-            "temperature_2m", "precipitation_probability", "precipitation", "wind_speed_10m",
+            "weather_code", "temperature_2m", "precipitation_probability", "precipitation", "wind_speed_10m",
             "is_day", "relative_humidity_2m", "direct_radiation", "diffuse_radiation",
         ]),
         "timezone": "Europe/Lisbon",
@@ -564,6 +597,7 @@ def juntar_fontes(dias_accuweather, dias_open_meteo):
             "direcao": dia_open_meteo.get("direcao", "—"),
             "blocos_4h": dia_open_meteo.get("blocos_4h") or [],
             "secagem": dia_open_meteo.get("secagem"),
+            "nevoeiro_horas": dia_open_meteo.get("nevoeiro_horas") or [],
         })
     return dias_juntos
 
@@ -946,7 +980,17 @@ def executar_widget():
                      fg=cor_forcada or cor_do_vento(bloco["rajada_nos"]),
                      font=(TIPO_LETRA, 9)).pack(side="left", padx=(2, 0))
             colocar(3, celula_vento)
-            colocar(4, tk.Label(moldura, text=formatar_numero(bloco["prob_chuva"], "%"),
+            hora_bloco = int(bloco["hora"][:2])
+            bloco_com_nevoeiro = any(hora_bloco <= hora < hora_bloco + 4
+                                     for hora in dia.get("nevoeiro_horas") or [])
+            prob_chuva_bloco = bloco["prob_chuva"] or 0
+            if bloco_com_nevoeiro and prob_chuva_bloco <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE:
+                texto_chuva = "🌫️"   # nevoeiro sem chuva relevante: só o símbolo
+            elif bloco_com_nevoeiro:
+                texto_chuva = f"🌫️ {formatar_numero(bloco['prob_chuva'], '%')}"  # pode chuviscar
+            else:
+                texto_chuva = formatar_numero(bloco["prob_chuva"], "%")
+            colocar(4, tk.Label(moldura, text=texto_chuva,
                                 bg=COR_FUNDO, fg=cor_forcada or COR_AZUL, font=(TIPO_LETRA, 9)))
         return moldura
 
@@ -1064,6 +1108,8 @@ def executar_widget():
 
                 imagem = imagens_icone.get(dia["icone"], imagens_icone["nublado"])
                 texto_dica = dia["descricao"]
+                if dia.get("nevoeiro_horas"):
+                    texto_dica += f"\n🌫️ Nevoeiro previsto {texto_horas_de_nevoeiro(dia['nevoeiro_horas'])}"
                 if periodo.get("score") is not None:
                     texto_secagem = (f"secar roupa {round(periodo['score'])}/10, "
                                      f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
