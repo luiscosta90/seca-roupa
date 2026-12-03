@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.12"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.13"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -993,8 +993,17 @@ def executar_widget():
                 texto_chuva = f"🌫️ {formatar_numero(bloco['prob_chuva'], '%')}"  # pode chuviscar
             else:
                 texto_chuva = formatar_numero(bloco["prob_chuva"], "%")
-            colocar(4, tk.Label(moldura, text=texto_chuva,
-                                bg=COR_FUNDO, fg=cor_forcada or COR_AZUL, font=(TIPO_LETRA, 9)))
+            celula_chuva = tk.Label(moldura, text=texto_chuva,
+                                    bg=COR_FUNDO, fg=cor_forcada or COR_AZUL, font=(TIPO_LETRA, 9))
+            if bloco_com_nevoeiro:
+                # explica o 🌫️ ao passar o rato
+                texto_nevoeiro = ("🌫️ Nevoeiro previsto neste bloco\n"
+                                  "O ar fica saturado de humidade: a roupa não seca e o chão\n"
+                                  "pode ficar molhado, mesmo sem chover.\n"
+                                  f"Probabilidade de chuva: {formatar_numero(bloco['prob_chuva'], '%')}")
+                celula_chuva.bind("<Enter>", lambda evento, texto=texto_nevoeiro: mostrar_dica(evento, texto))
+                celula_chuva.bind("<Leave>", esconder_dica)
+            colocar(4, celula_chuva)
         return moldura
 
     def atualizar_titulo():
