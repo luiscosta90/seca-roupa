@@ -46,6 +46,9 @@
     .cabecalho { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1rem 0.5rem; }
     .cabecalho .titulos { flex: 1; min-width: 0; }
     .cabecalho h1 { font-size: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* tocar no nome da localidade abre a escolha de outra (substitui o botão "Mudar") */
+    .titulo-local { cursor: pointer; }
+    .seta-mudar { color: var(--marca); vertical-align: middle; margin-left: 0.1rem; }
     .cabecalho p { color: var(--apagado); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .logotipo { width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; flex: none; }
     .botao-tema { font-size: 1.2rem; padding: 0.3rem; }
@@ -151,7 +154,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.14";
+  const VERSAO_APP = "web 1.15";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -720,9 +723,9 @@
     const cabecalho = `
       <div class="cabecalho">
         <a class="voltar so-no-navegador" href="../" aria-label="Voltar à página inicial"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a>
-        <div class="titulos"><h1>📍 ${escaparTexto(local.nome)}</h1><p>${escaparTexto(local.descricao)}</p></div>
+        <div class="titulos titulo-local" data-acao="mudar" role="button" tabindex="0" aria-label="Mudar de localidade">
+          <h1>📍 ${escaparTexto(local.nome)} <svg class="seta-mudar" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></h1><p>${escaparTexto(local.descricao)}</p></div>
         ${botaoTema()}
-        <button class="botao-texto" data-acao="mudar">Mudar</button>
       </div>`;
     const previsao = estado.previsao;
     if (!previsao) {
