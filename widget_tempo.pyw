@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.10"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.11"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -288,6 +288,11 @@ SECAGEM_SCORE_MUITO_BOM = 8              # (referência) a partir daqui o dia é
 SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0  # um dia mais distante só ganha com +1 ponto
 
 
+def arredondar_score(score):
+    """Arredonda às unidades como a app web (6,5 -> 7). O round() do Python daria 6."""
+    return int(math.floor(score + 0.5))
+
+
 def evaporacao_penman_numa_hora(temperatura_graus, humidade_relativa, vento_nos,
                                 radiacao_direta, radiacao_difusa):
     """Evaporação de uma superfície molhada numa hora, em mm (Penman para água livre,
@@ -351,8 +356,7 @@ def periodo_secagem_por_dia(resposta_open_meteo):
             melhor_por_data[data_iso] = dict(periodo)
     for periodo in melhor_por_data.values():
         periodo["potencial_mm"] = round(periodo["potencial_mm"], 2)
-        periodo["score"] = round(min(10.0, 10.0 * periodo["potencial_mm"]
-                                     / SECAGEM_MILIMETROS_DE_REFERENCIA), 1)
+        periodo["score"] = min(10.0, 10.0 * periodo["potencial_mm"] / SECAGEM_MILIMETROS_DE_REFERENCIA)
         periodo["dia_bom"] = (periodo["horas"] >= SECAGEM_HORAS_MINIMAS
                               and periodo["score"] >= SECAGEM_SCORE_MINIMO)
     return melhor_por_data
@@ -1005,7 +1009,7 @@ def executar_widget():
             # no detalhe, o título mostra também o score de secagem do dia (sem linha extra)
             periodo = dia.get("secagem") or {}
             if periodo.get("score") is not None:
-                texto_secagem = (f"👕 {round(periodo['score'])}/10 · "
+                texto_secagem = (f"👕 {arredondar_score(periodo['score'])}/10 · "
                                  f"{periodo['hora_inicio']}h–{periodo['hora_fim']}h")
             else:
                 texto_secagem = "👕 sem horas secas"
@@ -1088,7 +1092,7 @@ def executar_widget():
                 periodo = dia.get("secagem") or {}
                 score_secagem = periodo.get("score") if periodo.get("dia_bom") else None
                 if score_secagem is not None:
-                    pontos_secagem = min(10, max(5, round(score_secagem)))
+                    pontos_secagem = min(10, max(5, arredondar_score(score_secagem)))
                     cor_fundo_coluna = COR_FUNDO_SECAGEM_POR_SCORE[pontos_secagem]
                 elif dia["nome_dia"] == "Hoje":
                     cor_fundo_coluna = COR_FUNDO_HOJE
@@ -1111,7 +1115,7 @@ def executar_widget():
                 if dia.get("nevoeiro_horas"):
                     texto_dica += f"\n🌫️ Nevoeiro previsto {texto_horas_de_nevoeiro(dia['nevoeiro_horas'])}"
                 if periodo.get("score") is not None:
-                    texto_secagem = (f"secar roupa {round(periodo['score'])}/10, "
+                    texto_secagem = (f"secar roupa {arredondar_score(periodo['score'])}/10, "
                                      f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
                     if coluna - 1 == indice_dia_secagem:
                         texto_dica += f"\n👕 Melhor dia para {texto_secagem}"
