@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.5"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.6"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -860,7 +860,7 @@ def executar_widget():
         if titulo is None:
             return
         if estado_vista["dia_em_detalhe"] is None:
-            titulo.config(text=f"📍 {config['nome_local']} — próximos 5 dias", cursor="")
+            titulo.config(text=f"📍 {config['nome_local']}", cursor="")
         else:
             dia = estado_vista["dias"][estado_vista["dia_em_detalhe"]]
             # no detalhe, o título mostra também o score de secagem do dia (sem linha extra)
