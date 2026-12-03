@@ -105,9 +105,7 @@
     .marcas.so-aviso { justify-content: center; }
     .marcas.so-melhor { justify-content: flex-end; }
     .marcas.as-duas { justify-content: space-between; padding-left: 0.35rem; }
-    .marca-melhor { font-size: 1rem; cursor: pointer; }
-    .nota-melhor { margin: 0 1rem 0.7rem; padding: 0.5rem 0.7rem; border-radius: 12px; background: rgba(255,255,255,0.55); font-size: 0.85rem; }
-    html[data-tema="escuro"] .nota-melhor { background: rgba(0,0,0,0.25); }
+    .marca-melhor { font-size: 1rem; }
     .pastilha { display: inline-block; font-weight: 800; font-size: 0.82rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
     html[data-tema="escuro"] .pastilha { background: rgba(255,255,255,0.08); }
     .pastilha.boa { color: var(--texto-secagem); background: rgba(255,255,255,0.55); }
@@ -153,7 +151,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.13";
+  const VERSAO_APP = "web 1.14";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -306,11 +304,21 @@
       if (!melhor || periodo.milimetros > melhor.milimetros) secagemPorData[dataIso] = { ...periodo };
     });
 
-    const horasDeDiaPorVirPorData = {};
+    // horas de dia ainda por vir: servem para dizer porque é que um dia não é bom
+    const horasDeDiaPorVirPorData = {}, motivosPorData = {};
     horario.time.forEach((instante, posicao) => {
-      if (valorHorario("is_day", posicao) === 1 && instante.slice(0, 13) >= inicioHoraAtual) {
-        horasDeDiaPorVirPorData[instante.slice(0, 10)] = true;
+      if (valorHorario("is_day", posicao) !== 1 || instante.slice(0, 13) < inicioHoraAtual) return;
+      const dataIso = instante.slice(0, 10), hora = Number(instante.slice(11, 13));
+      horasDeDiaPorVirPorData[dataIso] = true;
+      const motivos = motivosPorData[dataIso] ??= { horasDeDia: 0, horasComChuva: [], probabilidadeMaxima: 0, horasHumidas: 0, horasDeSol: 0 };
+      const probabilidade = valorHorario("precipitation_probability", posicao) ?? 0;
+      motivos.horasDeDia += 1;
+      if ((valorHorario("precipitation", posicao) ?? 0) >= SECAGEM_CHUVA_MAXIMA_MM || probabilidade > SECAGEM_PROB_CHUVA_MAXIMA) {
+        motivos.horasComChuva.push(hora);
+        motivos.probabilidadeMaxima = Math.max(motivos.probabilidadeMaxima, probabilidade);
       }
+      if ((valorHorario("relative_humidity_2m", posicao) ?? 100) >= SECAGEM_HUMIDADE_MAXIMA) motivos.horasHumidas += 1;
+      motivos.horasDeSol += (valorHorario("sunshine_duration", posicao) ?? 0) / 3600;
     });
 
     const dias = diario.time.map((dataIso, posicao) => {
@@ -328,6 +336,7 @@
         ventoKmh: diario.wind_speed_10m_max[posicao], rajadaKmh: diario.wind_gusts_10m_max[posicao],
         secagem: periodo ?? null, temHorasDeDiaPorVir: Boolean(horasDeDiaPorVirPorData[dataIso]),
         horasNevoeiro: nevoeiroPorData[dataIso] ?? [], blocos: blocosPorData[dataIso] ?? [],
+        motivos: motivosPorData[dataIso] ?? null,
       };
     });
 
@@ -339,6 +348,7 @@
       if (indiceMelhorDia === null || notaVisivel(dia) > notaVisivel(dias[indiceMelhorDia])) indiceMelhorDia = indice;
     });
     const explicacaoMelhorDia = indiceMelhorDia === null ? "" : explicarMelhorDia(dias, indiceMelhorDia, notaVisivel);
+    dias.forEach((dia, indice) => { dia.explicacao = explicarDia(dias, indice, indiceMelhorDia, explicacaoMelhorDia, notaVisivel); });
     const [descricaoAgora, iconeAgora] = descricaoEIcone(resposta.current?.weather_code);
     return {
       dias, indiceMelhorDia, explicacaoMelhorDia, dataHojeIso,
@@ -354,14 +364,12 @@
   function explicarMelhorDia(dias, indiceMelhorDia, notaVisivel) {
     const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
     const janela = `das ${melhor.horaInicio}h às ${melhor.horaFim}h`;
-    // termina sempre com as condições do próprio dia (é o que muda de um local para outro)
-    const condicoes = `Ar com humidade mín. ${Math.round(melhor.humidadeMinima)}% e brisa de ${Math.round(melhor.ventoMedioKmh)} km/h.`;
     const outrosDias = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem && dia.temHorasDeDiaPorVir);
     const empatados = outrosDias.filter((dia) => dia.secagem.diaBom && notaVisivel(dia) === notaVisivel(melhorDia));
     if (empatados.length) {
-      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo, ${janela}, com ${Math.round(melhor.horasDeSol)}h de sol direto. ${condicoes}`;
+      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo.`;
     }
-    if (!outrosDias.length) return `Sol direto durante ${Math.round(melhor.horasDeSol)}h, ${janela}. ${condicoes}`;
+    if (!outrosDias.length) return `O único dia que ainda dá para estender.`;
     const segundoDia = outrosDias.reduce((melhorAteAgora, dia) => (dia.secagem.score > melhorAteAgora.secagem.score ? dia : melhorAteAgora));
     const segundo = segundoDia.secagem;
     const fatores = [];
@@ -374,19 +382,54 @@
     const diferencaHoras = melhor.horas - segundo.horas;
     if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: `mais horas secas seguidas (${melhor.horas}h contra ${segundo.horas}h)` });
     fatores.sort((fatorA, fatorB) => fatorB.peso - fatorA.peso);
-    if (!fatores.length) return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto, ${janela}. ${condicoes}`;
-    const fatoresEscolhidos = fatores.slice(0, 2);
-    const textoFatores = fatoresEscolhidos.map((fator) => fator.texto).join(" e ");
-    // no fim, só as condições que ainda não foram ditas (sem repetir humidade ou brisa)
-    const jaFalouHumidade = fatoresEscolhidos.some((fator) => fator.texto.startsWith("ar mais seco"));
-    const jaFalouBrisa = fatoresEscolhidos.some((fator) => fator.texto.startsWith("mais brisa"));
-    const partesFinais = [];
-    if (!jaFalouHumidade) partesFinais.push(`humidade mín. ${Math.round(melhor.humidadeMinima)}%`);
-    if (!jaFalouBrisa) partesFinais.push(`brisa de ${Math.round(melhor.ventoMedioKmh)} km/h`);
-    let final = "";
-    if (partesFinais.length === 2) final = ` Ar com ${partesFinais.join(" e ")}.`;
-    else if (partesFinais.length === 1) final = ` ${partesFinais[0][0].toUpperCase()}${partesFinais[0].slice(1)}.`;
-    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}, ${janela}.${final}`;
+    if (!fatores.length) return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto.`;
+    const textoFatores = fatores.slice(0, 2).map((fator) => fator.texto).join(" e ");
+    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}.`;
+  }
+
+  /** Intervalo de horas legível: [12, 13, 14, 17] -> "das 12h às 18h". */
+  function textoIntervaloHoras(horas) {
+    return `das ${Math.min(...horas)}h às ${Math.max(...horas) + 1}h`;
+  }
+
+  /**
+   * Uma frase curta para o detalhe de cada dia: se é o melhor, se é bom (e porque seca mais
+   * devagar do que o melhor) ou porque não é recomendado (chuva, humidade, poucas horas, pouco sol).
+   */
+  function explicarDia(dias, indice, indiceMelhorDia, explicacaoMelhorDia, notaVisivel) {
+    const dia = dias[indice], periodo = dia.secagem, motivos = dia.motivos;
+    if (!dia.temHorasDeDiaPorVir) return { tipo: "passado", titulo: "As horas de sol deste dia já passaram.", frase: "" };
+    const nota = periodo ? `${notaVisivel(dia)}/10` : "0/10";
+    const janela = periodo ? ` · das ${periodo.horaInicio}h às ${periodo.horaFim}h` : "";
+    if (indice === indiceMelhorDia) return { tipo: "melhor", titulo: `👕 Melhor dia · ${nota}${janela}`, frase: explicacaoMelhorDia };
+    if (periodo?.diaBom) {
+      const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
+      let frase;
+      if (notaVisivel(dia) === notaVisivel(melhorDia)) frase = `Tão bom como ${melhorDia.nome}, que fica marcado por ser mais cedo.`;
+      else {
+        const diferencas = [];
+        if (melhor.horasDeSol - periodo.horasDeSol >= 1) diferencas.push({ peso: (melhor.horasDeSol - periodo.horasDeSol) / 2, texto: `menos sol direto (${Math.round(periodo.horasDeSol)}h contra ${Math.round(melhor.horasDeSol)}h)` });
+        if (periodo.humidadeMinima - melhor.humidadeMinima >= 5) diferencas.push({ peso: (periodo.humidadeMinima - melhor.humidadeMinima) / 10, texto: `ar mais húmido (mín. ${Math.round(periodo.humidadeMinima)}% contra ${Math.round(melhor.humidadeMinima)}%)` });
+        if (melhor.ventoMedioKmh - periodo.ventoMedioKmh >= 3) diferencas.push({ peso: (melhor.ventoMedioKmh - periodo.ventoMedioKmh) / 5, texto: `menos brisa (${Math.round(periodo.ventoMedioKmh)} km/h contra ${Math.round(melhor.ventoMedioKmh)} km/h)` });
+        if (melhor.horas - periodo.horas >= 2) diferencas.push({ peso: (melhor.horas - periodo.horas) / 2, texto: `menos horas secas seguidas (${periodo.horas}h contra ${melhor.horas}h)` });
+        diferencas.sort((diferencaA, diferencaB) => diferencaB.peso - diferencaA.peso);
+        frase = diferencas.length ? `Seca, mas mais devagar do que ${melhorDia.nome}: ${diferencas[0].texto}.`
+                                  : `Seca bem, só um pouco mais devagar do que ${melhorDia.nome}.`;
+      }
+      return { tipo: "bom", titulo: `✅ Dá para estender · ${nota}${janela}`, frase };
+    }
+    // não recomendado: o motivo principal
+    let frase;
+    if (motivos && motivos.horasComChuva.length >= 2 || (!periodo && motivos?.horasComChuva.length)) {
+      frase = `Chuva provável ${textoIntervaloHoras(motivos.horasComChuva)}${motivos.probabilidadeMaxima ? ` (até ${Math.round(motivos.probabilidadeMaxima)}%)` : ""}.`;
+    } else if (motivos && motivos.horasHumidas >= motivos.horasDeDia / 2) {
+      frase = "Humidade acima de 85% grande parte do dia: o ar quase não absorve a água da roupa.";
+    } else if (!periodo || periodo.horas < SECAGEM_HORAS_MINIMAS) {
+      frase = `Só ${periodo?.horas ?? 0}h secas seguidas: não chega para secar.`;
+    } else {
+      frase = `A roupa seca devagar: pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`;
+    }
+    return { tipo: "mau", titulo: `✗ Não recomendado · ${nota}`, frase };
   }
 
   // ------------------------------------------------------------------ pedidos à internet
@@ -638,13 +681,11 @@
 
   function htmlDoDetalhe(dia, avisosNoDia) {
     const periodo = dia.secagem;
-    let resumo;
-    if (!dia.temHorasDeDiaPorVir) resumo = "<p>👕 As horas de sol deste dia já passaram.</p>";
-    else if (!periodo) resumo = "<p>👕 Sem horas secas: chuva ou humidade alta.</p>";
-    else {
-      resumo = `<p><strong>👕 ${Math.round(periodo.score)}/10</strong> · das ${periodo.horaInicio}h às ${periodo.horaFim}h</p>
-        <p>☀️ ${Math.round(periodo.horasDeSol)}h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
-      if (!periodo.diaBom) resumo += `<p>${periodo.horas < SECAGEM_HORAS_MINIMAS ? "Poucas horas secas seguidas." : "A roupa seca devagar."}</p>`;
+    const explicacao = dia.explicacao;
+    let resumo = `<p><strong>${escaparTexto(explicacao.titulo)}</strong></p>`;
+    if (explicacao.frase) resumo += `<p>${escaparTexto(explicacao.frase)}</p>`;
+    if (periodo && (explicacao.tipo === "melhor" || explicacao.tipo === "bom")) {
+      resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
     }
     const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? `${Number(instante.slice(11, 13))}h` : seForOutroDia;
     const textoAvisos = avisosNoDia.map((aviso) =>
@@ -712,10 +753,9 @@
             <span>${arredondar(dia.maxima, "°")}<span class="minima">${arredondar(dia.minima, "°")}</span></span></span>
           <span class="vento" style="color:${corDoVento(dia.ventoKmh)}">${arredondar(dia.ventoKmh)} <small style="color:${corDoVento(dia.rajadaKmh)}">(${arredondar(dia.rajadaKmh)})</small></span>
           <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}</span>
-          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? `<span class="marca-melhor" data-acao="melhor" title="${escaparTexto(previsao.explicacaoMelhorDia)}">👕</span>` : ""}</span>
+          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? `<span class="marca-melhor">👕</span>` : ""}</span>
           <span class="celula-score">${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
         </button>
-        ${indice === previsao.indiceMelhorDia ? `<p class="nota-melhor" hidden>👕 ${escaparTexto(previsao.explicacaoMelhorDia)}</p>` : ""}
         ${aberto ? htmlDoDetalhe(dia, avisosNoDia) : ""}
       </section>`;
     }).join("");
@@ -744,11 +784,6 @@
     else if (acao === "mudar") mostrarEcra("distritos");
     else if (acao === "distrito") mostrarEcra("concelhos", valor);
     else if (acao === "atualizar") atualizarPrevisao();
-    else if (acao === "melhor") {
-      // toque no 👕: mostra/esconde a explicação (sem abrir o detalhe do dia)
-      const nota = alvo.closest(".dia").querySelector(".nota-melhor");
-      nota.hidden = !nota.hidden;
-    }
     else if (acao === "nevoeiro") {
       // a explicação aparece logo por baixo da linha tocada; novo toque esconde-a
       const linhaTocada = alvo.closest("tr");
