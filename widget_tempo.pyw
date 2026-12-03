@@ -22,13 +22,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.4"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.5"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
 URL_ATUALIZACOES = os.environ.get(  # a variável de ambiente só serve para testes
     "WIDGET_TEMPO_URL_ATUALIZACOES",
-    "https://raw.githubusercontent.com/luiscosta90/widget-tempo/main/")
+    "https://raw.githubusercontent.com/luiscosta90/seca-roupa/main/")
 INTERVALO_VERIFICACAO_ATUALIZACAO_HORAS = 6
 
 # ---------------------------------------------------------------- pastas e ficheiros
@@ -1093,9 +1093,17 @@ def executar_widget():
             pass
         janela.after(500, verificar_resultados)
 
+    def procurar_versao_nova_agora():
+        def em_segundo_plano():
+            if procurar_e_instalar_atualizacao():
+                resultados_dos_pedidos.put({"atualizacao_instalada": True})
+        threading.Thread(target=em_segundo_plano, daemon=True).start()
+
     def pedir_atualizacao(manual=False):
         threading.Thread(target=pedir_previsoes, daemon=True).start()
         threading.Thread(target=pedir_observacao, daemon=True).start()
+        if manual:
+            procurar_versao_nova_agora()  # "Atualizar agora" também procura versão nova do widget
         if not manual:
             janela.after(int(config["intervalo_minutos"]) * 60 * 1000, pedir_atualizacao)
 
