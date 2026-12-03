@@ -50,7 +50,9 @@
     .logotipo { width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; flex: none; }
     .botao-tema { font-size: 1.2rem; padding: 0.3rem; }
     .botao-texto { color: var(--marca); font-weight: 700; padding: 0.4rem 0.2rem; }
-    .voltar { font-size: 1.4rem; padding: 0.2rem 0.4rem 0.2rem 0; color: var(--marca); }
+    .voltar { font-size: 1.4rem; padding: 0.2rem 0.4rem 0.2rem 0; color: var(--marca); text-decoration: none; }
+    /* a seta para a página inicial só faz sentido no navegador, não na app instalada */
+    @media (display-mode: standalone) { .so-no-navegador { display: none; } }
 
     /* listas de escolha */
     .lista { list-style: none; padding: 0 0.75rem; }
@@ -151,7 +153,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.10";
+  const VERSAO_APP = "web 1.11";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -174,6 +176,29 @@
   }
   function guardar(chave, valor) {
     try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (erro) { /* sem memória */ }
+  }
+  // últimas previsões obtidas, uma por localidade (até 5), para mostrar sem internet
+  const MAXIMO_PREVISOES_GUARDADAS = 5;
+  function previsoesGuardadas() {
+    const guardadas = lerGuardado(CHAVE_PREVISAO);
+    if (!guardadas) return [];
+    return Array.isArray(guardadas) ? guardadas : [guardadas];   // formato antigo: só uma
+  }
+  function previsaoGuardadaPara(nomeLocal) {
+    return previsoesGuardadas().find((guardada) => guardada?.local === nomeLocal) ?? null;
+  }
+  function guardarPrevisao(previsaoParaGuardar) {
+    const outras = previsoesGuardadas().filter((guardada) => guardada?.local !== previsaoParaGuardar.local);
+    guardar(CHAVE_PREVISAO, [previsaoParaGuardar, ...outras].slice(0, MAXIMO_PREVISOES_GUARDADAS));
+  }
+  function usarPrevisaoGuardada(nomeLocal) {
+    const guardada = previsaoGuardadaPara(nomeLocal);
+    if (!guardada) return false;
+    try {
+      estado.previsao = { ...interpretarPrevisao(guardada.resposta), obtidaEm: guardada.obtidaEm, local: guardada.local };
+      estado.avisos = guardada.avisos ?? [];
+      return true;
+    } catch (erro) { console.warn(erro); return false; }
   }
   function escaparTexto(texto) {
     return String(texto ?? "").replace(/[&<>"']/g, (caracter) =>
@@ -529,6 +554,7 @@
   async function escolherLocal(local) {
     guardar(CHAVE_LOCAL, local);
     estado.previsao = null; estado.diaAberto = null;
+    usarPrevisaoGuardada(local.nome);   // mostra já a última que houver, enquanto atualiza
     history.replaceState({ ecra: "previsao" }, "");
     mostrarEcra("previsao", null, false);
     await atualizarPrevisao();
@@ -544,10 +570,11 @@
       const [resposta, avisos] = await Promise.all([obterPrevisao(local), obterAvisos(local)]);
       estado.previsao = { ...interpretarPrevisao(resposta), obtidaEm: Date.now(), local: local.nome };
       estado.avisos = avisos;
-      guardar(CHAVE_PREVISAO, { resposta, avisos, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
+      guardarPrevisao({ resposta, avisos, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
     } catch (erro) {
       console.error(erro);
       estado.erro = "Não consegui obter a previsão. Confirma a ligação à internet.";
+      if (!estado.previsao || estado.previsao.local !== local.nome) usarPrevisaoGuardada(local.nome);
     }
     estado.aCarregar = false;
     if (estado.ecra === "previsao") desenharPrevisao();
@@ -601,6 +628,7 @@
     if (!local) { mostrarEcra("distritos", null, false); return; }
     const cabecalho = `
       <div class="cabecalho">
+        <a class="voltar so-no-navegador" href="../" aria-label="Voltar à página inicial">‹</a>
         <div class="titulos"><h1>📍 ${escaparTexto(local.nome)}</h1><p>${escaparTexto(local.descricao)}</p></div>
         ${botaoTema()}
         <button class="botao-texto" data-acao="mudar">Mudar</button>
@@ -613,7 +641,10 @@
       return;
     }
     const melhorDia = previsao.indiceMelhorDia !== null ? previsao.dias[previsao.indiceMelhorDia] : null;
-    const horaAtualizacao = new Date(previsao.obtidaEm).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    const momentoObtida = new Date(previsao.obtidaEm);
+    let horaAtualizacao = momentoObtida.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    if (momentoObtida.toDateString() !== new Date().toDateString())
+      horaAtualizacao = `${horaAtualizacao} de ${momentoObtida.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })}`;
     const linhaSecagem = melhorDia
       ? `👕 Melhor dia para secar roupa: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${melhorDia.secagem.horaInicio}h–${melhorDia.secagem.horaFim}h`
       : "👕 Sem bons dias para secar roupa nos próximos 5 dias";
@@ -722,13 +753,7 @@
     try { todosOsConcelhos = await pedirJson("concelhos.json"); }
     catch (erro) { ecra.innerHTML = '<div class="estado"><p>Não consegui abrir a lista de concelhos.</p></div>'; return; }
     const local = lerGuardado(CHAVE_LOCAL);
-    const guardada = lerGuardado(CHAVE_PREVISAO);
-    if (local && guardada?.local === local.nome) {
-      try {
-        estado.previsao = { ...interpretarPrevisao(guardada.resposta), obtidaEm: guardada.obtidaEm, local: guardada.local };
-        estado.avisos = guardada.avisos ?? [];
-      } catch (erro) { estado.previsao = null; }
-    }
+    if (local) usarPrevisaoGuardada(local.nome);
     history.replaceState({ ecra: local ? "previsao" : "distritos" }, "");
     mostrarEcra(local ? "previsao" : "distritos", null, false);
     if (local) atualizarPrevisao();
