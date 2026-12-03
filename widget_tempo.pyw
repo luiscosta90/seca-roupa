@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.4"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -853,17 +853,6 @@ def executar_widget():
             cor_mm = cor_forcada or (COR_AZUL if chuva_mm >= 0.1 else COR_TEXTO_APAGADO)
             colocar(5, tk.Label(moldura, text=texto_mm, bg=COR_FUNDO, fg=cor_mm,
                                 font=(TIPO_LETRA, 9)))
-        # resumo da secagem do dia, por baixo da tabela das horas
-        periodo = dia.get("secagem") or {}
-        if periodo.get("score") is not None:
-            texto_secagem = (f"👕 Secar roupa: {round(periodo['score'])}/10 · "
-                             f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
-            cor_secagem = COR_TEXTO_SECAGEM if periodo.get("dia_bom") else COR_TEXTO_APAGADO
-        else:
-            texto_secagem, cor_secagem = "👕 Sem horas secas (chuva ou humidade alta)", COR_TEXTO_APAGADO
-        tk.Label(moldura, text=texto_secagem, bg=COR_FUNDO, fg=cor_secagem,
-                 font=(TIPO_LETRA, 9, "bold")
-                 ).grid(row=6, column=0, columnspan=len(blocos_4h) + 1, pady=(6, 0))
         return moldura
 
     def atualizar_titulo():
@@ -874,7 +863,15 @@ def executar_widget():
             titulo.config(text=f"📍 {config['nome_local']} — próximos 5 dias", cursor="")
         else:
             dia = estado_vista["dias"][estado_vista["dia_em_detalhe"]]
-            titulo.config(text=f"‹  {dia['nome_dia']} — de 4 em 4 horas", cursor="hand2")
+            # no detalhe, o título mostra também o score de secagem do dia (sem linha extra)
+            periodo = dia.get("secagem") or {}
+            if periodo.get("score") is not None:
+                texto_secagem = (f"👕 {round(periodo['score'])}/10 · "
+                                 f"{periodo['hora_inicio']}h–{periodo['hora_fim']}h")
+            else:
+                texto_secagem = "👕 sem horas secas"
+            titulo.config(text=f"‹  {dia['nome_dia']} — de 4 em 4 horas   {texto_secagem}",
+                          cursor="hand2")
 
     def deslizar_para(indice_dia):
         """indice_dia = dia a mostrar em detalhe; None = voltar à grelha dos 5 dias."""
