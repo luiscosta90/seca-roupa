@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -247,7 +247,7 @@ SECAGEM_HUMIDADE_MAXIMA = 85        # % (exclusive)
 SECAGEM_HORAS_MINIMAS = 4
 SECAGEM_MILIMETROS_DE_REFERENCIA = 3.0   # um dia de verão excelente em Lisboa = score 10
 SECAGEM_SCORE_MINIMO = 5                 # a partir daqui o dia é bom (amarelo suave)
-SECAGEM_SCORE_MUITO_BOM = 8              # a partir daqui o dia é muito bom (amarelo forte)
+SECAGEM_SCORE_MUITO_BOM = 8              # (referência) a partir daqui o dia é muito bom
 SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1.0  # um dia mais distante só ganha com +1 ponto
 
 
@@ -655,8 +655,9 @@ def executar_widget():
         pass
 
     COR_FUNDO, COR_FUNDO_HOJE = "#1e2229", "#2a3039"
-    COR_FUNDO_SECAGEM_MUITO_BOM = "#57491a"  # amarelo forte: score de secagem 8 a 10
-    COR_FUNDO_SECAGEM_BOM = "#36321f"        # amarelo suave: score de secagem 5 a 7
+    # fundo dos dias bons para secar: um tom por ponto de score (5 = ténue ... 10 = forte)
+    COR_FUNDO_SECAGEM_POR_SCORE = {5: "#2f2e24", 6: "#3a3622", 7: "#463e20", 8: "#52461d",
+                                   9: "#5f4f1a", 10: "#6d5916"}
     COR_TEXTO_SECAGEM = "#ffe08a"
     COR_TEXTO, COR_TEXTO_APAGADO = "#e8eaed", "#8b93a1"
     COR_LARANJA, COR_AZUL, COR_VERMELHO = "#f2a33a", "#5cc8ff", "#ff7b72"
@@ -950,10 +951,9 @@ def executar_widget():
             for coluna, dia in enumerate(dias, start=1):
                 periodo = dia.get("secagem") or {}
                 score_secagem = periodo.get("score") if periodo.get("dia_bom") else None
-                if score_secagem is not None and score_secagem >= SECAGEM_SCORE_MUITO_BOM:
-                    cor_fundo_coluna = COR_FUNDO_SECAGEM_MUITO_BOM
-                elif score_secagem is not None:
-                    cor_fundo_coluna = COR_FUNDO_SECAGEM_BOM
+                if score_secagem is not None:
+                    pontos_secagem = min(10, max(5, round(score_secagem)))
+                    cor_fundo_coluna = COR_FUNDO_SECAGEM_POR_SCORE[pontos_secagem]
                 elif dia["nome_dia"] == "Hoje":
                     cor_fundo_coluna = COR_FUNDO_HOJE
                 else:
