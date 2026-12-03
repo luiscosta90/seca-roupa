@@ -1,0 +1,17 @@
+{
+  "name": "Seca Roupa",
+  "short_name": "Seca Roupa",
+  "description": "Previsão do tempo a 5 dias e o melhor dia para secar a roupa.",
+  "lang": "pt-PT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F1",
+  "theme_color": "#F46036",
+  "icons": [
+    { "src": "icones/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/app-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icones/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

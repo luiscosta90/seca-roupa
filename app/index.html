@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Seca Roupa</title>
+  <meta name="description" content="Previsão do tempo a 5 dias e o melhor dia para secar a roupa.">
+  <meta name="theme-color" content="#F46036">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icones/app-192.png">
+  <link rel="apple-touch-icon" href="icones/app-apple-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Seca Roupa">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root {
+      --fundo: #FAF6F1; --cartao: #FFFFFF; --hoje: #F3ECE4;
+      --texto: #26211D; --apagado: #7A7068; --linha: #EEE6DE;
+      --marca: #F05A2A; --ambar: #FFC44D; --coral: #F46036;
+      --azul: #0A7BC2; --laranja: #C46F00; --vermelho: #CC3A30;
+      --secagem-5: #FFF6DD; --secagem-6: #FFEFC4; --secagem-7: #FFE7A8;
+      --secagem-8: #FFDE8A; --secagem-9: #FFD46C; --secagem-10: #FFC94F;
+      --texto-secagem: #8A4B00;
+      color-scheme: light;
+    }
+    html[data-tema="escuro"] {
+      --fundo: #17181C; --cartao: #222429; --hoje: #2B2C32;
+      --texto: #EDEBE8; --apagado: #8E8C94; --linha: #33353C;
+      --marca: #FF7A4D; --azul: #5CC8FF; --laranja: #F2A33A; --vermelho: #FF7B72;
+      --secagem-5: #2F2E24; --secagem-6: #3A3622; --secagem-7: #463E20;
+      --secagem-8: #52461D; --secagem-9: #5F4F1A; --secagem-10: #6D5916;
+      --texto-secagem: #FFD98A;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--fundo); color: var(--texto); line-height: 1.4;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      min-height: 100vh; overscroll-behavior-y: contain;
+    }
+    main { max-width: 34rem; margin: 0 auto; padding-bottom: 2rem; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+    /* cabeçalho */
+    .cabecalho { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1rem 0.5rem; }
+    .cabecalho .titulos { flex: 1; min-width: 0; }
+    .cabecalho h1 { font-size: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cabecalho p { color: var(--apagado); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .logotipo { width: 2.5rem; height: 2.5rem; border-radius: 0.7rem; flex: none; }
+    .botao-tema { font-size: 1.2rem; padding: 0.3rem; }
+    .botao-texto { color: var(--marca); font-weight: 700; padding: 0.4rem 0.2rem; }
+    .voltar { font-size: 1.4rem; padding: 0.2rem 0.4rem 0.2rem 0; color: var(--marca); }
+
+    /* listas de escolha */
+    .lista { list-style: none; padding: 0 0.75rem; }
+    .lista button {
+      width: 100%; text-align: left; padding: 0.9rem 1rem; margin-bottom: 0.4rem;
+      background: var(--cartao); border-radius: 14px; font-size: 1.02rem;
+    }
+    .lista button small { display: block; color: var(--apagado); font-size: 0.82rem; }
+    .pesquisa { padding: 0.25rem 0.75rem 0.75rem; }
+    .pesquisa input {
+      width: 100%; font: inherit; padding: 0.75rem 1rem; border-radius: 14px;
+      border: 1px solid var(--linha); background: var(--cartao); color: var(--texto);
+    }
+    .pesquisa input:focus { outline: 2px solid var(--marca); border-color: transparent; }
+    .nota { color: var(--apagado); font-size: 0.85rem; padding: 0.25rem 1rem 0.75rem; }
+
+    /* cartão "agora" */
+    .agora {
+      margin: 0.5rem 0.75rem 0.75rem; padding: 1.1rem 1.2rem; border-radius: 22px; color: #fff;
+      background: linear-gradient(135deg, var(--ambar), var(--coral));
+    }
+    .agora .linha-principal { display: flex; align-items: center; }
+    .agora .temperatura { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .agora .rotulo { opacity: 0.85; font-size: 0.9rem; }
+    .agora img { width: 4.5rem; height: 4.5rem; margin-left: auto; }
+    .agora hr { border: 0; border-top: 1px solid rgba(255,255,255,0.35); margin: 0.8rem 0; }
+    .agora .secagem { font-weight: 700; }
+    .agora .atualizado { opacity: 0.85; font-size: 0.8rem; margin-top: 0.2rem; }
+
+    /* tabela dos dias */
+    .titulos-tabela, .dia-linha {
+      display: grid; grid-template-columns: 1.25fr 1.2fr 1.1fr 0.85fr 0.95fr; align-items: center;
+    }
+    .titulos-tabela { padding: 0 1.75rem 0.35rem; color: var(--apagado); font-size: 0.72rem; font-weight: 600; text-align: center; }
+    .dia { margin: 0 0.75rem 0.45rem; background: var(--cartao); border-radius: 18px; overflow: hidden; }
+    .dia.hoje { background: var(--hoje); }
+    .dia-linha { width: 100%; padding: 0.55rem 1rem; text-align: center; }
+    .dia-nome { text-align: left; font-weight: 700; font-size: 1.02rem; white-space: nowrap; }
+    .icone-temperatura { position: relative; height: 3.3rem; display: flex; align-items: center; justify-content: center; }
+    .icone-temperatura img { width: 3.3rem; height: 3.3rem; opacity: 0.55; position: absolute; }
+    .icone-temperatura span { position: relative; line-height: 1.05; font-weight: 800; text-shadow: 0 0 6px var(--cartao), 0 0 6px var(--cartao); }
+    .icone-temperatura .minima { display: block; font-size: 0.82rem; opacity: 0.75; }
+    .vento { font-weight: 700; }
+    .vento small { font-weight: 400; font-size: 0.8rem; }
+    .chuva { color: var(--azul); }
+    .aviso { font-weight: 900; margin-left: 0.15rem; }
+    .pastilha { display: inline-block; font-weight: 800; font-size: 0.82rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
+    html[data-tema="escuro"] .pastilha { background: rgba(255,255,255,0.08); }
+    .pastilha.boa { color: var(--texto-secagem); background: rgba(255,255,255,0.55); }
+    html[data-tema="escuro"] .pastilha.boa { background: rgba(0,0,0,0.25); }
+
+    /* detalhe do dia */
+    .detalhe { padding: 0 1rem 0.8rem; font-size: 0.88rem; }
+    .resumo-secagem { padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); margin-bottom: 0.5rem; }
+    html[data-tema="escuro"] .resumo-secagem { background: rgba(255,255,255,0.05); }
+    .resumo-secagem p + p { color: var(--apagado); margin-top: 0.15rem; }
+    .avisos-do-dia { margin-bottom: 0.5rem; font-size: 0.84rem; }
+    .blocos { width: 100%; border-collapse: collapse; text-align: center; }
+    .blocos th { color: var(--apagado); font-size: 0.72rem; font-weight: 600; padding-bottom: 0.2rem; }
+    .blocos td { padding: 0.1rem 0; }
+    .blocos img { width: 1.9rem; height: 1.9rem; vertical-align: middle; }
+    .blocos .passado { opacity: 0.45; }
+
+    .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
+    .legenda a { color: inherit; }
+    .estado { text-align: center; padding: 2.5rem 1.5rem; color: var(--apagado); }
+    .estado button { margin-top: 0.8rem; }
+    .puxar { height: 0; overflow: hidden; text-align: center; color: var(--apagado); font-size: 0.85rem; transition: height 0.15s; }
+    .carregar { width: 1.6rem; height: 1.6rem; border: 3px solid var(--linha); border-top-color: var(--marca); border-radius: 50%; animation: rodar 0.8s linear infinite; margin: 0 auto 0.6rem; }
+    @keyframes rodar { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="puxar" id="indicador-puxar">↓ Larga para atualizar</div>
+  <main id="ecra"></main>
+
+  <script>
+  "use strict";
+  // ------------------------------------------------------------------ regras da secagem
+  // (iguais às da app Android e do widget do Windows)
+  const SECAGEM_PROB_CHUVA_MAXIMA = 20;       // %
+  const SECAGEM_CHUVA_MAXIMA_MM = 0.1;        // mm por hora
+  const SECAGEM_HUMIDADE_MAXIMA = 85;         // % (exclusive)
+  const SECAGEM_HORAS_MINIMAS = 4;
+  const SECAGEM_MILIMETROS_DE_REFERENCIA = 3; // um dia de verão excelente em Lisboa = 10
+  const SECAGEM_SCORE_MINIMO = 5;
+  const SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1;
+  const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
+  const CODIGOS_NEVOEIRO = [45, 48];
+  const VERSAO_APP = "web 1.0";
+
+  const CHAVE_LOCAL = "seca-roupa-local";
+  const CHAVE_TEMA = "seca-roupa-tema";
+  const CHAVE_PREVISAO = "seca-roupa-previsao";
+
+  // zonas de aviso do IPMA por distrito (as ilhas têm várias zonas: ficam de fora por agora)
+  const ZONA_AVISO_IPMA_POR_DISTRITO = {
+    "Aveiro": "AVR", "Beja": "BJA", "Braga": "BRG", "Bragança": "BGC", "Castelo Branco": "CBO",
+    "Coimbra": "CBR", "Évora": "EVR", "Faro": "FAR", "Guarda": "GDA", "Leiria": "LRA",
+    "Lisboa": "LSB", "Portalegre": "PTG", "Porto": "PTO", "Santarém": "STM", "Setúbal": "STB",
+    "Viana do Castelo": "VCT", "Vila Real": "VRL", "Viseu": "VIS",
+  };
+  const GRAVIDADE_AVISO = { yellow: 1, orange: 2, red: 3 };
+  const NOME_NIVEL_AVISO = { yellow: "amarelo", orange: "laranja", red: "vermelho" };
+
+  // ------------------------------------------------------------------ utilidades
+  // a localStorage pode não existir ou falhar (modo privado): nunca deixa a app falhar
+  function lerGuardado(chave) {
+    try { return JSON.parse(localStorage.getItem(chave)); } catch (erro) { return null; }
+  }
+  function guardar(chave, valor) {
+    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (erro) { /* sem memória */ }
+  }
+  function escaparTexto(texto) {
+    return String(texto ?? "").replace(/[&<>"']/g, (caracter) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[caracter]));
+  }
+  function arredondar(valor, sufixo = "") {
+    return valor === null || valor === undefined || Number.isNaN(valor) ? "—" : `${Math.round(valor)}${sufixo}`;
+  }
+  function semAcentos(texto) {
+    return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  }
+  const ordenarPortugues = new Intl.Collator("pt-PT").compare;
+
+  function descricaoEIcone(codigoTempo) {
+    if (codigoTempo === 0) return ["Céu limpo", "sol"];
+    if (codigoTempo === 1 || codigoTempo === 2) return ["Parcialmente nublado", "parcial"];
+    if (codigoTempo === 3) return ["Nublado", "nublado"];
+    if (CODIGOS_NEVOEIRO.includes(codigoTempo)) return ["Nevoeiro", "nevoeiro"];
+    if (codigoTempo >= 51 && codigoTempo <= 67) return ["Chuva", "chuva"];
+    if ((codigoTempo >= 71 && codigoTempo <= 77) || codigoTempo === 85 || codigoTempo === 86) return ["Neve", "neve"];
+    if (codigoTempo >= 80 && codigoTempo <= 82) return ["Aguaceiros", "aguaceiros"];
+    if (codigoTempo >= 95) return ["Trovoada", "trovoada"];
+    return ["—", "nublado"];
+  }
+  const ICONE_DE_NOITE = { sol: "lua", parcial: "lua_parcial", aguaceiros: "chuva" };
+  function enderecoIcone(nomeIcone) { return `icones/icone_${nomeIcone}.png`; }
+
+  function nomeDoDia(dataIso, dataHojeIso) {
+    const data = new Date(`${dataIso}T12:00:00`);
+    const hoje = new Date(`${dataHojeIso}T12:00:00`);
+    const diferencaDias = Math.round((data - hoje) / 86400000);
+    if (diferencaDias === 0) return "Hoje";
+    if (diferencaDias === 1) return "Amanhã";
+    const nomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    return `${nomes[data.getDay()]} ${String(data.getDate()).padStart(2, "0")}`;
+  }
+
+  // ------------------------------------------------------------------ cálculo da secagem
+  /** Evaporação de uma superfície molhada numa hora, em mm (Penman para água livre). */
+  function evaporacaoPenmanNumaHora(temperaturaGraus, humidadeRelativa, ventoKmh, radiacaoDireta, radiacaoDifusa) {
+    const calorLatenteVaporizacao = 2.45, constantePsicrometrica = 0.066;
+    const pressaoSaturacao = 0.6108 * Math.exp(17.27 * temperaturaGraus / (temperaturaGraus + 237.3));
+    const pressaoVapor = pressaoSaturacao * humidadeRelativa / 100;
+    const declivePressaoSaturacao = 4098 * pressaoSaturacao / (temperaturaGraus + 237.3) ** 2;
+    const ventoDoisMetros = ventoKmh / 3.6 * 0.748;
+    const radiacaoMegajoulesHora = 0.7 * (radiacaoDireta + 0.5 * radiacaoDifusa) * 3600 / 1e6;
+    const parcelaDoSol = declivePressaoSaturacao / (declivePressaoSaturacao + constantePsicrometrica)
+      * radiacaoMegajoulesHora / calorLatenteVaporizacao;
+    const parcelaDoArEVento = constantePsicrometrica / (declivePressaoSaturacao + constantePsicrometrica)
+      * 6.43 * (1 + 0.536 * ventoDoisMetros) * Math.max(0, pressaoSaturacao - pressaoVapor)
+      / calorLatenteVaporizacao / 24;
+    return Math.max(0, parcelaDoSol + parcelaDoArEVento);
+  }
+
+  function interpretarPrevisao(resposta) {
+    const horario = resposta.hourly, diario = resposta.daily;
+    const agoraLocal = resposta.current?.time ?? horario.time[0];
+    const dataHojeIso = agoraLocal.slice(0, 10);
+    const inicioHoraAtual = agoraLocal.slice(0, 13);
+    const valorHorario = (variavel, posicao) => (horario[variavel] ?? [])[posicao] ?? null;
+
+    // melhor período seguido de horas secas, horas de nevoeiro e blocos de 4 h, por dia
+    const secagemPorData = {}, periodoAtualPorData = {}, nevoeiroPorData = {}, blocosPorData = {};
+    horario.time.forEach((instante, posicao) => {
+      const dataIso = instante.slice(0, 10), hora = Number(instante.slice(11, 13));
+      const horaJaPassou = instante.slice(0, 13) < inicioHoraAtual;
+      if (CODIGOS_NEVOEIRO.includes(valorHorario("weather_code", posicao))) {
+        (nevoeiroPorData[dataIso] ??= []).push(hora);
+      }
+      if (hora % 4 === 0) {
+        const posicoesDoBloco = [0, 1, 2, 3].map((deslocamento) => posicao + deslocamento)
+          .filter((posicaoBloco) => posicaoBloco < horario.time.length);
+        const maximo = (variavel) => Math.max(...posicoesDoBloco.map((p) => valorHorario(variavel, p) ?? -Infinity));
+        let [descricao, icone] = descricaoEIcone(valorHorario("weather_code", posicao));
+        if (valorHorario("is_day", posicao) === 0) icone = ICONE_DE_NOITE[icone] ?? icone;
+        (blocosPorData[dataIso] ??= []).push({
+          hora, icone, descricao,
+          temperatura: valorHorario("temperature_2m", posicao),
+          ventoKmh: maximo("wind_speed_10m"), rajadaKmh: maximo("wind_gusts_10m"),
+          probabilidadeChuva: maximo("precipitation_probability"),
+          jaPassou: dataIso === dataHojeIso && hora + 4 <= Number(inicioHoraAtual.slice(11, 13)),
+        });
+      }
+      const humidade = valorHorario("relative_humidity_2m", posicao);
+      const horaSeca = valorHorario("is_day", posicao) === 1 && !horaJaPassou
+        && (valorHorario("precipitation", posicao) ?? 0) < SECAGEM_CHUVA_MAXIMA_MM
+        && (valorHorario("precipitation_probability", posicao) ?? 0) <= SECAGEM_PROB_CHUVA_MAXIMA
+        && humidade !== null && humidade < SECAGEM_HUMIDADE_MAXIMA;
+      if (!horaSeca) { periodoAtualPorData[dataIso] = null; return; }
+      const ventoKmh = valorHorario("wind_speed_10m", posicao) ?? 0;
+      const evaporacao = evaporacaoPenmanNumaHora(valorHorario("temperature_2m", posicao) ?? 15, humidade,
+        ventoKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0);
+      const periodo = periodoAtualPorData[dataIso] ??= {
+        horaInicio: hora, horaFim: hora, horas: 0, milimetros: 0, horasDeSol: 0, humidadeMinima: 100, somaVentoKmh: 0 };
+      periodo.horaFim = hora + 1; periodo.horas += 1; periodo.milimetros += evaporacao;
+      periodo.horasDeSol += (valorHorario("sunshine_duration", posicao) ?? 0) / 3600;
+      periodo.humidadeMinima = Math.min(periodo.humidadeMinima, humidade);
+      periodo.somaVentoKmh += ventoKmh;
+      const melhor = secagemPorData[dataIso];
+      if (!melhor || periodo.milimetros > melhor.milimetros) secagemPorData[dataIso] = { ...periodo };
+    });
+
+    const horasDeDiaPorVirPorData = {};
+    horario.time.forEach((instante, posicao) => {
+      if (valorHorario("is_day", posicao) === 1 && instante.slice(0, 13) >= inicioHoraAtual) {
+        horasDeDiaPorVirPorData[instante.slice(0, 10)] = true;
+      }
+    });
+
+    const dias = diario.time.map((dataIso, posicao) => {
+      const [descricao, icone] = descricaoEIcone(diario.weather_code[posicao]);
+      const periodo = secagemPorData[dataIso];
+      if (periodo) {
+        periodo.score = Math.min(10, 10 * periodo.milimetros / SECAGEM_MILIMETROS_DE_REFERENCIA);
+        periodo.diaBom = periodo.horas >= SECAGEM_HORAS_MINIMAS && periodo.score >= SECAGEM_SCORE_MINIMO;
+        periodo.ventoMedioKmh = periodo.somaVentoKmh / periodo.horas;
+      }
+      return {
+        dataIso, nome: nomeDoDia(dataIso, dataHojeIso), descricao, icone,
+        maxima: diario.temperature_2m_max[posicao], minima: diario.temperature_2m_min[posicao],
+        probabilidadeChuva: diario.precipitation_probability_max[posicao],
+        ventoKmh: diario.wind_speed_10m_max[posicao], rajadaKmh: diario.wind_gusts_10m_max[posicao],
+        secagem: periodo ?? null, temHorasDeDiaPorVir: Boolean(horasDeDiaPorVirPorData[dataIso]),
+        horasNevoeiro: nevoeiroPorData[dataIso] ?? [], blocos: blocosPorData[dataIso] ?? [],
+      };
+    });
+
+    // melhor dia: o mais próximo com score >= 5, a não ser que um mais distante tenha +1 ponto
+    let indiceMelhorDia = null;
+    dias.forEach((dia, indice) => {
+      if (!dia.secagem?.diaBom) return;
+      if (indiceMelhorDia === null
+          || dia.secagem.score >= dias[indiceMelhorDia].secagem.score + SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS) {
+        indiceMelhorDia = indice;
+      }
+    });
+    const [descricaoAgora, iconeAgora] = descricaoEIcone(resposta.current?.weather_code);
+    return {
+      dias, indiceMelhorDia, dataHojeIso,
+      agora: { temperatura: resposta.current?.temperature_2m, descricao: descricaoAgora,
+               icone: resposta.current?.is_day === 0 ? (ICONE_DE_NOITE[iconeAgora] ?? iconeAgora) : iconeAgora },
+    };
+  }
+
+  // ------------------------------------------------------------------ pedidos à internet
+  async function pedirJson(endereco) {
+    const resposta = await fetch(endereco);
+    if (!resposta.ok) throw new Error(`erro ${resposta.status} em ${endereco}`);
+    return resposta.json();
+  }
+
+  async function obterPrevisao(local) {
+    const parametros = new URLSearchParams({
+      latitude: local.latitude, longitude: local.longitude,
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max",
+      hourly: "weather_code,temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,is_day,relative_humidity_2m,direct_radiation,diffuse_radiation,sunshine_duration",
+      current: "temperature_2m,weather_code,is_day",
+      timezone: "auto", forecast_days: "5", wind_speed_unit: "kmh",
+    });
+    return pedirJson(`https://api.open-meteo.com/v1/forecast?${parametros}`);
+  }
+
+  async function obterAvisos(local) {
+    const zona = ZONA_AVISO_IPMA_POR_DISTRITO[local.distrito];
+    if (!zona) return [];
+    try {
+      const todos = await pedirJson("https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json");
+      return todos.filter((aviso) => aviso.idAreaAviso === zona && GRAVIDADE_AVISO[aviso.awarenessLevelID])
+        .map((aviso) => ({ nivel: aviso.awarenessLevelID, tipo: aviso.awarenessTypeName,
+                           inicio: aviso.startTime, fim: aviso.endTime, texto: (aviso.text || "").trim() }));
+    } catch (erro) {
+      console.warn("Avisos do IPMA indisponíveis:", erro);
+      return []; // os avisos são um extra: sem eles, a previsão continua
+    }
+  }
+
+  function avisosDoDia(avisos, dataIso) {
+    const inicioDia = `${dataIso}T00:00:00`, fimDia = `${dataIso}T23:59:59`;
+    return (avisos ?? []).filter((aviso) => aviso.inicio <= fimDia && aviso.fim > inicioDia)
+      .sort((avisoA, avisoB) => GRAVIDADE_AVISO[avisoB.nivel] - GRAVIDADE_AVISO[avisoA.nivel]);
+  }
+
+  async function procurarLocalidade(texto, distrito) {
+    const parametros = new URLSearchParams({ name: texto, count: "30", language: "pt", countryCode: "PT", format: "json" });
+    const resposta = await pedirJson(`https://geocoding-api.open-meteo.com/v1/search?${parametros}`);
+    const regiaoPretendida = ["Madeira", "Açores"].includes(distrito) ? distrito : `Distrito de ${distrito}`;
+    return (resposta.results ?? [])
+      .filter((resultado) => semAcentos(resultado.admin1 ?? "") === semAcentos(regiaoPretendida))
+      .map((resultado) => ({
+        nome: resultado.name, distrito,
+        descricao: [resultado.admin3, resultado.admin2].filter(Boolean).join(" · "),
+        latitude: resultado.latitude, longitude: resultado.longitude,
+      }));
+  }
+
+  /** Coordenadas da sede do concelho (a lista traz o centro geográfico, que pode cair no mar). */
+  async function localizarSedeDoConcelho(concelho) {
+    try {
+      const parametros = new URLSearchParams({ name: concelho.concelho, count: "20", language: "pt", countryCode: "PT", format: "json" });
+      const resposta = await pedirJson(`https://geocoding-api.open-meteo.com/v1/search?${parametros}`);
+      const candidatos = (resposta.results ?? []).filter((resultado) =>
+        semAcentos(resultado.admin2 ?? "") === semAcentos(concelho.concelho) && (resultado.feature_code ?? "").startsWith("PPL"));
+      candidatos.sort((candidatoA, candidatoB) => {
+        const pontos = (candidato) => (["PPLA", "PPLA2", "PPLC"].includes(candidato.feature_code) ? 2 : 0)
+          + (semAcentos(candidato.name) === semAcentos(concelho.concelho) ? 1 : 0);
+        return pontos(candidatoB) - pontos(candidatoA) || (candidatoB.population ?? 0) - (candidatoA.population ?? 0);
+      });
+      if (candidatos[0]) return { latitude: candidatos[0].latitude, longitude: candidatos[0].longitude };
+    } catch (erro) { console.warn("Sede do concelho não encontrada:", erro); }
+    return { latitude: concelho.latitude, longitude: concelho.longitude };
+  }
+
+  // ------------------------------------------------------------------ tema claro/escuro
+  function temaAtual() {
+    return lerGuardado(CHAVE_TEMA) ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro");
+  }
+  function aplicarTema() {
+    const tema = temaAtual();
+    document.documentElement.dataset.tema = tema;
+    document.querySelector('meta[name="theme-color"]').content = tema === "escuro" ? "#17181C" : "#F46036";
+  }
+  function alternarTema() {
+    guardar(CHAVE_TEMA, temaAtual() === "escuro" ? "claro" : "escuro");
+    aplicarTema();
+    desenharEcraAtual();
+  }
+  function botaoTema() {
+    return `<button class="botao-tema" data-acao="tema" aria-label="Mudar tema">${temaAtual() === "escuro" ? "☀️" : "🌙"}</button>`;
+  }
+
+  // ------------------------------------------------------------------ estado e navegação
+  const ecra = document.getElementById("ecra");
+  const estado = { ecra: "previsao", distrito: null, concelhos: [], previsao: null, avisos: [],
+                   diaAberto: null, aCarregar: false, erro: null, resultadosPesquisa: null };
+  let todosOsConcelhos = [];
+
+  function mostrarEcra(novoEcra, distrito = null, guardarNoHistorico = true) {
+    estado.ecra = novoEcra; estado.distrito = distrito; estado.resultadosPesquisa = null;
+    if (guardarNoHistorico) history.pushState({ ecra: novoEcra, distrito }, "");
+    desenharEcraAtual();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("popstate", (evento) => {
+    const destino = evento.state ?? { ecra: lerGuardado(CHAVE_LOCAL) ? "previsao" : "distritos" };
+    mostrarEcra(destino.ecra, destino.distrito, false);
+  });
+
+  function desenharEcraAtual() {
+    if (estado.ecra === "distritos") desenharDistritos();
+    else if (estado.ecra === "concelhos") desenharConcelhos();
+    else desenharPrevisao();
+  }
+
+  // ------------------------------------------------------------------ ecrã: distritos
+  function distritos() {
+    const nomes = [...new Set(todosOsConcelhos.map((concelho) => concelho.distrito))];
+    const ilhas = ["Madeira", "Açores"];
+    return nomes.filter((nome) => !ilhas.includes(nome)).sort(ordenarPortugues)
+      .concat(ilhas.filter((nome) => nomes.includes(nome)));
+  }
+  function desenharDistritos() {
+    const haLocal = Boolean(lerGuardado(CHAVE_LOCAL));
+    ecra.innerHTML = `
+      <div class="cabecalho">
+        ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="Voltar">‹</button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
+        <div class="titulos"><h1>Onde queres ver o tempo?</h1><p>Escolhe o distrito ou a região</p></div>
+        ${botaoTema()}
+      </div>
+      <ul class="lista">${distritos().map((nome) =>
+        `<li><button data-acao="distrito" data-valor="${escaparTexto(nome)}">${escaparTexto(nome)}</button></li>`).join("")}</ul>`;
+  }
+
+  // ------------------------------------------------------------------ ecrã: concelhos
+  let temporizadorPesquisa = null;
+  function desenharConcelhos() {
+    const concelhos = todosOsConcelhos.filter((concelho) => concelho.distrito === estado.distrito)
+      .sort((concelhoA, concelhoB) => ordenarPortugues(concelhoA.concelho, concelhoB.concelho));
+    ecra.innerHTML = `
+      <div class="cabecalho">
+        <button class="voltar" data-acao="voltar" aria-label="Voltar">‹</button>
+        <div class="titulos"><h1>${escaparTexto(estado.distrito)}</h1><p>Escolhe o concelho ou procura uma freguesia</p></div>
+      </div>
+      <div class="pesquisa"><input id="campo-pesquisa" type="search" placeholder="Procurar freguesia ou localidade…" autocomplete="off"></div>
+      <div id="resultados"></div>
+      <ul class="lista" id="lista-concelhos">${concelhos.map((concelho) =>
+        `<li><button data-acao="concelho" data-valor="${escaparTexto(concelho.concelho)}">${escaparTexto(concelho.concelho)}</button></li>`).join("")}</ul>`;
+    document.getElementById("campo-pesquisa").addEventListener("input", (evento) => {
+      clearTimeout(temporizadorPesquisa);
+      const texto = evento.target.value.trim();
+      const zonaResultados = document.getElementById("resultados");
+      const listaConcelhos = document.getElementById("lista-concelhos");
+      if (texto.length < 3) { zonaResultados.innerHTML = ""; listaConcelhos.hidden = false; return; }
+      temporizadorPesquisa = setTimeout(async () => {
+        zonaResultados.innerHTML = '<p class="nota">A procurar…</p>';
+        try {
+          estado.resultadosPesquisa = await procurarLocalidade(texto, estado.distrito);
+          listaConcelhos.hidden = true;
+          zonaResultados.innerHTML = estado.resultadosPesquisa.length
+            ? `<ul class="lista">${estado.resultadosPesquisa.map((local, indice) =>
+                `<li><button data-acao="localidade" data-valor="${indice}">${escaparTexto(local.nome)}<small>${escaparTexto(local.descricao)}</small></button></li>`).join("")}</ul>`
+            : '<p class="nota">Nada encontrado neste distrito.</p>';
+        } catch (erro) {
+          zonaResultados.innerHTML = '<p class="nota">Não consegui procurar. Confirma a ligação à internet.</p>';
+        }
+      }, 500);
+    });
+  }
+
+  async function escolherLocal(local) {
+    guardar(CHAVE_LOCAL, local);
+    estado.previsao = null; estado.diaAberto = null;
+    history.replaceState({ ecra: "previsao" }, "");
+    mostrarEcra("previsao", null, false);
+    await atualizarPrevisao();
+  }
+
+  // ------------------------------------------------------------------ ecrã: previsão
+  async function atualizarPrevisao() {
+    const local = lerGuardado(CHAVE_LOCAL);
+    if (!local || estado.aCarregar) return;
+    estado.aCarregar = true; estado.erro = null;
+    if (!estado.previsao) desenharPrevisao();
+    try {
+      const [resposta, avisos] = await Promise.all([obterPrevisao(local), obterAvisos(local)]);
+      estado.previsao = { ...interpretarPrevisao(resposta), obtidaEm: Date.now(), local: local.nome };
+      estado.avisos = avisos;
+      guardar(CHAVE_PREVISAO, { resposta, avisos, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
+    } catch (erro) {
+      console.error(erro);
+      estado.erro = "Não consegui obter a previsão. Confirma a ligação à internet.";
+    }
+    estado.aCarregar = false;
+    if (estado.ecra === "previsao") desenharPrevisao();
+  }
+
+  function corDoVento(kmh) {
+    if (kmh >= 40) return "var(--vermelho)";
+    if (kmh >= 28) return "var(--laranja)";
+    return "var(--texto)";
+  }
+
+  function htmlDoDetalhe(dia, avisosNoDia) {
+    const periodo = dia.secagem;
+    let resumo;
+    if (!dia.temHorasDeDiaPorVir) resumo = "<p>👕 As horas de sol deste dia já passaram.</p>";
+    else if (!periodo) resumo = "<p>👕 Sem horas secas: chuva ou humidade alta.</p>";
+    else {
+      resumo = `<p><strong>👕 ${Math.round(periodo.score)}/10</strong> · das ${periodo.horaInicio}h às ${periodo.horaFim}h</p>
+        <p>☀️ ${Math.round(periodo.horasDeSol)} h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)} % · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
+      if (!periodo.diaBom) resumo += `<p>${periodo.horas < SECAGEM_HORAS_MINIMAS ? "Poucas horas secas seguidas." : "A roupa seca devagar."}</p>`;
+    }
+    const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? `${Number(instante.slice(11, 13))}h` : seForOutroDia;
+    const textoAvisos = avisosNoDia.map((aviso) =>
+      `<p>⚠ <strong>Aviso ${NOME_NIVEL_AVISO[aviso.nivel]}</strong>: ${escaparTexto(aviso.tipo.toLowerCase())}, ${horaDoAviso(aviso.inicio, "0h")}–${horaDoAviso(aviso.fim, "24h")}${aviso.texto ? ` · ${escaparTexto(aviso.texto)}` : ""}</p>`).join("");
+    const linhasBlocos = dia.blocos.map((bloco) => {
+      const blocoComNevoeiro = dia.horasNevoeiro.some((hora) => hora >= bloco.hora && hora < bloco.hora + 4);
+      const probabilidade = bloco.probabilidadeChuva > -Infinity ? bloco.probabilidadeChuva : null;
+      let chuva = arredondar(probabilidade, "%");
+      if (blocoComNevoeiro) chuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? "🌫️" : `🌫️ ${chuva}`;
+      return `<tr class="${bloco.jaPassou ? "passado" : ""}">
+        <td>${String(bloco.hora).padStart(2, "0")}h</td>
+        <td><img src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}"></td>
+        <td><strong>${arredondar(bloco.temperatura, "°")}</strong></td>
+        <td><strong style="color:${corDoVento(bloco.ventoKmh)}">${arredondar(bloco.ventoKmh)}</strong> <small style="color:${corDoVento(bloco.rajadaKmh)}">(${arredondar(bloco.rajadaKmh)})</small></td>
+        <td class="chuva">${chuva}</td></tr>`;
+    }).join("");
+    return `<div class="detalhe">
+      <div class="resumo-secagem">${resumo}</div>
+      ${textoAvisos ? `<div class="avisos-do-dia">${textoAvisos}</div>` : ""}
+      <table class="blocos"><tr><th>Hora</th><th></th><th>°C</th><th>Vento (raj.)</th><th>Chuva</th></tr>${linhasBlocos}</table>
+    </div>`;
+  }
+
+  function desenharPrevisao() {
+    const local = lerGuardado(CHAVE_LOCAL);
+    if (!local) { mostrarEcra("distritos", null, false); return; }
+    const cabecalho = `
+      <div class="cabecalho">
+        <div class="titulos"><h1>📍 ${escaparTexto(local.nome)}</h1><p>${escaparTexto(local.descricao)}</p></div>
+        ${botaoTema()}
+        <button class="botao-texto" data-acao="mudar">Mudar</button>
+      </div>`;
+    const previsao = estado.previsao;
+    if (!previsao) {
+      ecra.innerHTML = cabecalho + (estado.erro
+        ? `<div class="estado"><p>${escaparTexto(estado.erro)}</p><button class="botao-texto" data-acao="atualizar">Tentar de novo</button></div>`
+        : '<div class="estado"><div class="carregar"></div><p>A obter a previsão…</p></div>');
+      return;
+    }
+    const melhorDia = previsao.indiceMelhorDia !== null ? previsao.dias[previsao.indiceMelhorDia] : null;
+    const horaAtualizacao = new Date(previsao.obtidaEm).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    const linhaSecagem = melhorDia
+      ? `👕 Melhor dia para secar roupa: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${melhorDia.secagem.horaInicio}h–${melhorDia.secagem.horaFim}h`
+      : "👕 Sem bons dias para secar roupa nos próximos 5 dias";
+    const linhasDias = previsao.dias.map((dia, indice) => {
+      const periodo = dia.secagem;
+      const scoreArredondado = periodo && dia.temHorasDeDiaPorVir ? Math.round(periodo.score) : null;
+      const fundo = periodo?.diaBom ? `background: var(--secagem-${Math.min(10, Math.max(5, scoreArredondado))})` : "";
+      const avisosNoDia = avisosDoDia(estado.avisos, dia.dataIso);
+      const corAviso = avisosNoDia.length ? ({ red: "var(--vermelho)", orange: "var(--laranja)" }[avisosNoDia[0].nivel] ?? "var(--texto)") : null;
+      const aberto = estado.diaAberto === dia.dataIso;
+      return `<section class="dia ${dia.nome === "Hoje" ? "hoje" : ""}" style="${fundo}">
+        <button class="dia-linha" data-acao="dia" data-valor="${dia.dataIso}" aria-expanded="${aberto}">
+          <span class="dia-nome">${escaparTexto(dia.nome)}${indice === previsao.indiceMelhorDia ? " 👕" : ""}</span>
+          <span class="icone-temperatura"><img src="${enderecoIcone(dia.icone)}" alt="${escaparTexto(dia.descricao)}">
+            <span>${arredondar(dia.maxima, "°")}<span class="minima">${arredondar(dia.minima, "°")}</span></span></span>
+          <span class="vento" style="color:${corDoVento(dia.ventoKmh)}">${arredondar(dia.ventoKmh)} <small style="color:${corDoVento(dia.rajadaKmh)}">(${arredondar(dia.rajadaKmh)})</small></span>
+          <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}</span>
+          <span>${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
+        </button>
+        ${aberto ? htmlDoDetalhe(dia, avisosNoDia) : ""}
+      </section>`;
+    }).join("");
+    ecra.innerHTML = cabecalho + `
+      <div class="agora">
+        <div class="linha-principal">
+          <div><div class="rotulo">Agora</div><div class="temperatura">${arredondar(previsao.agora.temperatura, "°")}</div></div>
+          <img src="${enderecoIcone(previsao.agora.icone)}" alt="${escaparTexto(previsao.agora.descricao)}">
+        </div>
+        <hr>
+        <div class="secagem">${linhaSecagem}</div>
+        <div class="atualizado">${estado.aCarregar ? "A atualizar…" : `Atualizado às ${horaAtualizacao}`}${estado.erro ? " · sem ligação" : ""}</div>
+      </div>
+      <div class="titulos-tabela"><span></span><span>Máx<br>Mín °C</span><span>Vento<br>(rajada)</span><span>Chuva<br>prob.</span><span>Secar<br>roupa</span></div>
+      ${linhasDias}
+      <p class="legenda">Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e IPMA<br><br>${VERSAO_APP}</p>`;
+  }
+
+  // ------------------------------------------------------------------ toques
+  ecra.addEventListener("click", async (evento) => {
+    const alvo = evento.target.closest("[data-acao]");
+    if (!alvo) return;
+    const { acao, valor } = alvo.dataset;
+    if (acao === "tema") alternarTema();
+    else if (acao === "voltar") history.back();
+    else if (acao === "mudar") mostrarEcra("distritos");
+    else if (acao === "distrito") mostrarEcra("concelhos", valor);
+    else if (acao === "atualizar") atualizarPrevisao();
+    else if (acao === "dia") { estado.diaAberto = estado.diaAberto === valor ? null : valor; desenharPrevisao(); }
+    else if (acao === "localidade") escolherLocal(estado.resultadosPesquisa[Number(valor)]);
+    else if (acao === "concelho") {
+      const concelho = todosOsConcelhos.find((candidato) => candidato.concelho === valor && candidato.distrito === estado.distrito);
+      alvo.disabled = true; alvo.textContent = `${valor} · a localizar…`;
+      const coordenadas = await localizarSedeDoConcelho(concelho);
+      escolherLocal({ nome: concelho.concelho, distrito: concelho.distrito,
+                      descricao: `Concelho de ${concelho.concelho} · ${concelho.distrito}`, ...coordenadas });
+    }
+  });
+
+  // puxar para atualizar (no topo da página)
+  const indicadorPuxar = document.getElementById("indicador-puxar");
+  let inicioToqueY = null, distanciaPuxada = 0;
+  window.addEventListener("touchstart", (evento) => {
+    inicioToqueY = estado.ecra === "previsao" && window.scrollY <= 0 ? evento.touches[0].clientY : null;
+    distanciaPuxada = 0;
+  }, { passive: true });
+  window.addEventListener("touchmove", (evento) => {
+    if (inicioToqueY === null) return;
+    distanciaPuxada = Math.max(0, evento.touches[0].clientY - inicioToqueY);
+    indicadorPuxar.style.height = `${Math.min(distanciaPuxada / 2, 40)}px`;
+    indicadorPuxar.style.lineHeight = indicadorPuxar.style.height;
+  }, { passive: true });
+  window.addEventListener("touchend", () => {
+    if (inicioToqueY !== null && distanciaPuxada > 90) atualizarPrevisao();
+    indicadorPuxar.style.height = "0"; inicioToqueY = null;
+  });
+
+  // ao voltar à app (ex.: abrir do ecrã principal), atualiza se a previsão tiver mais de 30 min
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && estado.ecra === "previsao"
+        && (!estado.previsao || Date.now() - estado.previsao.obtidaEm > 30 * 60 * 1000)) atualizarPrevisao();
+  });
+
+  // ------------------------------------------------------------------ arranque
+  async function arrancar() {
+    aplicarTema();
+    try { todosOsConcelhos = await pedirJson("concelhos.json"); }
+    catch (erro) { ecra.innerHTML = '<div class="estado"><p>Não consegui abrir a lista de concelhos.</p></div>'; return; }
+    const local = lerGuardado(CHAVE_LOCAL);
+    const guardada = lerGuardado(CHAVE_PREVISAO);
+    if (local && guardada?.local === local.nome) {
+      try {
+        estado.previsao = { ...interpretarPrevisao(guardada.resposta), obtidaEm: guardada.obtidaEm, local: guardada.local };
+        estado.avisos = guardada.avisos ?? [];
+      } catch (erro) { estado.previsao = null; }
+    }
+    history.replaceState({ ecra: local ? "previsao" : "distritos" }, "");
+    mostrarEcra(local ? "previsao" : "distritos", null, false);
+    if (local) atualizarPrevisao();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((erro) => console.warn(erro));
+  }
+  arrancar();
+  </script>
+</body>
+</html>

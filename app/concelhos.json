@@ -1,0 +1,1850 @@
+[
+{
+"distrito": "Açores",
+"concelho": "Angra do Heroísmo",
+"latitude": 38.7206,
+"longitude": -27.2228
+},
+{
+"distrito": "Açores",
+"concelho": "Calheta de São Jorge",
+"latitude": 38.5999,
+"longitude": -27.9083
+},
+{
+"distrito": "Açores",
+"concelho": "Corvo",
+"latitude": 39.6977,
+"longitude": -31.1055
+},
+{
+"distrito": "Açores",
+"concelho": "Horta",
+"latitude": 38.5796,
+"longitude": -28.7164
+},
+{
+"distrito": "Açores",
+"concelho": "Lagoa (açores)",
+"latitude": 37.7429,
+"longitude": -25.545
+},
+{
+"distrito": "Açores",
+"concelho": "Lajes das Flores",
+"latitude": 39.4303,
+"longitude": -31.2077
+},
+{
+"distrito": "Açores",
+"concelho": "Lajes do Pico",
+"latitude": 38.4299,
+"longitude": -28.2142
+},
+{
+"distrito": "Açores",
+"concelho": "Madalena",
+"latitude": 38.4865,
+"longitude": -28.4528
+},
+{
+"distrito": "Açores",
+"concelho": "Nordeste",
+"latitude": 37.8182,
+"longitude": -25.2214
+},
+{
+"distrito": "Açores",
+"concelho": "Ponta Delgada",
+"latitude": 37.8216,
+"longitude": -25.7208
+},
+{
+"distrito": "Açores",
+"concelho": "Povoação",
+"latitude": 37.7671,
+"longitude": -25.2567
+},
+{
+"distrito": "Açores",
+"concelho": "Praia da Vitória",
+"latitude": 38.7393,
+"longitude": -27.1599
+},
+{
+"distrito": "Açores",
+"concelho": "Ribeira Grande",
+"latitude": 37.8137,
+"longitude": -25.4556
+},
+{
+"distrito": "Açores",
+"concelho": "Santa Cruz da Graciosa",
+"latitude": 39.0529,
+"longitude": -28.0102
+},
+{
+"distrito": "Açores",
+"concelho": "Santa Cruz das Flores",
+"latitude": 39.4745,
+"longitude": -31.1906
+},
+{
+"distrito": "Açores",
+"concelho": "São Roque do Pico",
+"latitude": 38.4972,
+"longitude": -28.283
+},
+{
+"distrito": "Açores",
+"concelho": "Velas",
+"latitude": 38.6912,
+"longitude": -28.1667
+},
+{
+"distrito": "Açores",
+"concelho": "Vila do Porto",
+"latitude": 36.9726,
+"longitude": -25.0994
+},
+{
+"distrito": "Açores",
+"concelho": "Vila Franca do Campo",
+"latitude": 37.7448,
+"longitude": -25.4156
+},
+{
+"distrito": "Aveiro",
+"concelho": "Águeda",
+"latitude": 40.5951,
+"longitude": -8.4018
+},
+{
+"distrito": "Aveiro",
+"concelho": "Albergaria-a-Velha",
+"latitude": 40.6945,
+"longitude": -8.5202
+},
+{
+"distrito": "Aveiro",
+"concelho": "Anadia",
+"latitude": 40.4539,
+"longitude": -8.4457
+},
+{
+"distrito": "Aveiro",
+"concelho": "Arouca",
+"latitude": 40.9305,
+"longitude": -8.2617
+},
+{
+"distrito": "Aveiro",
+"concelho": "Aveiro",
+"latitude": 40.628,
+"longitude": -8.6423
+},
+{
+"distrito": "Aveiro",
+"concelho": "Castelo de Paiva",
+"latitude": 41.0212,
+"longitude": -8.3154
+},
+{
+"distrito": "Aveiro",
+"concelho": "Espinho",
+"latitude": 40.9953,
+"longitude": -8.6234
+},
+{
+"distrito": "Aveiro",
+"concelho": "Estarreja",
+"latitude": 40.7612,
+"longitude": -8.5893
+},
+{
+"distrito": "Aveiro",
+"concelho": "Ílhavo",
+"latitude": 40.6112,
+"longitude": -8.6921
+},
+{
+"distrito": "Aveiro",
+"concelho": "Mealhada",
+"latitude": 40.3476,
+"longitude": -8.4419
+},
+{
+"distrito": "Aveiro",
+"concelho": "Murtosa",
+"latitude": 40.7609,
+"longitude": -8.6643
+},
+{
+"distrito": "Aveiro",
+"concelho": "Oliveira de Azeméis",
+"latitude": 40.8481,
+"longitude": -8.468
+},
+{
+"distrito": "Aveiro",
+"concelho": "Oliveira do Bairro",
+"latitude": 40.5147,
+"longitude": -8.545
+},
+{
+"distrito": "Aveiro",
+"concelho": "Ovar",
+"latitude": 40.886,
+"longitude": -8.6096
+},
+{
+"distrito": "Aveiro",
+"concelho": "Santa Maria da Feira",
+"latitude": 40.9628,
+"longitude": -8.5009
+},
+{
+"distrito": "Aveiro",
+"concelho": "São João da Madeira",
+"latitude": 40.8977,
+"longitude": -8.4928
+},
+{
+"distrito": "Aveiro",
+"concelho": "Sever do Vouga",
+"latitude": 40.7183,
+"longitude": -8.3442
+},
+{
+"distrito": "Aveiro",
+"concelho": "Vagos",
+"latitude": 40.5035,
+"longitude": -8.6959
+},
+{
+"distrito": "Aveiro",
+"concelho": "Vale de Cambra",
+"latitude": 40.8334,
+"longitude": -8.3358
+},
+{
+"distrito": "Beja",
+"concelho": "Aljustrel",
+"latitude": 37.8902,
+"longitude": -8.1922
+},
+{
+"distrito": "Beja",
+"concelho": "Almodôvar",
+"latitude": 37.4751,
+"longitude": -8.0812
+},
+{
+"distrito": "Beja",
+"concelho": "Alvito",
+"latitude": 38.24,
+"longitude": -8.0455
+},
+{
+"distrito": "Beja",
+"concelho": "Barrancos",
+"latitude": 38.1546,
+"longitude": -7.0712
+},
+{
+"distrito": "Beja",
+"concelho": "Beja",
+"latitude": 37.9695,
+"longitude": -7.8579
+},
+{
+"distrito": "Beja",
+"concelho": "Castro Verde",
+"latitude": 37.6943,
+"longitude": -8.0478
+},
+{
+"distrito": "Beja",
+"concelho": "Cuba",
+"latitude": 38.2056,
+"longitude": -7.9201
+},
+{
+"distrito": "Beja",
+"concelho": "Ferreira do Alentejo",
+"latitude": 38.0944,
+"longitude": -8.1934
+},
+{
+"distrito": "Beja",
+"concelho": "Mértola",
+"latitude": 37.6407,
+"longitude": -7.6803
+},
+{
+"distrito": "Beja",
+"concelho": "Moura",
+"latitude": 38.1459,
+"longitude": -7.2598
+},
+{
+"distrito": "Beja",
+"concelho": "Odemira",
+"latitude": 37.6223,
+"longitude": -8.5657
+},
+{
+"distrito": "Beja",
+"concelho": "Ourique",
+"latitude": 37.636,
+"longitude": -8.3013
+},
+{
+"distrito": "Beja",
+"concelho": "Serpa",
+"latitude": 37.9588,
+"longitude": -7.4653
+},
+{
+"distrito": "Beja",
+"concelho": "Vidigueira",
+"latitude": 38.1611,
+"longitude": -7.6839
+},
+{
+"distrito": "Braga",
+"concelho": "Amares",
+"latitude": 41.6517,
+"longitude": -8.3379
+},
+{
+"distrito": "Braga",
+"concelho": "Barcelos",
+"latitude": 41.5342,
+"longitude": -8.6202
+},
+{
+"distrito": "Braga",
+"concelho": "Braga",
+"latitude": 41.5405,
+"longitude": -8.4108
+},
+{
+"distrito": "Braga",
+"concelho": "Cabeceiras de Basto",
+"latitude": 41.5317,
+"longitude": -7.9398
+},
+{
+"distrito": "Braga",
+"concelho": "Celorico de Basto",
+"latitude": 41.4034,
+"longitude": -8.0418
+},
+{
+"distrito": "Braga",
+"concelho": "Esposende",
+"latitude": 41.5455,
+"longitude": -8.7561
+},
+{
+"distrito": "Braga",
+"concelho": "Fafe",
+"latitude": 41.4694,
+"longitude": -8.1516
+},
+{
+"distrito": "Braga",
+"concelho": "Guimarães",
+"latitude": 41.4656,
+"longitude": -8.312
+},
+{
+"distrito": "Braga",
+"concelho": "Póvoa de Lanhoso",
+"latitude": 41.5872,
+"longitude": -8.2456
+},
+{
+"distrito": "Braga",
+"concelho": "Terras de Bouro",
+"latitude": 41.7351,
+"longitude": -8.2038
+},
+{
+"distrito": "Braga",
+"concelho": "Vieira do Minho",
+"latitude": 41.6236,
+"longitude": -8.1205
+},
+{
+"distrito": "Braga",
+"concelho": "Vila Nova de Famalicão",
+"latitude": 41.4087,
+"longitude": -8.5001
+},
+{
+"distrito": "Braga",
+"concelho": "Vila Verde",
+"latitude": 41.6698,
+"longitude": -8.4268
+},
+{
+"distrito": "Braga",
+"concelho": "Vizela",
+"latitude": 41.3734,
+"longitude": -8.2871
+},
+{
+"distrito": "Bragança",
+"concelho": "Alfândega da Fé",
+"latitude": 41.3556,
+"longitude": -6.945
+},
+{
+"distrito": "Bragança",
+"concelho": "Bragança",
+"latitude": 41.7636,
+"longitude": -6.735
+},
+{
+"distrito": "Bragança",
+"concelho": "Carrazeda de Ansiães",
+"latitude": 41.237,
+"longitude": -7.3092
+},
+{
+"distrito": "Bragança",
+"concelho": "Freixo de Espada à Cinta",
+"latitude": 41.1366,
+"longitude": -6.8417
+},
+{
+"distrito": "Bragança",
+"concelho": "Macedo de Cavaleiros",
+"latitude": 41.5575,
+"longitude": -6.8941
+},
+{
+"distrito": "Bragança",
+"concelho": "Miranda do Douro",
+"latitude": 41.51,
+"longitude": -6.3608
+},
+{
+"distrito": "Bragança",
+"concelho": "Mirandela",
+"latitude": 41.5345,
+"longitude": -7.198
+},
+{
+"distrito": "Bragança",
+"concelho": "Mogadouro",
+"latitude": 41.3304,
+"longitude": -6.6695
+},
+{
+"distrito": "Bragança",
+"concelho": "Torre de Moncorvo",
+"latitude": 41.1711,
+"longitude": -7.0109
+},
+{
+"distrito": "Bragança",
+"concelho": "Vila Flor",
+"latitude": 41.3203,
+"longitude": -7.1654
+},
+{
+"distrito": "Bragança",
+"concelho": "Vimioso",
+"latitude": 41.5695,
+"longitude": -6.5224
+},
+{
+"distrito": "Bragança",
+"concelho": "Vinhais",
+"latitude": 41.831,
+"longitude": -7.0373
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Belmonte",
+"latitude": 40.3303,
+"longitude": -7.3315
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Castelo Branco",
+"latitude": 39.8623,
+"longitude": -7.5149
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Covilhã",
+"latitude": 40.2659,
+"longitude": -7.5764
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Fundão",
+"latitude": 40.125,
+"longitude": -7.5346
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Idanha-a-Nova",
+"latitude": 39.8769,
+"longitude": -7.1128
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Oleiros",
+"latitude": 39.9349,
+"longitude": -7.8897
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Penamacor",
+"latitude": 40.1869,
+"longitude": -7.1257
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Proença-a-Nova",
+"latitude": 39.7182,
+"longitude": -7.8877
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Sertã",
+"latitude": 39.8378,
+"longitude": -8.1045
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Vila de Rei",
+"latitude": 39.6856,
+"longitude": -8.1441
+},
+{
+"distrito": "Castelo Branco",
+"concelho": "Vila Velha de Ródão",
+"latitude": 39.6663,
+"longitude": -7.6584
+},
+{
+"distrito": "Coimbra",
+"concelho": "Arganil",
+"latitude": 40.2202,
+"longitude": -7.9949
+},
+{
+"distrito": "Coimbra",
+"concelho": "Cantanhede",
+"latitude": 40.3654,
+"longitude": -8.6637
+},
+{
+"distrito": "Coimbra",
+"concelho": "Coimbra",
+"latitude": 40.2255,
+"longitude": -8.4523
+},
+{
+"distrito": "Coimbra",
+"concelho": "Condeixa-a-Nova",
+"latitude": 40.1042,
+"longitude": -8.4948
+},
+{
+"distrito": "Coimbra",
+"concelho": "Figueira da Foz",
+"latitude": 40.1697,
+"longitude": -8.8046
+},
+{
+"distrito": "Coimbra",
+"concelho": "Góis",
+"latitude": 40.0866,
+"longitude": -8.0645
+},
+{
+"distrito": "Coimbra",
+"concelho": "Lousã",
+"latitude": 40.1288,
+"longitude": -8.2315
+},
+{
+"distrito": "Coimbra",
+"concelho": "Mira",
+"latitude": 40.4457,
+"longitude": -8.7538
+},
+{
+"distrito": "Coimbra",
+"concelho": "Miranda do Corvo",
+"latitude": 40.1102,
+"longitude": -8.3239
+},
+{
+"distrito": "Coimbra",
+"concelho": "Montemor-o-Velho",
+"latitude": 40.2116,
+"longitude": -8.6613
+},
+{
+"distrito": "Coimbra",
+"concelho": "Oliveira do Hospital",
+"latitude": 40.379,
+"longitude": -7.87
+},
+{
+"distrito": "Coimbra",
+"concelho": "Pampilhosa da Serra",
+"latitude": 40.0719,
+"longitude": -7.9322
+},
+{
+"distrito": "Coimbra",
+"concelho": "Penacova",
+"latitude": 40.2947,
+"longitude": -8.249
+},
+{
+"distrito": "Coimbra",
+"concelho": "Penela",
+"latitude": 40.0045,
+"longitude": -8.3724
+},
+{
+"distrito": "Coimbra",
+"concelho": "Soure",
+"latitude": 40.0624,
+"longitude": -8.5943
+},
+{
+"distrito": "Coimbra",
+"concelho": "Tábua",
+"latitude": 40.3323,
+"longitude": -8.0165
+},
+{
+"distrito": "Coimbra",
+"concelho": "Vila Nova de Poiares",
+"latitude": 40.2154,
+"longitude": -8.252
+},
+{
+"distrito": "Évora",
+"concelho": "Alandroal",
+"latitude": 38.6021,
+"longitude": -7.3837
+},
+{
+"distrito": "Évora",
+"concelho": "Arraiolos",
+"latitude": 38.7781,
+"longitude": -7.9135
+},
+{
+"distrito": "Évora",
+"concelho": "Borba",
+"latitude": 38.8199,
+"longitude": -7.4779
+},
+{
+"distrito": "Évora",
+"concelho": "Estremoz",
+"latitude": 38.8466,
+"longitude": -7.6263
+},
+{
+"distrito": "Évora",
+"concelho": "Évora",
+"latitude": 38.5544,
+"longitude": -7.8603
+},
+{
+"distrito": "Évora",
+"concelho": "Montemor-o-Novo",
+"latitude": 38.653,
+"longitude": -8.3059
+},
+{
+"distrito": "Évora",
+"concelho": "Mora",
+"latitude": 38.916,
+"longitude": -8.081
+},
+{
+"distrito": "Évora",
+"concelho": "Mourão",
+"latitude": 38.2975,
+"longitude": -7.2687
+},
+{
+"distrito": "Évora",
+"concelho": "Portel",
+"latitude": 38.3135,
+"longitude": -7.6968
+},
+{
+"distrito": "Évora",
+"concelho": "Redondo",
+"latitude": 38.6153,
+"longitude": -7.6074
+},
+{
+"distrito": "Évora",
+"concelho": "Reguengos de Monsaraz",
+"latitude": 38.377,
+"longitude": -7.4754
+},
+{
+"distrito": "Évora",
+"concelho": "Vendas Novas",
+"latitude": 38.6484,
+"longitude": -8.5183
+},
+{
+"distrito": "Évora",
+"concelho": "Viana do Alentejo",
+"latitude": 38.3906,
+"longitude": -8.1156
+},
+{
+"distrito": "Évora",
+"concelho": "Vila Viçosa",
+"latitude": 38.7596,
+"longitude": -7.3537
+},
+{
+"distrito": "Faro",
+"concelho": "Albufeira",
+"latitude": 37.1444,
+"longitude": -8.2283
+},
+{
+"distrito": "Faro",
+"concelho": "Alcoutim",
+"latitude": 37.4023,
+"longitude": -7.667
+},
+{
+"distrito": "Faro",
+"concelho": "Aljezur",
+"latitude": 37.2962,
+"longitude": -8.7964
+},
+{
+"distrito": "Faro",
+"concelho": "Castro Marim",
+"latitude": 37.2809,
+"longitude": -7.5248
+},
+{
+"distrito": "Faro",
+"concelho": "Faro",
+"latitude": 37.0538,
+"longitude": -7.9079
+},
+{
+"distrito": "Faro",
+"concelho": "Lagoa",
+"latitude": 37.1326,
+"longitude": -8.4509
+},
+{
+"distrito": "Faro",
+"concelho": "Lagos",
+"latitude": 37.1531,
+"longitude": -8.7362
+},
+{
+"distrito": "Faro",
+"concelho": "Loulé",
+"latitude": 37.2143,
+"longitude": -8.0551
+},
+{
+"distrito": "Faro",
+"concelho": "Monchique",
+"latitude": 37.3109,
+"longitude": -8.5876
+},
+{
+"distrito": "Faro",
+"concelho": "Olhão",
+"latitude": 37.0646,
+"longitude": -7.8066
+},
+{
+"distrito": "Faro",
+"concelho": "Portimão",
+"latitude": 37.1942,
+"longitude": -8.5849
+},
+{
+"distrito": "Faro",
+"concelho": "São Brás de Alportel",
+"latitude": 37.1956,
+"longitude": -7.8755
+},
+{
+"distrito": "Faro",
+"concelho": "Silves",
+"latitude": 37.264,
+"longitude": -8.3562
+},
+{
+"distrito": "Faro",
+"concelho": "Tavira",
+"latitude": 37.2205,
+"longitude": -7.742
+},
+{
+"distrito": "Faro",
+"concelho": "Vila do Bispo",
+"latitude": 37.0795,
+"longitude": -8.8849
+},
+{
+"distrito": "Faro",
+"concelho": "Vila Real de Santo António",
+"latitude": 37.2007,
+"longitude": -7.484
+},
+{
+"distrito": "Guarda",
+"concelho": "Aguiar da Beira",
+"latitude": 40.7818,
+"longitude": -7.5251
+},
+{
+"distrito": "Guarda",
+"concelho": "Almeida",
+"latitude": 40.63,
+"longitude": -6.9229
+},
+{
+"distrito": "Guarda",
+"concelho": "Celorico da Beira",
+"latitude": 40.6122,
+"longitude": -7.3833
+},
+{
+"distrito": "Guarda",
+"concelho": "Figueira de Castelo Rodrigo",
+"latitude": 40.8925,
+"longitude": -6.9612
+},
+{
+"distrito": "Guarda",
+"concelho": "Fornos de Algodres",
+"latitude": 40.6578,
+"longitude": -7.5046
+},
+{
+"distrito": "Guarda",
+"concelho": "Gouveia",
+"latitude": 40.4978,
+"longitude": -7.5882
+},
+{
+"distrito": "Guarda",
+"concelho": "Guarda",
+"latitude": 40.5408,
+"longitude": -7.25
+},
+{
+"distrito": "Guarda",
+"concelho": "Manteigas",
+"latitude": 40.3864,
+"longitude": -7.5159
+},
+{
+"distrito": "Guarda",
+"concelho": "Mêda",
+"latitude": 40.9303,
+"longitude": -7.2567
+},
+{
+"distrito": "Guarda",
+"concelho": "Pinhel",
+"latitude": 40.7794,
+"longitude": -7.1081
+},
+{
+"distrito": "Guarda",
+"concelho": "Sabugal",
+"latitude": 40.4034,
+"longitude": -7.0568
+},
+{
+"distrito": "Guarda",
+"concelho": "Seia",
+"latitude": 40.3827,
+"longitude": -7.7163
+},
+{
+"distrito": "Guarda",
+"concelho": "Trancoso",
+"latitude": 40.8056,
+"longitude": -7.3267
+},
+{
+"distrito": "Guarda",
+"concelho": "Vila Nova de Foz Côa",
+"latitude": 41.0511,
+"longitude": -7.1612
+},
+{
+"distrito": "Leiria",
+"concelho": "Alcobaça",
+"latitude": 39.5631,
+"longitude": -9.0077
+},
+{
+"distrito": "Leiria",
+"concelho": "Alvaiázere",
+"latitude": 39.816,
+"longitude": -8.3925
+},
+{
+"distrito": "Leiria",
+"concelho": "Ansião",
+"latitude": 39.9411,
+"longitude": -8.4368
+},
+{
+"distrito": "Leiria",
+"concelho": "Batalha",
+"latitude": 39.6232,
+"longitude": -8.7725
+},
+{
+"distrito": "Leiria",
+"concelho": "Bombarral",
+"latitude": 39.2749,
+"longitude": -9.1619
+},
+{
+"distrito": "Leiria",
+"concelho": "Caldas da Rainha",
+"latitude": 39.4006,
+"longitude": -9.1091
+},
+{
+"distrito": "Leiria",
+"concelho": "Castanheira de Pêra",
+"latitude": 40.0178,
+"longitude": -8.192
+},
+{
+"distrito": "Leiria",
+"concelho": "Figueiró dos Vinhos",
+"latitude": 39.9303,
+"longitude": -8.2869
+},
+{
+"distrito": "Leiria",
+"concelho": "Leiria",
+"latitude": 39.8011,
+"longitude": -8.7957
+},
+{
+"distrito": "Leiria",
+"concelho": "Marinha Grande",
+"latitude": 39.7896,
+"longitude": -8.9541
+},
+{
+"distrito": "Leiria",
+"concelho": "Nazaré",
+"latitude": 39.5806,
+"longitude": -9.0432
+},
+{
+"distrito": "Leiria",
+"concelho": "Óbidos",
+"latitude": 39.3681,
+"longitude": -9.1753
+},
+{
+"distrito": "Leiria",
+"concelho": "Pedrógão Grande",
+"latitude": 39.9434,
+"longitude": -8.1847
+},
+{
+"distrito": "Leiria",
+"concelho": "Peniche",
+"latitude": 39.3523,
+"longitude": -9.3867
+},
+{
+"distrito": "Leiria",
+"concelho": "Pombal",
+"latitude": 39.9112,
+"longitude": -8.7011
+},
+{
+"distrito": "Leiria",
+"concelho": "Porto de Mós",
+"latitude": 39.5584,
+"longitude": -8.8105
+},
+{
+"distrito": "Lisboa",
+"concelho": "Alenquer",
+"latitude": 39.0947,
+"longitude": -9.0413
+},
+{
+"distrito": "Lisboa",
+"concelho": "Amadora",
+"latitude": 38.7595,
+"longitude": -9.2316
+},
+{
+"distrito": "Lisboa",
+"concelho": "Arruda dos Vinhos",
+"latitude": 38.9751,
+"longitude": -9.1002
+},
+{
+"distrito": "Lisboa",
+"concelho": "Azambuja",
+"latitude": 39.1308,
+"longitude": -8.8933
+},
+{
+"distrito": "Lisboa",
+"concelho": "Cadaval",
+"latitude": 39.2398,
+"longitude": -9.0768
+},
+{
+"distrito": "Lisboa",
+"concelho": "Cascais",
+"latitude": 38.7224,
+"longitude": -9.3973
+},
+{
+"distrito": "Lisboa",
+"concelho": "Lisboa",
+"latitude": 38.7384,
+"longitude": -9.1621
+},
+{
+"distrito": "Lisboa",
+"concelho": "Loures",
+"latitude": 38.8579,
+"longitude": -9.1574
+},
+{
+"distrito": "Lisboa",
+"concelho": "Lourinhã",
+"latitude": 39.2461,
+"longitude": -9.2637
+},
+{
+"distrito": "Lisboa",
+"concelho": "Mafra",
+"latitude": 38.9636,
+"longitude": -9.2936
+},
+{
+"distrito": "Lisboa",
+"concelho": "Odivelas",
+"latitude": 38.7954,
+"longitude": -9.1955
+},
+{
+"distrito": "Lisboa",
+"concelho": "Oeiras",
+"latitude": 38.7126,
+"longitude": -9.2704
+},
+{
+"distrito": "Lisboa",
+"concelho": "Sintra",
+"latitude": 38.8355,
+"longitude": -9.3606
+},
+{
+"distrito": "Lisboa",
+"concelho": "Sobral de Monte Agraço",
+"latitude": 38.9919,
+"longitude": -9.1696
+},
+{
+"distrito": "Lisboa",
+"concelho": "Torres Vedras",
+"latitude": 39.1101,
+"longitude": -9.2739
+},
+{
+"distrito": "Lisboa",
+"concelho": "Vila Franca de Xira",
+"latitude": 38.9124,
+"longitude": -8.98
+},
+{
+"distrito": "Madeira",
+"concelho": "Calheta",
+"latitude": 32.7716,
+"longitude": -17.1707
+},
+{
+"distrito": "Madeira",
+"concelho": "Câmara de Lobos",
+"latitude": 32.7033,
+"longitude": -16.9797
+},
+{
+"distrito": "Madeira",
+"concelho": "Funchal",
+"latitude": 31.3822,
+"longitude": -16.4117
+},
+{
+"distrito": "Madeira",
+"concelho": "Machico",
+"latitude": 32.744,
+"longitude": -16.7804
+},
+{
+"distrito": "Madeira",
+"concelho": "Ponta do Sol",
+"latitude": 32.7242,
+"longitude": -17.0938
+},
+{
+"distrito": "Madeira",
+"concelho": "Porto Moniz",
+"latitude": 32.8189,
+"longitude": -17.148
+},
+{
+"distrito": "Madeira",
+"concelho": "Porto Santo",
+"latitude": 33.0621,
+"longitude": -16.3441
+},
+{
+"distrito": "Madeira",
+"concelho": "Ribeira Brava",
+"latitude": 32.7051,
+"longitude": -17.035
+},
+{
+"distrito": "Madeira",
+"concelho": "Santa Cruz",
+"latitude": 32.5693,
+"longitude": -16.6795
+},
+{
+"distrito": "Madeira",
+"concelho": "Santana",
+"latitude": 32.7777,
+"longitude": -16.9056
+},
+{
+"distrito": "Madeira",
+"concelho": "São Vicente",
+"latitude": 32.7884,
+"longitude": -17.0151
+},
+{
+"distrito": "Portalegre",
+"concelho": "Alter do Chão",
+"latitude": 39.2235,
+"longitude": -7.7002
+},
+{
+"distrito": "Portalegre",
+"concelho": "Arronches",
+"latitude": 39.1071,
+"longitude": -7.2502
+},
+{
+"distrito": "Portalegre",
+"concelho": "Avis",
+"latitude": 39.0797,
+"longitude": -7.9243
+},
+{
+"distrito": "Portalegre",
+"concelho": "Campo Maior",
+"latitude": 39.0121,
+"longitude": -7.0502
+},
+{
+"distrito": "Portalegre",
+"concelho": "Castelo de Vide",
+"latitude": 39.4759,
+"longitude": -7.4884
+},
+{
+"distrito": "Portalegre",
+"concelho": "Crato",
+"latitude": 39.3081,
+"longitude": -7.6842
+},
+{
+"distrito": "Portalegre",
+"concelho": "Elvas",
+"latitude": 38.9043,
+"longitude": -7.2286
+},
+{
+"distrito": "Portalegre",
+"concelho": "Fronteira",
+"latitude": 39.0789,
+"longitude": -7.6423
+},
+{
+"distrito": "Portalegre",
+"concelho": "Gavião",
+"latitude": 39.4496,
+"longitude": -7.8772
+},
+{
+"distrito": "Portalegre",
+"concelho": "Marvão",
+"latitude": 39.4041,
+"longitude": -7.3636
+},
+{
+"distrito": "Portalegre",
+"concelho": "Monforte",
+"latitude": 39.0278,
+"longitude": -7.433
+},
+{
+"distrito": "Portalegre",
+"concelho": "Nisa",
+"latitude": 39.5205,
+"longitude": -7.6817
+},
+{
+"distrito": "Portalegre",
+"concelho": "Ponte de Sor",
+"latitude": 39.1814,
+"longitude": -8.0841
+},
+{
+"distrito": "Portalegre",
+"concelho": "Portalegre",
+"latitude": 39.2725,
+"longitude": -7.395
+},
+{
+"distrito": "Portalegre",
+"concelho": "Sousel",
+"latitude": 38.9591,
+"longitude": -7.7272
+},
+{
+"distrito": "Porto",
+"concelho": "Amarante",
+"latitude": 41.2823,
+"longitude": -8.0552
+},
+{
+"distrito": "Porto",
+"concelho": "Baião",
+"latitude": 41.1693,
+"longitude": -7.9955
+},
+{
+"distrito": "Porto",
+"concelho": "Felgueiras",
+"latitude": 41.3529,
+"longitude": -8.1949
+},
+{
+"distrito": "Porto",
+"concelho": "Gondomar",
+"latitude": 41.1024,
+"longitude": -8.4783
+},
+{
+"distrito": "Porto",
+"concelho": "Lousada",
+"latitude": 41.291,
+"longitude": -8.2656
+},
+{
+"distrito": "Porto",
+"concelho": "Maia",
+"latitude": 41.2375,
+"longitude": -8.6046
+},
+{
+"distrito": "Porto",
+"concelho": "Marco de Canaveses",
+"latitude": 41.1616,
+"longitude": -8.1671
+},
+{
+"distrito": "Porto",
+"concelho": "Matosinhos",
+"latitude": 41.2223,
+"longitude": -8.6623
+},
+{
+"distrito": "Porto",
+"concelho": "Paços de Ferreira",
+"latitude": 41.2898,
+"longitude": -8.3849
+},
+{
+"distrito": "Porto",
+"concelho": "Paredes",
+"latitude": 41.164,
+"longitude": -8.3851
+},
+{
+"distrito": "Porto",
+"concelho": "Penafiel",
+"latitude": 41.1441,
+"longitude": -8.2808
+},
+{
+"distrito": "Porto",
+"concelho": "Porto",
+"latitude": 41.1621,
+"longitude": -8.622
+},
+{
+"distrito": "Porto",
+"concelho": "Póvoa de Varzim",
+"latitude": 41.4183,
+"longitude": -8.6898
+},
+{
+"distrito": "Porto",
+"concelho": "Santo Tirso",
+"latitude": 41.3112,
+"longitude": -8.4182
+},
+{
+"distrito": "Porto",
+"concelho": "Trofa",
+"latitude": 41.3025,
+"longitude": -8.5703
+},
+{
+"distrito": "Porto",
+"concelho": "Valongo",
+"latitude": 41.2049,
+"longitude": -8.5054
+},
+{
+"distrito": "Porto",
+"concelho": "Vila do Conde",
+"latitude": 41.3406,
+"longitude": -8.6893
+},
+{
+"distrito": "Porto",
+"concelho": "Vila Nova de Gaia",
+"latitude": 41.0784,
+"longitude": -8.5622
+},
+{
+"distrito": "Santarém",
+"concelho": "Abrantes",
+"latitude": 39.4399,
+"longitude": -8.1475
+},
+{
+"distrito": "Santarém",
+"concelho": "Alcanena",
+"latitude": 39.4806,
+"longitude": -8.6904
+},
+{
+"distrito": "Santarém",
+"concelho": "Almeirim",
+"latitude": 39.168,
+"longitude": -8.5754
+},
+{
+"distrito": "Santarém",
+"concelho": "Alpiarça",
+"latitude": 39.2388,
+"longitude": -8.5634
+},
+{
+"distrito": "Santarém",
+"concelho": "Benavente",
+"latitude": 38.8817,
+"longitude": -8.8106
+},
+{
+"distrito": "Santarém",
+"concelho": "Cartaxo",
+"latitude": 39.135,
+"longitude": -8.798
+},
+{
+"distrito": "Santarém",
+"concelho": "Chamusca",
+"latitude": 39.2675,
+"longitude": -8.3766
+},
+{
+"distrito": "Santarém",
+"concelho": "Constância",
+"latitude": 39.4222,
+"longitude": -8.2927
+},
+{
+"distrito": "Santarém",
+"concelho": "Coruche",
+"latitude": 38.9364,
+"longitude": -8.4269
+},
+{
+"distrito": "Santarém",
+"concelho": "Entroncamento",
+"latitude": 39.466,
+"longitude": -8.4776
+},
+{
+"distrito": "Santarém",
+"concelho": "Ferreira do Zêzere",
+"latitude": 39.7239,
+"longitude": -8.329
+},
+{
+"distrito": "Santarém",
+"concelho": "Golegã",
+"latitude": 39.3881,
+"longitude": -8.5129
+},
+{
+"distrito": "Santarém",
+"concelho": "Mação",
+"latitude": 39.6086,
+"longitude": -7.9586
+},
+{
+"distrito": "Santarém",
+"concelho": "Ourém",
+"latitude": 39.6873,
+"longitude": -8.5627
+},
+{
+"distrito": "Santarém",
+"concelho": "Rio Maior",
+"latitude": 39.3505,
+"longitude": -8.8923
+},
+{
+"distrito": "Santarém",
+"concelho": "Salvaterra de Magos",
+"latitude": 39.0472,
+"longitude": -8.6952
+},
+{
+"distrito": "Santarém",
+"concelho": "Santarém",
+"latitude": 39.3259,
+"longitude": -8.7282
+},
+{
+"distrito": "Santarém",
+"concelho": "Sardoal",
+"latitude": 39.562,
+"longitude": -8.1381
+},
+{
+"distrito": "Santarém",
+"concelho": "Tomar",
+"latitude": 39.5922,
+"longitude": -8.3745
+},
+{
+"distrito": "Santarém",
+"concelho": "Torres Novas",
+"latitude": 39.5146,
+"longitude": -8.562
+},
+{
+"distrito": "Santarém",
+"concelho": "Vila Nova da Barquinha",
+"latitude": 39.484,
+"longitude": -8.3974
+},
+{
+"distrito": "Setúbal",
+"concelho": "Alcácer do Sal",
+"latitude": 38.3657,
+"longitude": -8.4762
+},
+{
+"distrito": "Setúbal",
+"concelho": "Alcochete",
+"latitude": 38.7488,
+"longitude": -8.9207
+},
+{
+"distrito": "Setúbal",
+"concelho": "Almada",
+"latitude": 38.6194,
+"longitude": -9.1957
+},
+{
+"distrito": "Setúbal",
+"concelho": "Barreiro",
+"latitude": 38.634,
+"longitude": -9.046
+},
+{
+"distrito": "Setúbal",
+"concelho": "Grândola",
+"latitude": 38.2644,
+"longitude": -8.5755
+},
+{
+"distrito": "Setúbal",
+"concelho": "Moita",
+"latitude": 38.649,
+"longitude": -8.9977
+},
+{
+"distrito": "Setúbal",
+"concelho": "Montijo",
+"latitude": 38.7451,
+"longitude": -8.7704
+},
+{
+"distrito": "Setúbal",
+"concelho": "Palmela",
+"latitude": 38.6269,
+"longitude": -8.8192
+},
+{
+"distrito": "Setúbal",
+"concelho": "Santiago do Cacém",
+"latitude": 37.9382,
+"longitude": -8.5594
+},
+{
+"distrito": "Setúbal",
+"concelho": "Seixal",
+"latitude": 38.5983,
+"longitude": -9.1131
+},
+{
+"distrito": "Setúbal",
+"concelho": "Sesimbra",
+"latitude": 38.4962,
+"longitude": -9.1203
+},
+{
+"distrito": "Setúbal",
+"concelho": "Setúbal",
+"latitude": 38.5173,
+"longitude": -8.8935
+},
+{
+"distrito": "Setúbal",
+"concelho": "Sines",
+"latitude": 37.9271,
+"longitude": -8.786
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Arcos de Valdevez",
+"latitude": 41.9047,
+"longitude": -8.3614
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Caminha",
+"latitude": 41.8491,
+"longitude": -8.7735
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Melgaço",
+"latitude": 42.039,
+"longitude": -8.2126
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Monção",
+"latitude": 42.0281,
+"longitude": -8.4182
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Paredes de Coura",
+"latitude": 41.9134,
+"longitude": -8.582
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Ponte da Barca",
+"latitude": 41.8057,
+"longitude": -8.3208
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Ponte de Lima",
+"latitude": 41.747,
+"longitude": -8.5806
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Valença",
+"latitude": 41.992,
+"longitude": -8.6056
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Viana do Castelo",
+"latitude": 41.718,
+"longitude": -8.7616
+},
+{
+"distrito": "Viana do Castelo",
+"concelho": "Vila Nova de Cerveira",
+"latitude": 41.9187,
+"longitude": -8.7117
+},
+{
+"distrito": "Vila Real",
+"concelho": "Alijó",
+"latitude": 41.2916,
+"longitude": -7.4829
+},
+{
+"distrito": "Vila Real",
+"concelho": "Boticas",
+"latitude": 41.6869,
+"longitude": -7.7403
+},
+{
+"distrito": "Vila Real",
+"concelho": "Chaves",
+"latitude": 41.7306,
+"longitude": -7.4067
+},
+{
+"distrito": "Vila Real",
+"concelho": "Mesão Frio",
+"latitude": 41.1606,
+"longitude": -7.8674
+},
+{
+"distrito": "Vila Real",
+"concelho": "Mondim de Basto",
+"latitude": 41.3972,
+"longitude": -7.8849
+},
+{
+"distrito": "Vila Real",
+"concelho": "Montalegre",
+"latitude": 41.757,
+"longitude": -7.8495
+},
+{
+"distrito": "Vila Real",
+"concelho": "Murça",
+"latitude": 41.4259,
+"longitude": -7.4515
+},
+{
+"distrito": "Vila Real",
+"concelho": "Peso da Régua",
+"latitude": 41.1918,
+"longitude": -7.7711
+},
+{
+"distrito": "Vila Real",
+"concelho": "Ribeira de Pena",
+"latitude": 41.528,
+"longitude": -7.807
+},
+{
+"distrito": "Vila Real",
+"concelho": "Sabrosa",
+"latitude": 41.2843,
+"longitude": -7.5948
+},
+{
+"distrito": "Vila Real",
+"concelho": "Santa Marta de Penaguião",
+"latitude": 41.2233,
+"longitude": -7.8197
+},
+{
+"distrito": "Vila Real",
+"concelho": "Valpaços",
+"latitude": 41.612,
+"longitude": -7.3509
+},
+{
+"distrito": "Vila Real",
+"concelho": "Vila Pouca de Aguiar",
+"latitude": 41.5154,
+"longitude": -7.628
+},
+{
+"distrito": "Vila Real",
+"concelho": "Vila Real",
+"latitude": 41.3006,
+"longitude": -7.7608
+},
+{
+"distrito": "Viseu",
+"concelho": "Armamar",
+"latitude": 41.091,
+"longitude": -7.6869
+},
+{
+"distrito": "Viseu",
+"concelho": "Carregal do Sal",
+"latitude": 40.4593,
+"longitude": -7.9858
+},
+{
+"distrito": "Viseu",
+"concelho": "Castro Daire",
+"latitude": 40.9067,
+"longitude": -7.9413
+},
+{
+"distrito": "Viseu",
+"concelho": "Cinfães",
+"latitude": 41.0328,
+"longitude": -8.107
+},
+{
+"distrito": "Viseu",
+"concelho": "Lamego",
+"latitude": 41.0717,
+"longitude": -7.8228
+},
+{
+"distrito": "Viseu",
+"concelho": "Mangualde",
+"latitude": 40.5887,
+"longitude": -7.7293
+},
+{
+"distrito": "Viseu",
+"concelho": "Moimenta da Beira",
+"latitude": 40.9563,
+"longitude": -7.6442
+},
+{
+"distrito": "Viseu",
+"concelho": "Mortágua",
+"latitude": 40.4198,
+"longitude": -8.2585
+},
+{
+"distrito": "Viseu",
+"concelho": "Nelas",
+"latitude": 40.5224,
+"longitude": -7.846
+},
+{
+"distrito": "Viseu",
+"concelho": "Oliveira de Frades",
+"latitude": 40.6838,
+"longitude": -8.2316
+},
+{
+"distrito": "Viseu",
+"concelho": "Penalva do Castelo",
+"latitude": 40.6753,
+"longitude": -7.6596
+},
+{
+"distrito": "Viseu",
+"concelho": "Penedono",
+"latitude": 40.9873,
+"longitude": -7.3934
+},
+{
+"distrito": "Viseu",
+"concelho": "Resende",
+"latitude": 41.0749,
+"longitude": -7.939
+},
+{
+"distrito": "Viseu",
+"concelho": "Santa Comba Dão",
+"latitude": 40.3993,
+"longitude": -8.1159
+},
+{
+"distrito": "Viseu",
+"concelho": "São João da Pesqueira",
+"latitude": 41.107,
+"longitude": -7.4302
+},
+{
+"distrito": "Viseu",
+"concelho": "São Pedro do Sul",
+"latitude": 40.8329,
+"longitude": -8.0913
+},
+{
+"distrito": "Viseu",
+"concelho": "Sátão",
+"latitude": 40.7779,
+"longitude": -7.6731
+},
+{
+"distrito": "Viseu",
+"concelho": "Sernancelhe",
+"latitude": 40.9172,
+"longitude": -7.5174
+},
+{
+"distrito": "Viseu",
+"concelho": "Tabuaço",
+"latitude": 41.0899,
+"longitude": -7.5575
+},
+{
+"distrito": "Viseu",
+"concelho": "Tarouca",
+"latitude": 41.0176,
+"longitude": -7.7552
+},
+{
+"distrito": "Viseu",
+"concelho": "Tondela",
+"latitude": 40.5443,
+"longitude": -8.1338
+},
+{
+"distrito": "Viseu",
+"concelho": "Vila Nova de Paiva",
+"latitude": 40.8564,
+"longitude": -7.7778
+},
+{
+"distrito": "Viseu",
+"concelho": "Viseu",
+"latitude": 40.6892,
+"longitude": -7.9253
+},
+{
+"distrito": "Viseu",
+"concelho": "Vouzela",
+"latitude": 40.6754,
+"longitude": -8.1408
+}
+]
