@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.15"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.16"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -380,8 +380,8 @@ def indice_melhor_dia_secagem(dias):
 
 def explicacao_melhor_dia(dias, indice_melhor):
     """Explica, em linguagem física, porque é que o melhor dia seca melhor: compara-o com o
-    segundo melhor e destaca os 1 ou 2 fatores com mais diferença (sol, ar seco, brisa, horas).
-    Mesma lógica da app web."""
+    segundo melhor, destaca os 1 ou 2 fatores com mais diferença (sol, ar seco, brisa, horas)
+    e termina com as condições do próprio dia. Mesma lógica da app web."""
     melhor_dia = dias[indice_melhor]
     melhor = melhor_dia["secagem"]
     janela = f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h"
@@ -389,47 +389,59 @@ def explicacao_melhor_dia(dias, indice_melhor):
     def vento_medio(periodo):
         return periodo.get("soma_vento_nos", 0) / max(1, periodo["horas"])
 
-    def resumo_condicoes(periodo):
-        return (f"sol {round(periodo.get('horas_de_sol', 0))} h, humidade mín. "
-                f"{round(periodo.get('humidade_minima', 0))} %, brisa {round(vento_medio(periodo))} nós")
-
+    humidade_melhor = round(melhor.get("humidade_minima", 0))
+    brisa_melhor = round(vento_medio(melhor))
+    condicoes = f"Ar com humidade mín. {humidade_melhor}% e brisa de {brisa_melhor} nós."
     nota = arredondar_score(melhor["score"])
     outros = [dia for indice_dia, dia in enumerate(dias)
               if indice_dia != indice_melhor and (dia.get("secagem") or {}).get("score") is not None]
     empatados = [dia["nome_dia"] for dia in outros
                  if dia["secagem"].get("dia_bom") and arredondar_score(dia["secagem"]["score"]) == nota]
     if empatados:
-        resumo = resumo_condicoes(melhor)
-        return (f"👕 Empatado com {' e '.join(empatados)} ({nota}/10): escolhido o mais próximo.\n"
-                f"{resumo[0].upper()}{resumo[1:]}, {janela}.")
+        return (f"👕 Empatado com {' e '.join(empatados)} ({nota}/10): escolhido o mais próximo,\n"
+                f"{janela}, com {round(melhor.get('horas_de_sol', 0))}h de sol direto. {condicoes}")
     if not outros:
-        return (f"👕 Sol direto {round(melhor.get('horas_de_sol', 0))} h, humidade mín. "
-                f"{round(melhor.get('humidade_minima', 0))} % e brisa de {round(vento_medio(melhor))} nós,\n{janela}.")
+        return f"👕 Sol direto durante {round(melhor.get('horas_de_sol', 0))}h, {janela}.\n{condicoes}"
     segundo_dia = max(outros, key=lambda dia: dia["secagem"]["score"])
     segundo = segundo_dia["secagem"]
-    fatores = []
+    fatores = []  # (peso, tipo, texto)
     diferenca_sol = melhor.get("horas_de_sol", 0) - segundo.get("horas_de_sol", 0)
     if diferenca_sol >= 1:
-        fatores.append((diferenca_sol / 2, f"mais sol direto ({round(melhor['horas_de_sol'])} h contra "
-                                           f"{round(segundo['horas_de_sol'])} h)"))
+        fatores.append((diferenca_sol / 2, "sol", f"mais sol direto ({round(melhor['horas_de_sol'])}h contra "
+                                                  f"{round(segundo['horas_de_sol'])}h)"))
     diferenca_humidade = segundo.get("humidade_minima", 0) - melhor.get("humidade_minima", 0)
     if diferenca_humidade >= 5:
-        fatores.append((diferenca_humidade / 10, f"ar mais seco (humidade mín. {round(melhor['humidade_minima'])} % "
-                                                 f"contra {round(segundo['humidade_minima'])} %)"))
+        fatores.append((diferenca_humidade / 10, "humidade", f"ar mais seco (humidade mín. {humidade_melhor}% "
+                                                             f"contra {round(segundo['humidade_minima'])}%)"))
     diferenca_vento_kmh = (vento_medio(melhor) - vento_medio(segundo)) * 1.852
     if diferenca_vento_kmh >= 3:
-        fatores.append((diferenca_vento_kmh / 5, f"mais brisa ({round(vento_medio(melhor))} nós contra "
-                                                 f"{round(vento_medio(segundo))} nós)"))
+        fatores.append((diferenca_vento_kmh / 5, "brisa", f"mais brisa ({brisa_melhor} nós contra "
+                                                          f"{round(vento_medio(segundo))} nós)"))
     diferenca_horas = melhor["horas"] - segundo["horas"]
     if diferenca_horas >= 2:
-        fatores.append((diferenca_horas / 2, f"mais horas secas seguidas ({melhor['horas']} h contra "
-                                             f"{segundo['horas']} h)"))
+        fatores.append((diferenca_horas / 2, "horas", f"mais horas secas seguidas ({melhor['horas']}h contra "
+                                                      f"{segundo['horas']}h)"))
     fatores.sort(key=lambda fator: -fator[0])
     if not fatores:
-        return (f"👕 Condições parecidas às de {segundo_dia['nome_dia']}, mas um pouco melhores no conjunto\n"
-                f"({resumo_condicoes(melhor)}), {janela}.")
-    texto_fatores = " e ".join(texto for _, texto in fatores[:2])
-    return f"👕 {texto_fatores[0].upper()}{texto_fatores[1:]}\ndo que {segundo_dia['nome_dia']}, {janela}."
+        return (f"👕 Condições parecidas às de {segundo_dia['nome_dia']}, mas um pouco melhores no conjunto,\n"
+                f"{janela}. {condicoes}")
+    escolhidos = fatores[:2]
+    tipos_ditos = {tipo for _, tipo, _ in escolhidos}
+    texto_fatores = " e ".join(texto for _, _, texto in escolhidos)
+    # no fim, só as condições que ainda não foram ditas (sem repetir humidade ou brisa)
+    partes_finais = []
+    if "humidade" not in tipos_ditos:
+        partes_finais.append(f"humidade mín. {humidade_melhor}%")
+    if "brisa" not in tipos_ditos:
+        partes_finais.append(f"brisa de {brisa_melhor} nós")
+    if len(partes_finais) == 2:
+        final = f" Ar com {' e '.join(partes_finais)}."
+    elif partes_finais:
+        final = f" {partes_finais[0][0].upper()}{partes_finais[0][1:]}."
+    else:
+        final = ""
+    return (f"👕 {texto_fatores[0].upper()}{texto_fatores[1:]}\n"
+            f"do que {segundo_dia['nome_dia']}, {janela}.{final}")
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
