@@ -153,7 +153,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.12";
+  const VERSAO_APP = "web 1.13";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -192,7 +192,9 @@
     guardar(CHAVE_PREVISAO, [previsaoParaGuardar, ...outras].slice(0, MAXIMO_PREVISOES_GUARDADAS));
   }
   function usarPrevisaoGuardada(nomeLocal) {
-    const guardada = previsaoGuardadaPara(nomeLocal);
+    const recente = previsaoGuardadaPara(nomeLocal);
+    const doDistrito = previsaoDoDistritoPara(nomeLocal);
+    const guardada = recente && doDistrito ? (recente.obtidaEm >= doDistrito.obtidaEm ? recente : doDistrito) : recente ?? doDistrito;
     if (!guardada) return false;
     try {
       estado.previsao = { ...interpretarPrevisao(guardada.resposta), obtidaEm: guardada.obtidaEm, local: guardada.local };
@@ -395,14 +397,59 @@
   }
 
   async function obterPrevisao(local) {
-    const parametros = new URLSearchParams({
-      latitude: local.latitude, longitude: local.longitude,
+    return pedirJson(`https://api.open-meteo.com/v1/forecast?${parametrosPrevisao(local.latitude, local.longitude)}`);
+  }
+  // as mesmas variáveis para uma ou várias localidades (várias: coordenadas separadas por vírgulas)
+  function parametrosPrevisao(latitudes, longitudes) {
+    return new URLSearchParams({
+      latitude: latitudes, longitude: longitudes,
       daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max",
       hourly: "weather_code,temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,is_day,relative_humidity_2m,direct_radiation,diffuse_radiation,sunshine_duration",
       current: "temperature_2m,weather_code,is_day",
       timezone: "auto", forecast_days: "5", wind_speed_unit: "kmh",
     });
-    return pedirJson(`https://api.open-meteo.com/v1/forecast?${parametros}`);
+  }
+
+  // previsões de todos os concelhos do distrito habitual, guardadas para abrir sem internet.
+  // Um só pedido ao Open-Meteo (vários locais de uma vez), no máximo a cada 3 horas.
+  const CHAVE_DISTRITO = "seca-roupa-distrito";
+  const INTERVALO_ATUALIZAR_DISTRITO_MS = 3 * 60 * 60 * 1000;
+  async function guardarDistritoHabitual(distrito, avisos) {
+    const guardado = lerGuardado(CHAVE_DISTRITO);
+    if (guardado?.distrito === distrito && Date.now() - guardado.obtidaEm < INTERVALO_ATUALIZAR_DISTRITO_MS) return;
+    const concelhosDoDistrito = todosOsConcelhos.filter((concelho) => concelho.distrito === distrito);
+    if (!concelhosDoDistrito.length) return;
+    try {
+      const respostas = await pedirJson(`https://api.open-meteo.com/v1/forecast?${parametrosPrevisao(
+        concelhosDoDistrito.map((concelho) => concelho.latitude).join(","),
+        concelhosDoDistrito.map((concelho) => concelho.longitude).join(","))}`);
+      const listaRespostas = Array.isArray(respostas) ? respostas : [respostas];
+      const previsoesPorConcelho = {};
+      concelhosDoDistrito.forEach((concelho, posicao) => {
+        if (listaRespostas[posicao]?.hourly) previsoesPorConcelho[concelho.concelho] = listaRespostas[posicao];
+      });
+      guardar(CHAVE_DISTRITO, { distrito, obtidaEm: Date.now(), avisos, previsoesPorConcelho });
+    } catch (erro) { console.warn("Distrito habitual não guardado:", erro); }
+  }
+  // o distrito habitual é o mais escolhido; em empate, fica o que já está guardado
+  const CHAVE_ESCOLHAS_DISTRITO = "seca-roupa-escolhas-distrito";
+  function contarEscolhaDeDistrito(distrito) {
+    if (!distrito) return;
+    const escolhas = lerGuardado(CHAVE_ESCOLHAS_DISTRITO) ?? {};
+    escolhas[distrito] = (escolhas[distrito] ?? 0) + 1;
+    guardar(CHAVE_ESCOLHAS_DISTRITO, escolhas);
+  }
+  function distritoHabitual(distritoAtual) {
+    const escolhas = lerGuardado(CHAVE_ESCOLHAS_DISTRITO) ?? {};
+    let habitual = lerGuardado(CHAVE_DISTRITO)?.distrito ?? distritoAtual;
+    for (const [distrito, vezes] of Object.entries(escolhas))
+      if (vezes > (escolhas[habitual] ?? 0)) habitual = distrito;
+    return habitual;
+  }
+  function previsaoDoDistritoPara(nomeLocal) {
+    const guardado = lerGuardado(CHAVE_DISTRITO);
+    const resposta = guardado?.previsoesPorConcelho?.[nomeLocal];
+    return resposta ? { resposta, avisos: guardado.avisos, obtidaEm: guardado.obtidaEm, local: nomeLocal } : null;
   }
 
   async function obterAvisos(local) {
@@ -553,6 +600,7 @@
 
   async function escolherLocal(local) {
     guardar(CHAVE_LOCAL, local);
+    contarEscolhaDeDistrito(local.distrito);
     estado.previsao = null; estado.diaAberto = null;
     usarPrevisaoGuardada(local.nome);   // mostra já a última que houver, enquanto atualiza
     history.replaceState({ ecra: "previsao" }, "");
@@ -571,6 +619,8 @@
       estado.previsao = { ...interpretarPrevisao(resposta), obtidaEm: Date.now(), local: local.nome };
       estado.avisos = avisos;
       guardarPrevisao({ resposta, avisos, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
+      if (local.distrito && local.distrito === distritoHabitual(local.distrito))
+        guardarDistritoHabitual(local.distrito, avisos);   // em segundo plano
     } catch (erro) {
       console.error(erro);
       estado.erro = "Não consegui obter a previsão. Confirma a ligação à internet.";
