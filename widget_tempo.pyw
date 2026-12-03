@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.20"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.21"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1328,16 +1328,7 @@ def executar_widget():
                 if dia.get("nevoeiro_horas"):
                     texto_dica += f"\n🌫️ Nevoeiro previsto {texto_horas_de_nevoeiro(dia['nevoeiro_horas'])}"
                 if periodo.get("score") is not None:
-                    texto_secagem = (f"secar roupa {arredondar_score(periodo['score'])}/10, "
-                                     f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
-                    if coluna - 1 == indice_dia_secagem:
-                        texto_dica += f"\n👕 Melhor dia para {texto_secagem}"
-                    else:
-                        texto_dica += f"\n👕 {texto_secagem[0].upper()}{texto_secagem[1:]}"
-                if "motivos" in dia and coluna - 1 != indice_dia_secagem:
-                    _, frase_do_dia = explicacao_do_dia(dias, coluna - 1, indice_dia_secagem)
-                    if frase_do_dia:
-                        texto_dica += f"\n{frase_do_dia}"
+                    texto_dica += f"\nSecar roupa {arredondar_score(periodo['score'])}/10"
                 if dia["nome_dia"] == "Hoje" and observacao_recente:
                     # ícone de hoje com a temperatura medida sobreposta (algarismos translúcidos)
                     icone = tk.Canvas(grelha, width=tamanho_icone, height=tamanho_icone,
@@ -1356,7 +1347,7 @@ def executar_widget():
                     icone = tk.Label(grelha, image=imagem, bg=cor_fundo_coluna, pady=2)
                 icone.configure(cursor="hand2")
                 icone.indice_dia = coluna - 1
-                icone.bind("<Enter>", lambda evento, texto=texto_dica + "\n(clique para detalhe)":
+                icone.bind("<Enter>", lambda evento, texto=texto_dica:
                            mostrar_dica(evento, texto))
                 icone.bind("<Leave>", esconder_dica)
                 colocar(1, icone)
