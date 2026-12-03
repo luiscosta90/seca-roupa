@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.25"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.26"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -784,8 +784,406 @@ def interpretar_metar(resposta_metar):
 
 
 def obter_metar(config):
+    if not config.get("estacao_metar"):
+        return None   # nenhum aeroporto perto desta localidade
     parametros = urllib.parse.urlencode({"ids": config["estacao_metar"], "format": "json"})
     return interpretar_metar(pedir_json(f"https://aviationweather.gov/api/data/metar?{parametros}"))
+
+
+
+# ---------------------------------------------------------------- escolha da localidade
+# Os 308 concelhos (distrito, concelho, latitude, longitude), iguais aos da app web,
+# para escolher a localidade mesmo sem internet.
+CONCELHOS_PORTUGAL = [
+    ('Açores', 'Angra do Heroísmo', 38.7206, -27.2228),
+    ('Açores', 'Calheta de São Jorge', 38.5999, -27.9083),
+    ('Açores', 'Corvo', 39.6977, -31.1055),
+    ('Açores', 'Horta', 38.5796, -28.7164),
+    ('Açores', 'Lagoa (açores)', 37.7429, -25.545),
+    ('Açores', 'Lajes das Flores', 39.4303, -31.2077),
+    ('Açores', 'Lajes do Pico', 38.4299, -28.2142),
+    ('Açores', 'Madalena', 38.4865, -28.4528),
+    ('Açores', 'Nordeste', 37.8182, -25.2214),
+    ('Açores', 'Ponta Delgada', 37.8216, -25.7208),
+    ('Açores', 'Povoação', 37.7671, -25.2567),
+    ('Açores', 'Praia da Vitória', 38.7393, -27.1599),
+    ('Açores', 'Ribeira Grande', 37.8137, -25.4556),
+    ('Açores', 'Santa Cruz da Graciosa', 39.0529, -28.0102),
+    ('Açores', 'Santa Cruz das Flores', 39.4745, -31.1906),
+    ('Açores', 'São Roque do Pico', 38.4972, -28.283),
+    ('Açores', 'Velas', 38.6912, -28.1667),
+    ('Açores', 'Vila do Porto', 36.9726, -25.0994),
+    ('Açores', 'Vila Franca do Campo', 37.7448, -25.4156),
+    ('Aveiro', 'Águeda', 40.5951, -8.4018),
+    ('Aveiro', 'Albergaria-a-Velha', 40.6945, -8.5202),
+    ('Aveiro', 'Anadia', 40.4539, -8.4457),
+    ('Aveiro', 'Arouca', 40.9305, -8.2617),
+    ('Aveiro', 'Aveiro', 40.628, -8.6423),
+    ('Aveiro', 'Castelo de Paiva', 41.0212, -8.3154),
+    ('Aveiro', 'Espinho', 40.9953, -8.6234),
+    ('Aveiro', 'Estarreja', 40.7612, -8.5893),
+    ('Aveiro', 'Ílhavo', 40.6112, -8.6921),
+    ('Aveiro', 'Mealhada', 40.3476, -8.4419),
+    ('Aveiro', 'Murtosa', 40.7609, -8.6643),
+    ('Aveiro', 'Oliveira de Azeméis', 40.8481, -8.468),
+    ('Aveiro', 'Oliveira do Bairro', 40.5147, -8.545),
+    ('Aveiro', 'Ovar', 40.886, -8.6096),
+    ('Aveiro', 'Santa Maria da Feira', 40.9628, -8.5009),
+    ('Aveiro', 'São João da Madeira', 40.8977, -8.4928),
+    ('Aveiro', 'Sever do Vouga', 40.7183, -8.3442),
+    ('Aveiro', 'Vagos', 40.5035, -8.6959),
+    ('Aveiro', 'Vale de Cambra', 40.8334, -8.3358),
+    ('Beja', 'Aljustrel', 37.8902, -8.1922),
+    ('Beja', 'Almodôvar', 37.4751, -8.0812),
+    ('Beja', 'Alvito', 38.24, -8.0455),
+    ('Beja', 'Barrancos', 38.1546, -7.0712),
+    ('Beja', 'Beja', 37.9695, -7.8579),
+    ('Beja', 'Castro Verde', 37.6943, -8.0478),
+    ('Beja', 'Cuba', 38.2056, -7.9201),
+    ('Beja', 'Ferreira do Alentejo', 38.0944, -8.1934),
+    ('Beja', 'Mértola', 37.6407, -7.6803),
+    ('Beja', 'Moura', 38.1459, -7.2598),
+    ('Beja', 'Odemira', 37.6223, -8.5657),
+    ('Beja', 'Ourique', 37.636, -8.3013),
+    ('Beja', 'Serpa', 37.9588, -7.4653),
+    ('Beja', 'Vidigueira', 38.1611, -7.6839),
+    ('Braga', 'Amares', 41.6517, -8.3379),
+    ('Braga', 'Barcelos', 41.5342, -8.6202),
+    ('Braga', 'Braga', 41.5405, -8.4108),
+    ('Braga', 'Cabeceiras de Basto', 41.5317, -7.9398),
+    ('Braga', 'Celorico de Basto', 41.4034, -8.0418),
+    ('Braga', 'Esposende', 41.5455, -8.7561),
+    ('Braga', 'Fafe', 41.4694, -8.1516),
+    ('Braga', 'Guimarães', 41.4656, -8.312),
+    ('Braga', 'Póvoa de Lanhoso', 41.5872, -8.2456),
+    ('Braga', 'Terras de Bouro', 41.7351, -8.2038),
+    ('Braga', 'Vieira do Minho', 41.6236, -8.1205),
+    ('Braga', 'Vila Nova de Famalicão', 41.4087, -8.5001),
+    ('Braga', 'Vila Verde', 41.6698, -8.4268),
+    ('Braga', 'Vizela', 41.3734, -8.2871),
+    ('Bragança', 'Alfândega da Fé', 41.3556, -6.945),
+    ('Bragança', 'Bragança', 41.7636, -6.735),
+    ('Bragança', 'Carrazeda de Ansiães', 41.237, -7.3092),
+    ('Bragança', 'Freixo de Espada à Cinta', 41.1366, -6.8417),
+    ('Bragança', 'Macedo de Cavaleiros', 41.5575, -6.8941),
+    ('Bragança', 'Miranda do Douro', 41.51, -6.3608),
+    ('Bragança', 'Mirandela', 41.5345, -7.198),
+    ('Bragança', 'Mogadouro', 41.3304, -6.6695),
+    ('Bragança', 'Torre de Moncorvo', 41.1711, -7.0109),
+    ('Bragança', 'Vila Flor', 41.3203, -7.1654),
+    ('Bragança', 'Vimioso', 41.5695, -6.5224),
+    ('Bragança', 'Vinhais', 41.831, -7.0373),
+    ('Castelo Branco', 'Belmonte', 40.3303, -7.3315),
+    ('Castelo Branco', 'Castelo Branco', 39.8623, -7.5149),
+    ('Castelo Branco', 'Covilhã', 40.2659, -7.5764),
+    ('Castelo Branco', 'Fundão', 40.125, -7.5346),
+    ('Castelo Branco', 'Idanha-a-Nova', 39.8769, -7.1128),
+    ('Castelo Branco', 'Oleiros', 39.9349, -7.8897),
+    ('Castelo Branco', 'Penamacor', 40.1869, -7.1257),
+    ('Castelo Branco', 'Proença-a-Nova', 39.7182, -7.8877),
+    ('Castelo Branco', 'Sertã', 39.8378, -8.1045),
+    ('Castelo Branco', 'Vila de Rei', 39.6856, -8.1441),
+    ('Castelo Branco', 'Vila Velha de Ródão', 39.6663, -7.6584),
+    ('Coimbra', 'Arganil', 40.2202, -7.9949),
+    ('Coimbra', 'Cantanhede', 40.3654, -8.6637),
+    ('Coimbra', 'Coimbra', 40.2255, -8.4523),
+    ('Coimbra', 'Condeixa-a-Nova', 40.1042, -8.4948),
+    ('Coimbra', 'Figueira da Foz', 40.1697, -8.8046),
+    ('Coimbra', 'Góis', 40.0866, -8.0645),
+    ('Coimbra', 'Lousã', 40.1288, -8.2315),
+    ('Coimbra', 'Mira', 40.4457, -8.7538),
+    ('Coimbra', 'Miranda do Corvo', 40.1102, -8.3239),
+    ('Coimbra', 'Montemor-o-Velho', 40.2116, -8.6613),
+    ('Coimbra', 'Oliveira do Hospital', 40.379, -7.87),
+    ('Coimbra', 'Pampilhosa da Serra', 40.0719, -7.9322),
+    ('Coimbra', 'Penacova', 40.2947, -8.249),
+    ('Coimbra', 'Penela', 40.0045, -8.3724),
+    ('Coimbra', 'Soure', 40.0624, -8.5943),
+    ('Coimbra', 'Tábua', 40.3323, -8.0165),
+    ('Coimbra', 'Vila Nova de Poiares', 40.2154, -8.252),
+    ('Évora', 'Alandroal', 38.6021, -7.3837),
+    ('Évora', 'Arraiolos', 38.7781, -7.9135),
+    ('Évora', 'Borba', 38.8199, -7.4779),
+    ('Évora', 'Estremoz', 38.8466, -7.6263),
+    ('Évora', 'Évora', 38.5544, -7.8603),
+    ('Évora', 'Montemor-o-Novo', 38.653, -8.3059),
+    ('Évora', 'Mora', 38.916, -8.081),
+    ('Évora', 'Mourão', 38.2975, -7.2687),
+    ('Évora', 'Portel', 38.3135, -7.6968),
+    ('Évora', 'Redondo', 38.6153, -7.6074),
+    ('Évora', 'Reguengos de Monsaraz', 38.377, -7.4754),
+    ('Évora', 'Vendas Novas', 38.6484, -8.5183),
+    ('Évora', 'Viana do Alentejo', 38.3906, -8.1156),
+    ('Évora', 'Vila Viçosa', 38.7596, -7.3537),
+    ('Faro', 'Albufeira', 37.1444, -8.2283),
+    ('Faro', 'Alcoutim', 37.4023, -7.667),
+    ('Faro', 'Aljezur', 37.2962, -8.7964),
+    ('Faro', 'Castro Marim', 37.2809, -7.5248),
+    ('Faro', 'Faro', 37.0538, -7.9079),
+    ('Faro', 'Lagoa', 37.1326, -8.4509),
+    ('Faro', 'Lagos', 37.1531, -8.7362),
+    ('Faro', 'Loulé', 37.2143, -8.0551),
+    ('Faro', 'Monchique', 37.3109, -8.5876),
+    ('Faro', 'Olhão', 37.0646, -7.8066),
+    ('Faro', 'Portimão', 37.1942, -8.5849),
+    ('Faro', 'São Brás de Alportel', 37.1956, -7.8755),
+    ('Faro', 'Silves', 37.264, -8.3562),
+    ('Faro', 'Tavira', 37.2205, -7.742),
+    ('Faro', 'Vila do Bispo', 37.0795, -8.8849),
+    ('Faro', 'Vila Real de Santo António', 37.2007, -7.484),
+    ('Guarda', 'Aguiar da Beira', 40.7818, -7.5251),
+    ('Guarda', 'Almeida', 40.63, -6.9229),
+    ('Guarda', 'Celorico da Beira', 40.6122, -7.3833),
+    ('Guarda', 'Figueira de Castelo Rodrigo', 40.8925, -6.9612),
+    ('Guarda', 'Fornos de Algodres', 40.6578, -7.5046),
+    ('Guarda', 'Gouveia', 40.4978, -7.5882),
+    ('Guarda', 'Guarda', 40.5408, -7.25),
+    ('Guarda', 'Manteigas', 40.3864, -7.5159),
+    ('Guarda', 'Mêda', 40.9303, -7.2567),
+    ('Guarda', 'Pinhel', 40.7794, -7.1081),
+    ('Guarda', 'Sabugal', 40.4034, -7.0568),
+    ('Guarda', 'Seia', 40.3827, -7.7163),
+    ('Guarda', 'Trancoso', 40.8056, -7.3267),
+    ('Guarda', 'Vila Nova de Foz Côa', 41.0511, -7.1612),
+    ('Leiria', 'Alcobaça', 39.5631, -9.0077),
+    ('Leiria', 'Alvaiázere', 39.816, -8.3925),
+    ('Leiria', 'Ansião', 39.9411, -8.4368),
+    ('Leiria', 'Batalha', 39.6232, -8.7725),
+    ('Leiria', 'Bombarral', 39.2749, -9.1619),
+    ('Leiria', 'Caldas da Rainha', 39.4006, -9.1091),
+    ('Leiria', 'Castanheira de Pêra', 40.0178, -8.192),
+    ('Leiria', 'Figueiró dos Vinhos', 39.9303, -8.2869),
+    ('Leiria', 'Leiria', 39.8011, -8.7957),
+    ('Leiria', 'Marinha Grande', 39.7896, -8.9541),
+    ('Leiria', 'Nazaré', 39.5806, -9.0432),
+    ('Leiria', 'Óbidos', 39.3681, -9.1753),
+    ('Leiria', 'Pedrógão Grande', 39.9434, -8.1847),
+    ('Leiria', 'Peniche', 39.3523, -9.3867),
+    ('Leiria', 'Pombal', 39.9112, -8.7011),
+    ('Leiria', 'Porto de Mós', 39.5584, -8.8105),
+    ('Lisboa', 'Alenquer', 39.0947, -9.0413),
+    ('Lisboa', 'Amadora', 38.7595, -9.2316),
+    ('Lisboa', 'Arruda dos Vinhos', 38.9751, -9.1002),
+    ('Lisboa', 'Azambuja', 39.1308, -8.8933),
+    ('Lisboa', 'Cadaval', 39.2398, -9.0768),
+    ('Lisboa', 'Cascais', 38.7224, -9.3973),
+    ('Lisboa', 'Lisboa', 38.7384, -9.1621),
+    ('Lisboa', 'Loures', 38.8579, -9.1574),
+    ('Lisboa', 'Lourinhã', 39.2461, -9.2637),
+    ('Lisboa', 'Mafra', 38.9636, -9.2936),
+    ('Lisboa', 'Odivelas', 38.7954, -9.1955),
+    ('Lisboa', 'Oeiras', 38.7126, -9.2704),
+    ('Lisboa', 'Sintra', 38.8355, -9.3606),
+    ('Lisboa', 'Sobral de Monte Agraço', 38.9919, -9.1696),
+    ('Lisboa', 'Torres Vedras', 39.1101, -9.2739),
+    ('Lisboa', 'Vila Franca de Xira', 38.9124, -8.98),
+    ('Madeira', 'Calheta', 32.7716, -17.1707),
+    ('Madeira', 'Câmara de Lobos', 32.7033, -16.9797),
+    ('Madeira', 'Funchal', 31.3822, -16.4117),
+    ('Madeira', 'Machico', 32.744, -16.7804),
+    ('Madeira', 'Ponta do Sol', 32.7242, -17.0938),
+    ('Madeira', 'Porto Moniz', 32.8189, -17.148),
+    ('Madeira', 'Porto Santo', 33.0621, -16.3441),
+    ('Madeira', 'Ribeira Brava', 32.7051, -17.035),
+    ('Madeira', 'Santa Cruz', 32.5693, -16.6795),
+    ('Madeira', 'Santana', 32.7777, -16.9056),
+    ('Madeira', 'São Vicente', 32.7884, -17.0151),
+    ('Portalegre', 'Alter do Chão', 39.2235, -7.7002),
+    ('Portalegre', 'Arronches', 39.1071, -7.2502),
+    ('Portalegre', 'Avis', 39.0797, -7.9243),
+    ('Portalegre', 'Campo Maior', 39.0121, -7.0502),
+    ('Portalegre', 'Castelo de Vide', 39.4759, -7.4884),
+    ('Portalegre', 'Crato', 39.3081, -7.6842),
+    ('Portalegre', 'Elvas', 38.9043, -7.2286),
+    ('Portalegre', 'Fronteira', 39.0789, -7.6423),
+    ('Portalegre', 'Gavião', 39.4496, -7.8772),
+    ('Portalegre', 'Marvão', 39.4041, -7.3636),
+    ('Portalegre', 'Monforte', 39.0278, -7.433),
+    ('Portalegre', 'Nisa', 39.5205, -7.6817),
+    ('Portalegre', 'Ponte de Sor', 39.1814, -8.0841),
+    ('Portalegre', 'Portalegre', 39.2725, -7.395),
+    ('Portalegre', 'Sousel', 38.9591, -7.7272),
+    ('Porto', 'Amarante', 41.2823, -8.0552),
+    ('Porto', 'Baião', 41.1693, -7.9955),
+    ('Porto', 'Felgueiras', 41.3529, -8.1949),
+    ('Porto', 'Gondomar', 41.1024, -8.4783),
+    ('Porto', 'Lousada', 41.291, -8.2656),
+    ('Porto', 'Maia', 41.2375, -8.6046),
+    ('Porto', 'Marco de Canaveses', 41.1616, -8.1671),
+    ('Porto', 'Matosinhos', 41.2223, -8.6623),
+    ('Porto', 'Paços de Ferreira', 41.2898, -8.3849),
+    ('Porto', 'Paredes', 41.164, -8.3851),
+    ('Porto', 'Penafiel', 41.1441, -8.2808),
+    ('Porto', 'Porto', 41.1621, -8.622),
+    ('Porto', 'Póvoa de Varzim', 41.4183, -8.6898),
+    ('Porto', 'Santo Tirso', 41.3112, -8.4182),
+    ('Porto', 'Trofa', 41.3025, -8.5703),
+    ('Porto', 'Valongo', 41.2049, -8.5054),
+    ('Porto', 'Vila do Conde', 41.3406, -8.6893),
+    ('Porto', 'Vila Nova de Gaia', 41.0784, -8.5622),
+    ('Santarém', 'Abrantes', 39.4399, -8.1475),
+    ('Santarém', 'Alcanena', 39.4806, -8.6904),
+    ('Santarém', 'Almeirim', 39.168, -8.5754),
+    ('Santarém', 'Alpiarça', 39.2388, -8.5634),
+    ('Santarém', 'Benavente', 38.8817, -8.8106),
+    ('Santarém', 'Cartaxo', 39.135, -8.798),
+    ('Santarém', 'Chamusca', 39.2675, -8.3766),
+    ('Santarém', 'Constância', 39.4222, -8.2927),
+    ('Santarém', 'Coruche', 38.9364, -8.4269),
+    ('Santarém', 'Entroncamento', 39.466, -8.4776),
+    ('Santarém', 'Ferreira do Zêzere', 39.7239, -8.329),
+    ('Santarém', 'Golegã', 39.3881, -8.5129),
+    ('Santarém', 'Mação', 39.6086, -7.9586),
+    ('Santarém', 'Ourém', 39.6873, -8.5627),
+    ('Santarém', 'Rio Maior', 39.3505, -8.8923),
+    ('Santarém', 'Salvaterra de Magos', 39.0472, -8.6952),
+    ('Santarém', 'Santarém', 39.3259, -8.7282),
+    ('Santarém', 'Sardoal', 39.562, -8.1381),
+    ('Santarém', 'Tomar', 39.5922, -8.3745),
+    ('Santarém', 'Torres Novas', 39.5146, -8.562),
+    ('Santarém', 'Vila Nova da Barquinha', 39.484, -8.3974),
+    ('Setúbal', 'Alcácer do Sal', 38.3657, -8.4762),
+    ('Setúbal', 'Alcochete', 38.7488, -8.9207),
+    ('Setúbal', 'Almada', 38.6194, -9.1957),
+    ('Setúbal', 'Barreiro', 38.634, -9.046),
+    ('Setúbal', 'Grândola', 38.2644, -8.5755),
+    ('Setúbal', 'Moita', 38.649, -8.9977),
+    ('Setúbal', 'Montijo', 38.7451, -8.7704),
+    ('Setúbal', 'Palmela', 38.6269, -8.8192),
+    ('Setúbal', 'Santiago do Cacém', 37.9382, -8.5594),
+    ('Setúbal', 'Seixal', 38.5983, -9.1131),
+    ('Setúbal', 'Sesimbra', 38.4962, -9.1203),
+    ('Setúbal', 'Setúbal', 38.5173, -8.8935),
+    ('Setúbal', 'Sines', 37.9271, -8.786),
+    ('Viana do Castelo', 'Arcos de Valdevez', 41.9047, -8.3614),
+    ('Viana do Castelo', 'Caminha', 41.8491, -8.7735),
+    ('Viana do Castelo', 'Melgaço', 42.039, -8.2126),
+    ('Viana do Castelo', 'Monção', 42.0281, -8.4182),
+    ('Viana do Castelo', 'Paredes de Coura', 41.9134, -8.582),
+    ('Viana do Castelo', 'Ponte da Barca', 41.8057, -8.3208),
+    ('Viana do Castelo', 'Ponte de Lima', 41.747, -8.5806),
+    ('Viana do Castelo', 'Valença', 41.992, -8.6056),
+    ('Viana do Castelo', 'Viana do Castelo', 41.718, -8.7616),
+    ('Viana do Castelo', 'Vila Nova de Cerveira', 41.9187, -8.7117),
+    ('Vila Real', 'Alijó', 41.2916, -7.4829),
+    ('Vila Real', 'Boticas', 41.6869, -7.7403),
+    ('Vila Real', 'Chaves', 41.7306, -7.4067),
+    ('Vila Real', 'Mesão Frio', 41.1606, -7.8674),
+    ('Vila Real', 'Mondim de Basto', 41.3972, -7.8849),
+    ('Vila Real', 'Montalegre', 41.757, -7.8495),
+    ('Vila Real', 'Murça', 41.4259, -7.4515),
+    ('Vila Real', 'Peso da Régua', 41.1918, -7.7711),
+    ('Vila Real', 'Ribeira de Pena', 41.528, -7.807),
+    ('Vila Real', 'Sabrosa', 41.2843, -7.5948),
+    ('Vila Real', 'Santa Marta de Penaguião', 41.2233, -7.8197),
+    ('Vila Real', 'Valpaços', 41.612, -7.3509),
+    ('Vila Real', 'Vila Pouca de Aguiar', 41.5154, -7.628),
+    ('Vila Real', 'Vila Real', 41.3006, -7.7608),
+    ('Viseu', 'Armamar', 41.091, -7.6869),
+    ('Viseu', 'Carregal do Sal', 40.4593, -7.9858),
+    ('Viseu', 'Castro Daire', 40.9067, -7.9413),
+    ('Viseu', 'Cinfães', 41.0328, -8.107),
+    ('Viseu', 'Lamego', 41.0717, -7.8228),
+    ('Viseu', 'Mangualde', 40.5887, -7.7293),
+    ('Viseu', 'Moimenta da Beira', 40.9563, -7.6442),
+    ('Viseu', 'Mortágua', 40.4198, -8.2585),
+    ('Viseu', 'Nelas', 40.5224, -7.846),
+    ('Viseu', 'Oliveira de Frades', 40.6838, -8.2316),
+    ('Viseu', 'Penalva do Castelo', 40.6753, -7.6596),
+    ('Viseu', 'Penedono', 40.9873, -7.3934),
+    ('Viseu', 'Resende', 41.0749, -7.939),
+    ('Viseu', 'Santa Comba Dão', 40.3993, -8.1159),
+    ('Viseu', 'São João da Pesqueira', 41.107, -7.4302),
+    ('Viseu', 'São Pedro do Sul', 40.8329, -8.0913),
+    ('Viseu', 'Sátão', 40.7779, -7.6731),
+    ('Viseu', 'Sernancelhe', 40.9172, -7.5174),
+    ('Viseu', 'Tabuaço', 41.0899, -7.5575),
+    ('Viseu', 'Tarouca', 41.0176, -7.7552),
+    ('Viseu', 'Tondela', 40.5443, -8.1338),
+    ('Viseu', 'Vila Nova de Paiva', 40.8564, -7.7778),
+    ('Viseu', 'Viseu', 40.6892, -7.9253),
+    ('Viseu', 'Vouzela', 40.6754, -8.1408),
+]
+
+# Zona de avisos do IPMA de cada distrito (as ilhas ainda não têm).
+ZONA_AVISO_IPMA_POR_DISTRITO = {
+    "Aveiro": "AVR", "Beja": "BJA", "Braga": "BRG", "Bragança": "BGC", "Castelo Branco": "CBO",
+    "Coimbra": "CBR", "Évora": "EVR", "Faro": "FAR", "Guarda": "GDA", "Leiria": "LRA",
+    "Lisboa": "LSB", "Portalegre": "PTG", "Porto": "PTO", "Santarém": "STM", "Setúbal": "STB",
+    "Viana do Castelo": "VCT", "Vila Real": "VRL", "Viseu": "VIS",
+}
+
+# Aeroportos com observações (METAR) para a medição "Agora"
+ESTACOES_METAR = [
+    ("LPPT", 38.774, -9.134), ("LPPR", 41.248, -8.681), ("LPFR", 37.014, -7.966),
+    ("LPBJ", 38.079, -7.932), ("LPMA", 32.698, -16.774), ("LPPS", 33.073, -16.350),
+    ("LPPD", 37.741, -25.698), ("LPLA", 38.762, -27.091), ("LPHR", 38.520, -28.716),
+]
+DISTANCIA_MAXIMA_AEROPORTO_KM = 40
+
+
+def distancia_km(latitude_a, longitude_a, latitude_b, longitude_b):
+    """Distância em linha reta entre dois pontos (fórmula de haversine)."""
+    raio_terra_km = 6371.0
+    diferenca_latitude = math.radians(latitude_b - latitude_a)
+    diferenca_longitude = math.radians(longitude_b - longitude_a)
+    parcela = (math.sin(diferenca_latitude / 2) ** 2 + math.cos(math.radians(latitude_a))
+               * math.cos(math.radians(latitude_b)) * math.sin(diferenca_longitude / 2) ** 2)
+    return 2 * raio_terra_km * math.asin(math.sqrt(parcela))
+
+
+def estacao_metar_mais_proxima(latitude, longitude):
+    """Código do aeroporto mais próximo, ou "" se nenhum estiver a menos de 40 km."""
+    codigo, distancia = min(((codigo_estacao, distancia_km(latitude, longitude, latitude_estacao, longitude_estacao))
+                             for codigo_estacao, latitude_estacao, longitude_estacao in ESTACOES_METAR),
+                            key=lambda estacao: estacao[1])
+    return codigo if distancia <= DISTANCIA_MAXIMA_AEROPORTO_KM else ""
+
+
+def lista_de_distritos():
+    nomes = sorted({distrito for distrito, _, _, _ in CONCELHOS_PORTUGAL}, key=sem_acentos)
+    ilhas = [nome for nome in ("Madeira", "Açores") if nome in nomes]
+    return [nome for nome in nomes if nome not in ilhas] + ilhas
+
+
+def sem_acentos(texto):
+    import unicodedata
+    return "".join(caracter for caracter in unicodedata.normalize("NFD", texto)
+                   if unicodedata.category(caracter) != "Mn").lower()
+
+
+def procurar_localidades(texto, distrito=None):
+    """Localidades com este nome (Open-Meteo Geocoding), num distrito ou em todo o país."""
+    parametros = urllib.parse.urlencode({"name": texto, "count": 30, "language": "pt",
+                                         "countryCode": "PT", "format": "json"})
+    resposta = pedir_json(f"https://geocoding-api.open-meteo.com/v1/search?{parametros}")
+    distritos_conhecidos = lista_de_distritos()
+    localidades = []
+    for resultado in resposta.get("results") or []:
+        regiao = (resultado.get("admin1") or "").replace("Distrito de ", "")
+        distrito_encontrado = next((nome for nome in distritos_conhecidos
+                                    if sem_acentos(nome) == sem_acentos(regiao)), None)
+        if distrito_encontrado is None or (distrito and distrito_encontrado != distrito):
+            continue
+        partes_descricao = []
+        for parte in (resultado.get("admin3"), resultado.get("admin2"), None if distrito else distrito_encontrado):
+            if parte and parte not in partes_descricao:
+                partes_descricao.append(parte)
+        localidades.append({"nome": resultado["name"], "distrito": distrito_encontrado,
+                            "descricao": " · ".join(partes_descricao),
+                            "latitude": resultado["latitude"], "longitude": resultado["longitude"]})
+    return localidades
+
+
+def configurar_local(config, nome, distrito, latitude, longitude):
+    """Muda a localidade e ajusta os avisos do IPMA e o aeroporto a essa zona."""
+    config.update({
+        "nome_local": nome, "distrito": distrito,
+        "latitude": round(latitude, 4), "longitude": round(longitude, 4),
+        "area_aviso_ipma": ZONA_AVISO_IPMA_POR_DISTRITO.get(distrito, ""),
+        "estacao_metar": estacao_metar_mais_proxima(latitude, longitude),
+        "accuweather_location_key": "",   # a chave AccuWeather era da localidade anterior
+    })
 
 
 def juntar_fontes(dias_accuweather, dias_open_meteo):
@@ -1106,22 +1504,38 @@ def executar_widget():
     # --- arrastar e clicar
     arrasto = {"desvio_x": 0, "desvio_y": 0, "inicio_x": -99, "inicio_y": -99}
 
+    def e_controlo_de_escolha(elemento):
+        return isinstance(elemento, (tk.Entry, tk.Listbox))
+
     def iniciar_arrasto(evento):
+        if e_controlo_de_escolha(evento.widget):
+            arrasto["inicio_x"] = arrasto["inicio_y"] = None
+            return
         arrasto["desvio_x"] = evento.x_root - janela.winfo_x()
         arrasto["desvio_y"] = evento.y_root - janela.winfo_y()
         arrasto["inicio_x"], arrasto["inicio_y"] = evento.x_root, evento.y_root
 
     def arrastar(evento):
+        if arrasto["inicio_x"] is None:
+            return
         janela.geometry(f"+{evento.x_root - arrasto['desvio_x']}+{evento.y_root - arrasto['desvio_y']}")
 
     def terminar_arrasto(evento):
+        if arrasto["inicio_x"] is None or e_controlo_de_escolha(evento.widget):
+            return
         foi_clique = (abs(evento.x_root - arrasto["inicio_x"]) <= 3
                       and abs(evento.y_root - arrasto["inicio_y"]) <= 3)
         if foi_clique:
             if estado_vista["em_animacao"]:
                 return
+            if estado_vista["escolha"] is not None:
+                if getattr(evento.widget, "e_voltar_da_escolha", False):
+                    voltar_na_escolha()
+                return
             if estado_vista["dia_em_detalhe"] is not None:
                 deslizar_para(None)  # no detalhe, qualquer clique volta aos 5 dias
+            elif evento.widget is estado_vista["titulo"]:
+                abrir_escolha_local()   # "‹ 📍 localidade": escolher outra
             else:
                 indice_dia = getattr(evento.widget, "indice_dia", None)
                 if indice_dia is not None:
@@ -1267,6 +1681,8 @@ def executar_widget():
         "dias": [],
         "titulo": None,
         "largura_area": 0,
+        # ecrã de escolha da localidade: None = fechado; senão {"distrito": None ou nome}
+        "escolha": None,
     }
 
     def construir_detalhe(area_vistas, dia):
@@ -1339,7 +1755,7 @@ def executar_widget():
         if titulo is None:
             return
         if estado_vista["dia_em_detalhe"] is None:
-            titulo.config(text=f"📍 {config['nome_local']}", cursor="", image="")
+            titulo.config(text=f"‹  📍 {config['nome_local']}", cursor="hand2", image="")
         else:
             indice_dia = estado_vista["dia_em_detalhe"]
             dia = estado_vista["dias"][indice_dia]
@@ -1393,11 +1809,174 @@ def executar_widget():
     # --- desenhar tudo
     ETIQUETAS_LINHAS_GRELHA = ["", "", "°C", "Vento (raj.)", "Chuva"]
 
+    # --- ecrã de escolha da localidade (como na app web): distritos, concelhos e pesquisa
+    TEXTO_SUGESTAO_PESQUISA = {None: "Procurar localidade em todo o país…",
+                               "distrito": "Procurar freguesia ou localidade…"}
+    pesquisa = {"temporizador": None, "itens": []}
+
+    def abrir_escolha_local():
+        esconder_dica()
+        estado_vista["escolha"] = {"distrito": None}
+        estado_vista["dia_em_detalhe"] = None
+        desenhar()
+
+    def voltar_na_escolha():
+        escolha = estado_vista["escolha"]
+        if escolha["distrito"] is not None:
+            escolha["distrito"] = None
+            desenhar()
+        elif config.get("ja_escolheu_local"):
+            estado_vista["escolha"] = None   # volta à previsão sem mudar nada
+            desenhar()
+
+    def preencher_lista(itens):
+        """itens: lista de (texto, acao) com acao = ("distrito", nome) / ("local", dados)."""
+        pesquisa["itens"] = itens
+        lista = estado_vista.get("lista_escolha")
+        if lista is None or not lista.winfo_exists():
+            return
+        lista.delete(0, "end")
+        for texto, _acao in itens:
+            lista.insert("end", texto)
+
+    def itens_iniciais():
+        distrito = estado_vista["escolha"]["distrito"]
+        if distrito is None:
+            return [(nome, ("distrito", nome)) for nome in lista_de_distritos()]
+        concelhos = sorted((concelho for concelho in CONCELHOS_PORTUGAL if concelho[0] == distrito),
+                           key=lambda concelho: sem_acentos(concelho[1]))
+        return [(nome, ("local", {"nome": nome, "distrito": distrito_concelho,
+                                  "latitude": latitude, "longitude": longitude}))
+                for distrito_concelho, nome, latitude, longitude in concelhos]
+
+    def ao_escrever_pesquisa(_evento=None):
+        if pesquisa["temporizador"] is not None:
+            janela.after_cancel(pesquisa["temporizador"])
+            pesquisa["temporizador"] = None
+        campo = estado_vista.get("campo_pesquisa")
+        texto = campo.get().strip() if campo is not None and getattr(campo, "tem_texto", False) else ""
+        if len(texto) < 3:
+            preencher_lista(itens_iniciais())
+            return
+        distrito = estado_vista["escolha"]["distrito"]
+
+        def procurar_em_segundo_plano():
+            try:
+                localidades = procurar_localidades(texto, distrito)
+                resultados_dos_pedidos.put({"resultados_pesquisa": localidades, "texto": texto})
+            except Exception as erro:
+                registar(f"[pesquisa] falhou ({erro})")
+                resultados_dos_pedidos.put({"resultados_pesquisa": None, "texto": texto})
+
+        def iniciar_pesquisa():
+            pesquisa["temporizador"] = None
+            preencher_lista([("A procurar…", None)])
+            threading.Thread(target=procurar_em_segundo_plano, daemon=True).start()
+        pesquisa["temporizador"] = janela.after(500, iniciar_pesquisa)
+
+    def mostrar_resultados_pesquisa(resultado):
+        campo = estado_vista.get("campo_pesquisa")
+        if estado_vista["escolha"] is None or campo is None or not campo.winfo_exists():
+            return
+        if campo.get().strip() != resultado["texto"]:
+            return   # entretanto escreveu outra coisa
+        localidades = resultado["resultados_pesquisa"]
+        if localidades is None:
+            preencher_lista([("Não consegui procurar. Há internet?", None)])
+        elif not localidades:
+            preencher_lista([("Nada encontrado.", None)])
+        else:
+            preencher_lista([(f"{local['nome']}  —  {local['descricao']}", ("local", local))
+                             for local in localidades])
+
+    def ao_escolher_da_lista(_evento=None):
+        lista = estado_vista.get("lista_escolha")
+        selecao = lista.curselection() if lista is not None else ()
+        if not selecao or selecao[0] >= len(pesquisa["itens"]):
+            return
+        _texto, acao = pesquisa["itens"][selecao[0]]
+        if acao is None:
+            return
+        tipo, valor = acao
+        if tipo == "distrito":
+            estado_vista["escolha"]["distrito"] = valor
+            desenhar()
+            return
+        configurar_local(config, valor["nome"], valor["distrito"], valor["latitude"], valor["longitude"])
+        config["ja_escolheu_local"] = True
+        gravar_json(CAMINHO_CONFIG, config)
+        registar(f"[local] escolhido {valor['nome']} ({valor['distrito']}); avisos "
+                 f"{config['area_aviso_ipma'] or '—'}, aeroporto {config['estacao_metar'] or '—'}")
+        # a previsão guardada era da localidade anterior
+        cache.clear()
+        cache["versao"] = VERSAO_CACHE
+        gravar_json(CAMINHO_CACHE, cache)
+        estado_vista["escolha"] = None
+        desenhar()
+        threading.Thread(target=pedir_previsoes, daemon=True).start()
+        threading.Thread(target=pedir_observacao, daemon=True).start()
+
+    def desenhar_escolha_local():
+        distrito = estado_vista["escolha"]["distrito"]
+        pode_voltar = distrito is not None or config.get("ja_escolheu_local")
+        linha_titulo = tk.Frame(corpo, bg=COR_FUNDO)
+        linha_titulo.pack(fill="x", pady=(0, 6))
+        titulo = tk.Label(linha_titulo, text=("‹  " if pode_voltar else "") + (distrito or "Onde queres ver o tempo?"),
+                          bg=COR_FUNDO, fg=COR_TEXTO, font=(TIPO_LETRA, 10, "bold"), anchor="w",
+                          cursor="hand2" if pode_voltar else "")
+        titulo.e_voltar_da_escolha = pode_voltar
+        titulo.pack(side="left")
+        estado_vista["titulo"] = titulo
+        estado_vista["tela_dica"] = None
+
+        sugestao = TEXTO_SUGESTAO_PESQUISA["distrito" if distrito else None]
+        campo = tk.Entry(corpo, bg=COR_FUNDO_HOJE, fg=COR_TEXTO_APAGADO, insertbackground=COR_TEXTO,
+                         relief="flat", font=(TIPO_LETRA, 10), width=34)
+        campo.insert(0, sugestao)
+        campo.tem_texto = False
+        campo.pack(fill="x", ipady=4, pady=(0, 6))
+
+        def ao_entrar_no_campo(_evento=None):
+            campo.focus_force()
+            if not campo.tem_texto:
+                campo.delete(0, "end")
+                campo.config(fg=COR_TEXTO)
+                campo.tem_texto = True
+
+        def ao_sair_do_campo(_evento=None):
+            if campo.tem_texto and not campo.get().strip():
+                campo.tem_texto = False
+                campo.config(fg=COR_TEXTO_APAGADO)
+                campo.insert(0, sugestao)
+        campo.bind("<Button-1>", ao_entrar_no_campo)
+        campo.bind("<FocusIn>", ao_entrar_no_campo)
+        campo.bind("<FocusOut>", ao_sair_do_campo)
+        campo.bind("<KeyRelease>", ao_escrever_pesquisa)
+        estado_vista["campo_pesquisa"] = campo
+
+        lista = tk.Listbox(corpo, bg=COR_FUNDO, fg=COR_TEXTO, selectbackground=COR_MARCA,
+                           selectforeground="#ffffff", activestyle="none", relief="flat",
+                           borderwidth=0, highlightthickness=0, font=(TIPO_LETRA, 10),
+                           height=9, width=34, cursor="hand2")
+        lista.pack(fill="both", expand=True)
+        lista.bind("<<ListboxSelect>>", ao_escolher_da_lista)
+        estado_vista["lista_escolha"] = lista
+        preencher_lista(itens_iniciais())
+        if not pode_voltar:
+            dica = "Escolhe o distrito ou escreve o nome da tua terra."
+        else:
+            dica = "Escolhe o concelho ou procura uma freguesia." if distrito else "Escolhe o distrito ou procura."
+        tk.Label(corpo, text=dica, bg=COR_FUNDO, fg=COR_TEXTO_APAGADO,
+                 font=(TIPO_LETRA, 8), anchor="w").pack(fill="x", pady=(6, 0))
+
     def desenhar():
         esconder_dica()
         for elemento in corpo.winfo_children():
             elemento.destroy()
         estado_vista["em_animacao"] = False
+        if estado_vista["escolha"] is not None:
+            desenhar_escolha_local()
+            return
 
         linha_titulo = tk.Frame(corpo, bg=COR_FUNDO)
         linha_titulo.pack(fill="x", pady=(0, 4))
@@ -1571,7 +2150,8 @@ def executar_widget():
 
     # --- pedidos às fontes (em segundo plano, para a janela não congelar)
     def pedir_previsoes():
-        resultado = {"atualizado_em": datetime.datetime.now().strftime("%d/%m %H:%M")}
+        resultado = {"atualizado_em": datetime.datetime.now().strftime("%d/%m %H:%M"),
+                     "local_do_pedido": config["nome_local"]}
         for fonte_previsao, funcao_obter in (("accuweather", obter_accuweather),
                                              ("open_meteo", obter_open_meteo)):
             inicio_pedido = datetime.datetime.now()
@@ -1594,9 +2174,10 @@ def executar_widget():
         resultados_dos_pedidos.put(resultado)
 
     def pedir_avisos():
+        local_do_pedido = config["nome_local"]
         try:
             avisos = obter_avisos_ipma(config)
-            resultados_dos_pedidos.put({"avisos_ipma": {"avisos": avisos}})
+            resultados_dos_pedidos.put({"avisos_ipma": {"avisos": avisos}, "local_do_pedido": local_do_pedido})
             registar(f"[avisos] IPMA: ok, {len(avisos)} aviso(s) ativo(s) em {config['area_aviso_ipma']}")
         except Exception as erro:
             registar(f"[avisos] IPMA falhou ({erro}); ficam os últimos")
@@ -1604,13 +2185,22 @@ def executar_widget():
     def pedir_observacao():
         threading.Thread(target=pedir_avisos, daemon=True).start()
         try:
-            resultados_dos_pedidos.put({"observacao_aeroporto": {"medicao": obter_metar(config)}})
+            local_do_pedido = config["nome_local"]
+            resultados_dos_pedidos.put({"observacao_aeroporto": {"medicao": obter_metar(config)},
+                                        "local_do_pedido": local_do_pedido})
         except Exception as erro:
             registar(f"[aeroporto] medição falhou ({erro}); fica a última")
 
     def verificar_resultados():
         try:
             resultado = resultados_dos_pedidos.get_nowait()
+            if "resultados_pesquisa" in resultado:
+                mostrar_resultados_pesquisa(resultado)
+                janela.after(100, verificar_resultados)
+                return
+            if resultado.pop("local_do_pedido", config["nome_local"]) != config["nome_local"]:
+                janela.after(100, verificar_resultados)   # pedido feito antes de mudar de local
+                return
             if resultado.get("atualizacao_instalada"):
                 reiniciar_widget()
                 janela.destroy()
@@ -1621,7 +2211,8 @@ def executar_widget():
             cache.update(resultado)
             cache["versao"] = VERSAO_CACHE
             gravar_json(CAMINHO_CACHE, cache)
-            desenhar()
+            if estado_vista["escolha"] is None:   # não apagar o que se está a escrever
+                desenhar()
         except queue.Empty:
             pass
         janela.after(500, verificar_resultados)
@@ -1651,6 +2242,13 @@ def executar_widget():
     def pedir_observacao_periodica():  # o aeroporto publica de 30 em 30 min
         threading.Thread(target=pedir_observacao, daemon=True).start()
         janela.after(15 * 60 * 1000, pedir_observacao_periodica)
+
+    # --- primeira vez (sem localidade guardada): começa pela escolha da localidade
+    configuracao_guardada = ler_json(CAMINHO_CONFIG, {})
+    if not isinstance(configuracao_guardada, dict) or "nome_local" not in configuracao_guardada:
+        estado_vista["escolha"] = {"distrito": None}
+    elif "ja_escolheu_local" not in config:
+        config["ja_escolheu_local"] = True   # quem já usava o widget pode voltar atrás
 
     # --- posição inicial: a guardada, se ainda estiver dentro do(s) ecrã(s)
     desenhar()
