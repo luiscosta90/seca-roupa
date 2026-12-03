@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.24"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.25"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -528,9 +528,11 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
     if motivos is None:
         return "As horas de sol deste dia já passaram.", ""
     nota = f"{arredondar_score(periodo['score'])}/10" if periodo and periodo.get("score") is not None else "0/10"
-    janela = f" · {periodo['hora_inicio']}h–{periodo['hora_fim']}h" if periodo else ""
+    # a sugestão vem primeiro (o que fazer); o porquê fica na frase a seguir
+    sugestao = (f"Estende às {periodo['hora_inicio']}h, recolhe até às {periodo['hora_fim']}h · {nota}"
+                if periodo else "")
     if indice_dia == indice_melhor:
-        return (f"Melhor dia para estender · {nota}{janela}",
+        return (f"{sugestao}",
                 explicacao_melhor_dia(dias, indice_melhor).replace("👕 ", "", 1))
     if periodo and periodo.get("dia_bom") and indice_melhor is not None:
         melhor_dia = dias[indice_melhor]
@@ -559,9 +561,11 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
                 diferencas.append(((melhor["horas"] - periodo["horas"]) / 2,
                                    f"menos horas secas seguidas ({periodo['horas']}h contra {melhor['horas']}h)"))
             diferencas.sort(key=lambda diferenca: -diferenca[0])
-            frase = (f"Seca, mas mais devagar do que {melhor_dia['nome_dia']}:\n{diferencas[0][1]}."
+            frase = (f"Seca mais devagar do que {melhor_dia['nome_dia']}: {diferencas[0][1]}."
                      if diferencas else f"Seca bem, só um pouco mais devagar do que {melhor_dia['nome_dia']}.")
-        return f"Dá para estender · {nota}{janela}", frase
+            if indice_melhor > indice_dia:
+                frase += f" Se puderes, espera por {melhor_dia['nome_dia']}."
+        return f"✓ {sugestao}", frase
     # não recomendado: o motivo principal
     horas_com_chuva = motivos["horas_com_chuva"]
     if len(horas_com_chuva) >= 2 or (not periodo and horas_com_chuva):
@@ -574,7 +578,9 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
         frase = f"Só {periodo['horas'] if periodo else 0}h secas seguidas: não chega para secar."
     else:
         frase = "A roupa seca devagar: pouco sol direto e ar húmido."
-    return f"Não recomendado · {nota}", frase
+    if indice_melhor is not None:
+        frase += f" Melhor dia: {dias[indice_melhor]['nome_dia']}."
+    return f"✗ Melhor não estender · {nota}", frase
 
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
