@@ -121,7 +121,7 @@
     .blocos img { width: 1.9rem; height: 1.9rem; vertical-align: middle; }
     .blocos .passado { opacity: 0.45; }
     .nevoeiro { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-    .nota-nevoeiro { margin-top: 0.5rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); color: var(--texto); font-size: 0.85rem; }
+    .nota-nevoeiro { margin: 0.2rem 0 0.4rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); color: var(--texto); font-size: 0.85rem; }
     html[data-tema="escuro"] .nota-nevoeiro { background: rgba(255,255,255,0.05); }
 
     .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
@@ -150,7 +150,7 @@
   const SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.5";
+  const VERSAO_APP = "web 1.6";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -548,7 +548,6 @@
       <div class="resumo-secagem">${resumo}</div>
       ${textoAvisos ? `<div class="avisos-do-dia">${textoAvisos}</div>` : ""}
       <table class="blocos"><tr><th>Hora</th><th></th><th>°C</th><th>Vento (raj.)</th><th>Chuva</th></tr>${linhasBlocos}</table>
-      <p class="nota-nevoeiro" hidden></p>
     </div>`;
   }
 
@@ -619,11 +618,17 @@
     else if (acao === "distrito") mostrarEcra("concelhos", valor);
     else if (acao === "atualizar") atualizarPrevisao();
     else if (acao === "nevoeiro") {
-      const nota = alvo.closest(".detalhe").querySelector(".nota-nevoeiro");
-      const mesmaExplicacao = !nota.hidden && nota.dataset.valor === valor;
-      nota.hidden = mesmaExplicacao;
-      nota.dataset.valor = valor;
-      nota.textContent = `🌫️ ${valor}`;
+      // a explicação aparece logo por baixo da linha tocada; novo toque esconde-a
+      const linhaTocada = alvo.closest("tr");
+      const explicacaoAberta = linhaTocada.nextElementSibling?.classList.contains("linha-nevoeiro");
+      alvo.closest(".blocos").querySelectorAll(".linha-nevoeiro").forEach((linha) => linha.remove());
+      if (!explicacaoAberta) {
+        const linhaExplicacao = document.createElement("tr");
+        linhaExplicacao.className = "linha-nevoeiro";
+        linhaExplicacao.innerHTML = `<td colspan="5"><p class="nota-nevoeiro">🌫️ ${escaparTexto(valor)}</p></td>`;
+        linhaTocada.after(linhaExplicacao);
+        linhaExplicacao.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     }
     else if (acao === "dia") { estado.diaAberto = estado.diaAberto === valor ? null : valor; desenharPrevisao(); }
     else if (acao === "localidade") escolherLocal(estado.resultadosPesquisa[Number(valor)]);
