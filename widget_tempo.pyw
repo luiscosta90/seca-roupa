@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.22"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.23"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1036,7 +1036,8 @@ def executar_widget():
             posicao_x += imagem.width() - margem_transparente
 
     # linha fina da cor da marca no topo (o único toque de laranja)
-    tk.Frame(janela, bg=COR_MARCA, height=2).pack(fill="x")
+    # (afastada dos cantos, para acabar onde começa o arredondado do Windows 11)
+    tk.Frame(janela, bg=COR_MARCA, height=3).pack(fill="x", padx=int(8 * escala_ecra))
     corpo = tk.Frame(janela, bg=COR_FUNDO, padx=12, pady=8)
     corpo.pack()
 
@@ -1152,48 +1153,53 @@ def executar_widget():
         janela_principal.bind("<ButtonRelease-1>", terminar_arrasto)
         janela_principal.bind("<Button-3>", lambda evento: menu.tk_popup(evento.x_root, evento.y_root))
 
-    # --- dica ao passar o rato
-    dica_aberta = {"janela": None}
+    # --- dica ao passar o rato: aparece numa linha, no espaço livre ao lado do título.
+    # Se não couber, o texto desliza da direita para a esquerda (como um letreiro).
+    dica_aberta = {"texto": None, "posicao_x": 0, "largura_texto": 0, "animacao": None}
+    VELOCIDADE_LETREIRO_MS = 25      # 1 píxel a cada 25 ms
+    PAUSA_LETREIRO_MS = 1200         # pausa no início e no fim do texto
 
-    def mostrar_dica(evento, texto):
-        """Mostra a dica no espaço livre à direita do título, a crescer para cima, para não
-        tapar a previsão. Se não houver espaço por cima do widget, cresce para baixo."""
+    def mostrar_dica(_evento, texto):
         esconder_dica()
-        titulo = estado_vista["titulo"]
-        janela_dica = tk.Toplevel(janela)
-        janela_dica.overrideredirect(True)
-        janela_dica.attributes("-topmost", True)
-        # onde acaba o texto (e a t-shirt) do título
-        fim_do_titulo = tkfont.Font(font=titulo.cget("font")).measure(titulo.cget("text"))
-        if titulo.cget("image"):
-            fim_do_titulo += tamanho_tshirt + 4
-        inicio_x = titulo.winfo_rootx() + fim_do_titulo + 12
-        limite_direito = janela.winfo_rootx() + janela.winfo_width()
-        largura_minima = int(220 * escala_ecra)
-        tapa_o_titulo = limite_direito - inicio_x < largura_minima   # nome do local muito comprido
-        if tapa_o_titulo:
-            inicio_x = max(janela.winfo_rootx(), limite_direito - largura_minima)
-        tk.Label(janela_dica, text=texto, bg=COR_DICA, fg=COR_TEXTO, font=(TIPO_LETRA, 9),
-                 padx=6, pady=3, justify="left", wraplength=limite_direito - inicio_x - 12).pack()
-        janela_dica.update_idletasks()
-        posicao_x = max(inicio_x, limite_direito - janela_dica.winfo_reqwidth())
-        altura_dica = janela_dica.winfo_reqheight()
-        if tapa_o_titulo:
-            # por cima do widget, para não ficar debaixo do rato (piscaria)
-            posicao_y = titulo.winfo_rooty() - altura_dica - 2
-            if posicao_y < 0:
-                posicao_y = janela.winfo_rooty() + janela.winfo_height() + 2
-        else:
-            posicao_y = titulo.winfo_rooty() + titulo.winfo_height() - altura_dica
-            if posicao_y < 0:   # widget encostado ao topo do ecrã: cresce para baixo
-                posicao_y = titulo.winfo_rooty()
-        janela_dica.geometry(f"+{posicao_x}+{posicao_y}")
-        dica_aberta["janela"] = janela_dica
+        tela = estado_vista.get("tela_dica")
+        if tela is None or not tela.winfo_exists():
+            return
+        texto_numa_linha = "  ·  ".join(parte.strip() for parte in texto.split("\n") if parte.strip())
+        dica_aberta["texto"] = tela.create_text(0, tela.winfo_height() // 2, text=texto_numa_linha,
+                                                anchor="w", fill=COR_TEXTO, font=(TIPO_LETRA, 9))
+        caixa = tela.bbox(dica_aberta["texto"])
+        dica_aberta["largura_texto"] = caixa[2] - caixa[0] if caixa else 0
+        dica_aberta["posicao_x"] = 0
+        if dica_aberta["largura_texto"] > tela.winfo_width():
+            dica_aberta["animacao"] = janela.after(PAUSA_LETREIRO_MS, deslizar_dica)
+
+    def deslizar_dica():
+        tela = estado_vista.get("tela_dica")
+        if dica_aberta["texto"] is None or tela is None or not tela.winfo_exists():
+            return
+        posicao_final = tela.winfo_width() - dica_aberta["largura_texto"]
+        if dica_aberta["posicao_x"] <= posicao_final:
+            # chegou ao fim: pausa e recomeça do início
+            def recomecar():
+                if dica_aberta["texto"] is None:
+                    return
+                tela.move(dica_aberta["texto"], -dica_aberta["posicao_x"], 0)
+                dica_aberta["posicao_x"] = 0
+                dica_aberta["animacao"] = janela.after(PAUSA_LETREIRO_MS, deslizar_dica)
+            dica_aberta["animacao"] = janela.after(PAUSA_LETREIRO_MS, recomecar)
+            return
+        tela.move(dica_aberta["texto"], -1, 0)
+        dica_aberta["posicao_x"] -= 1
+        dica_aberta["animacao"] = janela.after(VELOCIDADE_LETREIRO_MS, deslizar_dica)
 
     def esconder_dica(_evento=None):
-        if dica_aberta["janela"] is not None:
-            dica_aberta["janela"].destroy()
-            dica_aberta["janela"] = None
+        if dica_aberta["animacao"] is not None:
+            janela.after_cancel(dica_aberta["animacao"])
+            dica_aberta["animacao"] = None
+        tela = estado_vista.get("tela_dica")
+        if dica_aberta["texto"] is not None and tela is not None and tela.winfo_exists():
+            tela.delete(dica_aberta["texto"])
+        dica_aberta["texto"] = None
 
     def cor_do_vento(nos):
         if nos is None:
@@ -1344,9 +1350,15 @@ def executar_widget():
             elemento.destroy()
         estado_vista["em_animacao"] = False
 
-        estado_vista["titulo"] = tk.Label(corpo, text="", bg=COR_FUNDO, fg=COR_TEXTO,
+        linha_titulo = tk.Frame(corpo, bg=COR_FUNDO)
+        linha_titulo.pack(fill="x", pady=(0, 4))
+        estado_vista["titulo"] = tk.Label(linha_titulo, text="", bg=COR_FUNDO, fg=COR_TEXTO,
                                           font=(TIPO_LETRA, 10, "bold"), anchor="w")
-        estado_vista["titulo"].pack(fill="x", pady=(0, 4))
+        estado_vista["titulo"].pack(side="left")
+        # espaço livre ao lado do título, onde aparecem as dicas
+        estado_vista["tela_dica"] = tk.Canvas(linha_titulo, bg=COR_FUNDO, highlightthickness=0,
+                                              width=1, height=int(18 * escala_ecra))
+        estado_vista["tela_dica"].pack(side="left", fill="x", expand=True, padx=(12, 0))
 
         dias_accuweather = dias_da_cache(cache, "accuweather")
         dias_open_meteo = dias_da_cache(cache, "open_meteo")
