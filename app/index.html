@@ -154,7 +154,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.16";
+  const VERSAO_APP = "web 1.17";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -403,8 +403,9 @@
     const dia = dias[indice], periodo = dia.secagem, motivos = dia.motivos;
     if (!dia.temHorasDeDiaPorVir) return { tipo: "passado", titulo: "As horas de sol deste dia já passaram.", frase: "" };
     const nota = periodo ? `${notaVisivel(dia)}/10` : "0/10";
-    const janela = periodo ? ` · das ${periodo.horaInicio}h às ${periodo.horaFim}h` : "";
-    if (indice === indiceMelhorDia) return { tipo: "melhor", titulo: `👕 Melhor dia · ${nota}${janela}`, frase: explicacaoMelhorDia };
+    // a sugestão vem primeiro (o que fazer); o porquê fica na frase por baixo
+    const sugestao = periodo ? `Estende às ${periodo.horaInicio}h, recolhe até às ${periodo.horaFim}h · ${nota}` : "";
+    if (indice === indiceMelhorDia) return { tipo: "melhor", titulo: `👕 ${sugestao}`, frase: explicacaoMelhorDia };
     if (periodo?.diaBom) {
       const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
       let frase;
@@ -416,10 +417,11 @@
         if (melhor.ventoMedioKmh - periodo.ventoMedioKmh >= 3) diferencas.push({ peso: (melhor.ventoMedioKmh - periodo.ventoMedioKmh) / 5, texto: `menos brisa (${Math.round(periodo.ventoMedioKmh)} km/h contra ${Math.round(melhor.ventoMedioKmh)} km/h)` });
         if (melhor.horas - periodo.horas >= 2) diferencas.push({ peso: (melhor.horas - periodo.horas) / 2, texto: `menos horas secas seguidas (${periodo.horas}h contra ${melhor.horas}h)` });
         diferencas.sort((diferencaA, diferencaB) => diferencaB.peso - diferencaA.peso);
-        frase = diferencas.length ? `Seca, mas mais devagar do que ${melhorDia.nome}: ${diferencas[0].texto}.`
+        frase = diferencas.length ? `Seca mais devagar do que ${melhorDia.nome}: ${diferencas[0].texto}.`
                                   : `Seca bem, só um pouco mais devagar do que ${melhorDia.nome}.`;
+        if (indiceMelhorDia > indice) frase += ` Se puderes, espera por ${melhorDia.nome}.`;
       }
-      return { tipo: "bom", titulo: `✅ Dá para estender · ${nota}${janela}`, frase };
+      return { tipo: "bom", titulo: `✅ ${sugestao}`, frase };
     }
     // não recomendado: o motivo principal
     let frase;
@@ -432,7 +434,8 @@
     } else {
       frase = `A roupa seca devagar: pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`;
     }
-    return { tipo: "mau", titulo: `✗ Não recomendado · ${nota}`, frase };
+    if (indiceMelhorDia !== null) frase += ` Melhor dia: ${dias[indiceMelhorDia].nome}.`;
+    return { tipo: "mau", titulo: `✗ Melhor não estender · ${nota}`, frase };
   }
 
   // ------------------------------------------------------------------ pedidos à internet
