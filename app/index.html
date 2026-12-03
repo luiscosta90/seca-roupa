@@ -151,7 +151,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.7";
+  const VERSAO_APP = "web 1.8";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -308,21 +308,48 @@
       if (!dia.secagem?.diaBom || !dia.temHorasDeDiaPorVir) return;
       if (indiceMelhorDia === null || notaVisivel(dia) > notaVisivel(dias[indiceMelhorDia])) indiceMelhorDia = indice;
     });
-    let explicacaoMelhorDia = "";
-    if (indiceMelhorDia !== null) {
-      const melhor = dias[indiceMelhorDia];
-      const empatados = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem?.diaBom
-        && dia.temHorasDeDiaPorVir && notaVisivel(dia) === notaVisivel(melhor)).map((dia) => dia.nome);
-      explicacaoMelhorDia = empatados.length
-        ? `Nota mais alta (${notaVisivel(melhor)}/10), empatada com ${empatados.join(" e ")}: escolhido o dia mais próximo.`
-        : `Nota mais alta dos 5 dias: ${notaVisivel(melhor)}/10, das ${melhor.secagem.horaInicio}h às ${melhor.secagem.horaFim}h.`;
-    }
+    const explicacaoMelhorDia = indiceMelhorDia === null ? "" : explicarMelhorDia(dias, indiceMelhorDia, notaVisivel);
     const [descricaoAgora, iconeAgora] = descricaoEIcone(resposta.current?.weather_code);
     return {
       dias, indiceMelhorDia, explicacaoMelhorDia, dataHojeIso,
       agora: { temperatura: resposta.current?.temperature_2m, descricao: descricaoAgora,
                icone: resposta.current?.is_day === 0 ? (ICONE_DE_NOITE[iconeAgora] ?? iconeAgora) : iconeAgora },
     };
+  }
+
+  /**
+   * Explica, em linguagem física, porque é que o melhor dia seca melhor: compara-o com o
+   * segundo melhor e destaca os 1 ou 2 fatores com mais diferença (sol, ar seco, brisa, horas).
+   */
+  function explicarMelhorDia(dias, indiceMelhorDia, notaVisivel) {
+    const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
+    const janela = `das ${melhor.horaInicio}h às ${melhor.horaFim}h`;
+    const resumoCondicoes = (periodo) => `sol ${Math.round(periodo.horasDeSol)} h, humidade mín. ${Math.round(periodo.humidadeMinima)} %, brisa ${Math.round(periodo.ventoMedioKmh)} km/h`;
+    const outrosDias = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem && dia.temHorasDeDiaPorVir);
+    const empatados = outrosDias.filter((dia) => dia.secagem.diaBom && notaVisivel(dia) === notaVisivel(melhorDia));
+    if (empatados.length) {
+      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo. ${resumoCondicoes(melhor)[0].toUpperCase()}${resumoCondicoes(melhor).slice(1)}, ${janela}.`;
+    }
+    if (!outrosDias.length) {
+      return `Sol direto ${Math.round(melhor.horasDeSol)} h, humidade mín. ${Math.round(melhor.humidadeMinima)} % e brisa de ${Math.round(melhor.ventoMedioKmh)} km/h, ${janela}.`;
+    }
+    const segundoDia = outrosDias.reduce((melhorAteAgora, dia) => (dia.secagem.score > melhorAteAgora.secagem.score ? dia : melhorAteAgora));
+    const segundo = segundoDia.secagem;
+    const fatores = [];
+    const diferencaSol = melhor.horasDeSol - segundo.horasDeSol;
+    if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: `mais sol direto (${Math.round(melhor.horasDeSol)} h contra ${Math.round(segundo.horasDeSol)} h)` });
+    const diferencaHumidade = segundo.humidadeMinima - melhor.humidadeMinima;
+    if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: `ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)} % contra ${Math.round(segundo.humidadeMinima)} %)` });
+    const diferencaVento = melhor.ventoMedioKmh - segundo.ventoMedioKmh;
+    if (diferencaVento >= 3) fatores.push({ peso: diferencaVento / 5, texto: `mais brisa (${Math.round(melhor.ventoMedioKmh)} km/h contra ${Math.round(segundo.ventoMedioKmh)} km/h)` });
+    const diferencaHoras = melhor.horas - segundo.horas;
+    if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: `mais horas secas seguidas (${melhor.horas} h contra ${segundo.horas} h)` });
+    fatores.sort((fatorA, fatorB) => fatorB.peso - fatorA.peso);
+    if (!fatores.length) {
+      return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto (${resumoCondicoes(melhor)}), ${janela}.`;
+    }
+    const textoFatores = fatores.slice(0, 2).map((fator) => fator.texto).join(" e ");
+    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}, ${janela}.`;
   }
 
   // ------------------------------------------------------------------ pedidos à internet
