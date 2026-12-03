@@ -120,6 +120,9 @@
     .blocos td { padding: 0.1rem 0; }
     .blocos img { width: 1.9rem; height: 1.9rem; vertical-align: middle; }
     .blocos .passado { opacity: 0.45; }
+    .nevoeiro { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .nota-nevoeiro { margin-top: 0.5rem; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); color: var(--texto); font-size: 0.85rem; }
+    html[data-tema="escuro"] .nota-nevoeiro { background: rgba(255,255,255,0.05); }
 
     .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
     .legenda a { color: inherit; }
@@ -147,7 +150,7 @@
   const SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.4";
+  const VERSAO_APP = "web 1.5";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -528,7 +531,12 @@
       const blocoComNevoeiro = dia.horasNevoeiro.some((hora) => hora >= bloco.hora && hora < bloco.hora + 4);
       const probabilidade = bloco.probabilidadeChuva > -Infinity ? bloco.probabilidadeChuva : null;
       let chuva = arredondar(probabilidade, "%");
-      if (blocoComNevoeiro) chuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? "🌫️" : `🌫️ ${chuva}`;
+      if (blocoComNevoeiro) {
+        const textoChuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? "🌫️" : `🌫️ ${chuva}`;
+        const explicacao = `Nevoeiro previsto neste bloco. O ar fica saturado de humidade: a roupa não seca e o chão pode ficar molhado, mesmo sem chover. Probabilidade de chuva: ${chuva}.`;
+        // no computador: dica ao passar o rato (title); no telemóvel: toque mostra a explicação
+        chuva = `<button class="nevoeiro" data-acao="nevoeiro" data-valor="${escaparTexto(explicacao)}" title="${escaparTexto(explicacao)}">${textoChuva}</button>`;
+      }
       return `<tr class="${bloco.jaPassou ? "passado" : ""}">
         <td>${String(bloco.hora).padStart(2, "0")}h</td>
         <td><img src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}"></td>
@@ -540,6 +548,7 @@
       <div class="resumo-secagem">${resumo}</div>
       ${textoAvisos ? `<div class="avisos-do-dia">${textoAvisos}</div>` : ""}
       <table class="blocos"><tr><th>Hora</th><th></th><th>°C</th><th>Vento (raj.)</th><th>Chuva</th></tr>${linhasBlocos}</table>
+      <p class="nota-nevoeiro" hidden></p>
     </div>`;
   }
 
@@ -609,6 +618,13 @@
     else if (acao === "mudar") mostrarEcra("distritos");
     else if (acao === "distrito") mostrarEcra("concelhos", valor);
     else if (acao === "atualizar") atualizarPrevisao();
+    else if (acao === "nevoeiro") {
+      const nota = alvo.closest(".detalhe").querySelector(".nota-nevoeiro");
+      const mesmaExplicacao = !nota.hidden && nota.dataset.valor === valor;
+      nota.hidden = mesmaExplicacao;
+      nota.dataset.valor = valor;
+      nota.textContent = `🌫️ ${valor}`;
+    }
     else if (acao === "dia") { estado.diaAberto = estado.diaAberto === valor ? null : valor; desenharPrevisao(); }
     else if (acao === "localidade") escolherLocal(estado.resultadosPesquisa[Number(valor)]);
     else if (acao === "concelho") {
