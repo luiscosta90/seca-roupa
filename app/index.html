@@ -151,7 +151,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.9";
+  const VERSAO_APP = "web 1.10";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -180,7 +180,7 @@
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[caracter]));
   }
   function arredondar(valor, sufixo = "") {
-    return valor === null || valor === undefined || Number.isNaN(valor) ? "—" : `${Math.round(valor)}${sufixo}`;
+    return typeof valor !== "number" || !Number.isFinite(valor) ? "—" : `${Math.round(valor)}${sufixo}`;
   }
   function semAcentos(texto) {
     return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -246,7 +246,10 @@
       if (hora % 4 === 0) {
         const posicoesDoBloco = [0, 1, 2, 3].map((deslocamento) => posicao + deslocamento)
           .filter((posicaoBloco) => posicaoBloco < horario.time.length);
-        const maximo = (variavel) => Math.max(...posicoesDoBloco.map((p) => valorHorario(variavel, p) ?? -Infinity));
+        const maximo = (variavel) => {
+          const valoresConhecidos = posicoesDoBloco.map((p) => valorHorario(variavel, p)).filter((valor) => valor !== null && valor !== undefined);
+          return valoresConhecidos.length ? Math.max(...valoresConhecidos) : null;
+        };
         let [descricao, icone] = descricaoEIcone(valorHorario("weather_code", posicao));
         if (valorHorario("is_day", posicao) === 0) icone = ICONE_DE_NOITE[icone] ?? icone;
         (blocosPorData[dataIso] ??= []).push({
@@ -571,7 +574,7 @@
       `<p>⚠ <strong>Aviso ${NOME_NIVEL_AVISO[aviso.nivel]}</strong>: ${escaparTexto(aviso.tipo.toLowerCase())}, ${horaDoAviso(aviso.inicio, "0h")}–${horaDoAviso(aviso.fim, "24h")}${aviso.texto ? ` · ${escaparTexto(aviso.texto)}` : ""}</p>`).join("");
     const linhasBlocos = dia.blocos.map((bloco) => {
       const blocoComNevoeiro = dia.horasNevoeiro.some((hora) => hora >= bloco.hora && hora < bloco.hora + 4);
-      const probabilidade = bloco.probabilidadeChuva > -Infinity ? bloco.probabilidadeChuva : null;
+      const probabilidade = bloco.probabilidadeChuva;
       let chuva = arredondar(probabilidade, "%");
       if (blocoComNevoeiro) {
         const textoChuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? "🌫️" : `🌫️ ${chuva}`;
