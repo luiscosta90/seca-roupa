@@ -154,7 +154,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.15";
+  const VERSAO_APP = "web 1.16";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -518,17 +518,49 @@
       .sort((avisoA, avisoB) => GRAVIDADE_AVISO[avisoB.nivel] - GRAVIDADE_AVISO[avisoA.nivel]);
   }
 
-  async function procurarLocalidade(texto, distrito) {
+  /** Procura localidades num distrito ou, sem distrito, em todo o país. */
+  async function procurarLocalidade(texto, distrito = null) {
     const parametros = new URLSearchParams({ name: texto, count: "30", language: "pt", countryCode: "PT", format: "json" });
     const resposta = await pedirJson(`https://geocoding-api.open-meteo.com/v1/search?${parametros}`);
-    const regiaoPretendida = ["Madeira", "Açores"].includes(distrito) ? distrito : `Distrito de ${distrito}`;
+    const distritosConhecidos = distritos();
+    // "Distrito de Lisboa" -> "Lisboa"; "Madeira" e "Açores" ficam iguais
+    const distritoDoResultado = (resultado) => {
+      const regiao = (resultado.admin1 ?? "").replace(/^Distrito de /, "");
+      return distritosConhecidos.find((nome) => semAcentos(nome) === semAcentos(regiao)) ?? null;
+    };
     return (resposta.results ?? [])
-      .filter((resultado) => semAcentos(resultado.admin1 ?? "") === semAcentos(regiaoPretendida))
-      .map((resultado) => ({
-        nome: resultado.name, distrito,
-        descricao: [resultado.admin3, resultado.admin2].filter(Boolean).join(" · "),
+      .map((resultado) => ({ resultado, distritoEncontrado: distritoDoResultado(resultado) }))
+      .filter(({ distritoEncontrado }) => distrito ? distritoEncontrado === distrito : distritoEncontrado !== null)
+      .map(({ resultado, distritoEncontrado }) => ({
+        nome: resultado.name, distrito: distritoEncontrado,
+        descricao: [resultado.admin3, resultado.admin2, distrito ? null : distritoEncontrado]
+          .filter(Boolean).filter((parte, posicao, partes) => partes.indexOf(parte) === posicao).join(" · "),
         latitude: resultado.latitude, longitude: resultado.longitude,
       }));
+  }
+
+  /** Liga o campo de pesquisa: a partir de 3 letras, os resultados substituem a lista. */
+  function ligarPesquisa(idLista, distrito) {
+    document.getElementById("campo-pesquisa").addEventListener("input", (evento) => {
+      clearTimeout(temporizadorPesquisa);
+      const texto = evento.target.value.trim();
+      const zonaResultados = document.getElementById("resultados");
+      const listaNormal = document.getElementById(idLista);
+      if (texto.length < 3) { zonaResultados.innerHTML = ""; listaNormal.hidden = false; return; }
+      temporizadorPesquisa = setTimeout(async () => {
+        zonaResultados.innerHTML = '<p class="nota">A procurar…</p>';
+        try {
+          estado.resultadosPesquisa = await procurarLocalidade(texto, distrito);
+          listaNormal.hidden = true;
+          zonaResultados.innerHTML = estado.resultadosPesquisa.length
+            ? `<ul class="lista">${estado.resultadosPesquisa.map((local, indice) =>
+                `<li><button data-acao="localidade" data-valor="${indice}">${escaparTexto(local.nome)}<small>${escaparTexto(local.descricao)}</small></button></li>`).join("")}</ul>`
+            : `<p class="nota">${distrito ? "Nada encontrado neste distrito." : "Nada encontrado."}</p>`;
+        } catch (erro) {
+          zonaResultados.innerHTML = '<p class="nota">Não consegui procurar. Confirma a ligação à internet.</p>';
+        }
+      }, 500);
+    });
   }
 
   /** Coordenadas da sede do concelho (a lista traz o centro geográfico, que pode cair no mar). */
@@ -601,11 +633,14 @@
     ecra.innerHTML = `
       <div class="cabecalho">
         ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
-        <div class="titulos"><h1>Onde queres ver o tempo?</h1><p>Escolhe o distrito ou a região</p></div>
+        <div class="titulos"><h1>Onde queres ver o tempo?</h1><p>Procura uma localidade ou escolhe o distrito</p></div>
         ${botaoTema()}
       </div>
-      <ul class="lista">${distritos().map((nome) =>
+      <div class="pesquisa"><input id="campo-pesquisa" type="search" placeholder="Procurar localidade em todo o país…" autocomplete="off"></div>
+      <div id="resultados"></div>
+      <ul class="lista" id="lista-distritos">${distritos().map((nome) =>
         `<li><button data-acao="distrito" data-valor="${escaparTexto(nome)}">${escaparTexto(nome)}</button></li>`).join("")}</ul>`;
+    ligarPesquisa("lista-distritos", null);
   }
 
   // ------------------------------------------------------------------ ecrã: concelhos
@@ -622,26 +657,7 @@
       <div id="resultados"></div>
       <ul class="lista" id="lista-concelhos">${concelhos.map((concelho) =>
         `<li><button data-acao="concelho" data-valor="${escaparTexto(concelho.concelho)}">${escaparTexto(concelho.concelho)}</button></li>`).join("")}</ul>`;
-    document.getElementById("campo-pesquisa").addEventListener("input", (evento) => {
-      clearTimeout(temporizadorPesquisa);
-      const texto = evento.target.value.trim();
-      const zonaResultados = document.getElementById("resultados");
-      const listaConcelhos = document.getElementById("lista-concelhos");
-      if (texto.length < 3) { zonaResultados.innerHTML = ""; listaConcelhos.hidden = false; return; }
-      temporizadorPesquisa = setTimeout(async () => {
-        zonaResultados.innerHTML = '<p class="nota">A procurar…</p>';
-        try {
-          estado.resultadosPesquisa = await procurarLocalidade(texto, estado.distrito);
-          listaConcelhos.hidden = true;
-          zonaResultados.innerHTML = estado.resultadosPesquisa.length
-            ? `<ul class="lista">${estado.resultadosPesquisa.map((local, indice) =>
-                `<li><button data-acao="localidade" data-valor="${indice}">${escaparTexto(local.nome)}<small>${escaparTexto(local.descricao)}</small></button></li>`).join("")}</ul>`
-            : '<p class="nota">Nada encontrado neste distrito.</p>';
-        } catch (erro) {
-          zonaResultados.innerHTML = '<p class="nota">Não consegui procurar. Confirma a ligação à internet.</p>';
-        }
-      }, 500);
-    });
+    ligarPesquisa("lista-concelhos", estado.distrito);
   }
 
   async function escolherLocal(local) {
