@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.7"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.8"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -30,6 +30,8 @@ URL_ATUALIZACOES = os.environ.get(  # a variável de ambiente só serve para tes
     "WIDGET_TEMPO_URL_ATUALIZACOES",
     "https://raw.githubusercontent.com/luiscosta90/seca-roupa/main/")
 INTERVALO_VERIFICACAO_ATUALIZACAO_HORAS = 6
+# 2.º caminho, se o DNS não resolver raw.githubusercontent.com (aconteceu num dos PCs)
+URL_ATUALIZACOES_ALTERNATIVO = "https://api.github.com/repos/luiscosta90/seca-roupa/contents/"
 
 # ---------------------------------------------------------------- pastas e ficheiros
 
@@ -78,6 +80,7 @@ CONFIG_POR_OMISSAO = {
     "sempre_visivel": False,
     "posicao": None,
     "estacao_metar": "LPPT",
+    "area_aviso_ipma": "LSB",  # zona de avisos do IPMA (LSB = distrito de Lisboa)
 }
 
 # ---------------------------------------------------------------- utilitários
@@ -462,6 +465,57 @@ def obter_accuweather(config):
                                  chave_api)
     return interpretar_accuweather(resposta)
 
+# ---------------------------------------------------------------- avisos do IPMA
+
+URL_AVISOS_IPMA = "https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json"
+GRAVIDADE_AVISO = {"yellow": 1, "orange": 2, "red": 3}
+NOME_NIVEL_AVISO = {"yellow": "amarelo", "orange": "laranja", "red": "vermelho"}
+
+
+def obter_avisos_ipma(config):
+    """Avisos meteorológicos ativos (amarelo, laranja, vermelho) da zona configurada."""
+    avisos = []
+    for aviso in pedir_json(URL_AVISOS_IPMA):
+        nivel = aviso.get("awarenessLevelID")
+        if aviso.get("idAreaAviso") != config["area_aviso_ipma"] or nivel not in GRAVIDADE_AVISO:
+            continue
+        avisos.append({"nivel": nivel, "tipo": aviso.get("awarenessTypeName", "—"),
+                       "inicio": aviso.get("startTime"), "fim": aviso.get("endTime"),
+                       "texto": (aviso.get("text") or "").strip()})
+    return avisos
+
+
+def avisos_do_dia(avisos, data_iso):
+    """Avisos que tocam o dia (das 00h às 24h), do mais grave para o menos grave."""
+    if not data_iso:
+        return []
+    inicio_do_dia = datetime.datetime.fromisoformat(data_iso)
+    fim_do_dia = inicio_do_dia + datetime.timedelta(days=1)
+    avisos_no_dia = []
+    for aviso in avisos or []:
+        try:
+            inicio = datetime.datetime.fromisoformat(aviso["inicio"])
+            fim = datetime.datetime.fromisoformat(aviso["fim"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if inicio < fim_do_dia and fim > inicio_do_dia:
+            avisos_no_dia.append(aviso)
+    return sorted(avisos_no_dia, key=lambda aviso: -GRAVIDADE_AVISO[aviso["nivel"]])
+
+
+def texto_dos_avisos(avisos_no_dia, data_iso):
+    linhas = []
+    for aviso in avisos_no_dia:
+        inicio = datetime.datetime.fromisoformat(aviso["inicio"])
+        fim = datetime.datetime.fromisoformat(aviso["fim"])
+        hora_inicio = f"{inicio:%H}h" if inicio.date().isoformat() == data_iso else "00h"
+        hora_fim = f"{fim:%H}h" if fim.date().isoformat() == data_iso else "24h"
+        linha = f"⚠ Aviso {NOME_NIVEL_AVISO[aviso['nivel']]}: {aviso['tipo'].lower()}, {hora_inicio}–{hora_fim}"
+        if aviso.get("texto"):
+            linha += f"\n   {aviso['texto']}"
+        linhas.append(linha)
+    return "\n".join(linhas) + "\n(fonte: IPMA)"
+
 # ---------------------------------------------------------------- observação real (METAR)
 
 def interpretar_metar(resposta_metar):
@@ -498,6 +552,7 @@ def juntar_fontes(dias_accuweather, dias_open_meteo):
     for dia_base in dias_base:
         dia_open_meteo = open_meteo_por_data.get(dia_base.get("data_iso"), {})
         dias_juntos.append({
+            "data_iso": dia_base.get("data_iso"),
             "nome_dia": dia_base.get("nome_dia", "—"),
             "descricao": dia_base.get("descricao", "—"),
             "icone": dia_base.get("icone", "nublado"),
@@ -597,6 +652,26 @@ def versao_como_numeros(texto_versao):
     return tuple(int(parte) for parte in str(texto_versao).split("."))
 
 
+def descarregar_do_repositorio(url_base, nome_ficheiro, marca_tempo):
+    """Descarrega um ficheiro publicado: primeiro pelo raw.githubusercontent.com e, se
+    falhar (ex.: DNS), pela API do GitHub. Devolve os bytes do ficheiro."""
+    try:
+        pedido = urllib.request.Request(f"{url_base}{nome_ficheiro}?t={marca_tempo}",
+                                        headers={"User-Agent": "WidgetTempo/1.0"})
+        with urllib.request.urlopen(pedido, timeout=60) as resposta:
+            return resposta.read()
+    except Exception as erro_principal:
+        if url_base != URL_ATUALIZACOES:
+            raise  # endereço de teste: não usa o caminho alternativo
+        registar_atualizacao(f"{nome_ficheiro}: caminho principal falhou ({erro_principal}); "
+                             "a tentar pela API do GitHub")
+        pedido = urllib.request.Request(
+            f"{URL_ATUALIZACOES_ALTERNATIVO}{nome_ficheiro}?ref=main",
+            headers={"User-Agent": "WidgetTempo/1.0", "Accept": "application/vnd.github.raw"})
+        with urllib.request.urlopen(pedido, timeout=60) as resposta:
+            return resposta.read()
+
+
 def procurar_e_instalar_atualizacao(url_base=None):
     """Se houver versão mais recente publicada, descarrega-a, valida-a e substitui
     este ficheiro (guardando o anterior). Devolve True se instalou uma versão nova.
@@ -607,18 +682,15 @@ def procurar_e_instalar_atualizacao(url_base=None):
     url_base = url_base or URL_ATUALIZACOES
     marca_tempo = int(datetime.datetime.now().timestamp())
     try:
-        manifesto = pedir_json(f"{url_base}versao.json?t={marca_tempo}")
+        manifesto = json.loads(descarregar_do_repositorio(url_base, "versao.json", marca_tempo)
+                               .decode("utf-8"))
         versao_publicada = str(manifesto["versao"])
         if versao_como_numeros(versao_publicada) <= versao_como_numeros(VERSAO_PROGRAMA):
             registar_atualizacao(f"sem versão nova (instalada {VERSAO_PROGRAMA}, "
                                  f"publicada {versao_publicada})")
             return False
         registar_atualizacao(f"versão nova encontrada: {versao_publicada}; a descarregar")
-        pedido = urllib.request.Request(
-            f"{url_base}{manifesto['ficheiro']}?t={marca_tempo}",
-            headers={"User-Agent": "WidgetTempo/1.0"})
-        with urllib.request.urlopen(pedido, timeout=60) as resposta:
-            conteudo_novo = resposta.read()
+        conteudo_novo = descarregar_do_repositorio(url_base, manifesto["ficheiro"], marca_tempo)
         # 1) ficheiro completo e igual ao publicado
         if len(conteudo_novo) != int(manifesto["tamanho"]):
             raise ValueError(f"tamanho errado ({len(conteudo_novo)} em vez de {manifesto['tamanho']})")
@@ -1050,8 +1122,27 @@ def executar_widget():
                          font=(TIPO_LETRA, 9)).pack(side="left", padx=(2, 0))
                 colocar(3, celula_vento)
 
-                colocar(4, tk.Label(grelha, text=formatar_numero(dia["prob_chuva"], "%"),
-                                    bg=cor_fundo_coluna, fg=COR_AZUL, font=(TIPO_LETRA, 9)))
+                celula_chuva = tk.Frame(grelha, bg=cor_fundo_coluna)
+                conjunto_chuva = tk.Frame(celula_chuva, bg=cor_fundo_coluna)
+                conjunto_chuva.pack()
+                tk.Label(conjunto_chuva, text=formatar_numero(dia["prob_chuva"], "%"),
+                         bg=cor_fundo_coluna, fg=COR_AZUL, font=(TIPO_LETRA, 9)).pack(side="left")
+                avisos_no_dia = avisos_do_dia(
+                    (cache.get("avisos_ipma") or {}).get("avisos"), dia.get("data_iso") or "")
+                if avisos_no_dia:
+                    # "!" com a cor do aviso mais grave do dia (amarelo do IPMA = branco,
+                    # para não se confundir com o fundo amarelo da secagem)
+                    cor_aviso = {"red": COR_VERMELHO, "orange": COR_LARANJA}.get(
+                        avisos_no_dia[0]["nivel"], COR_TEXTO)
+                    sinal_aviso = tk.Label(conjunto_chuva, text="!", bg=cor_fundo_coluna,
+                                           fg=cor_aviso, font=(TIPO_LETRA, 10, "bold"),
+                                           cursor="hand2")
+                    sinal_aviso.pack(side="left", padx=(3, 0))
+                    texto_aviso = texto_dos_avisos(avisos_no_dia, dia["data_iso"])
+                    sinal_aviso.bind("<Enter>", lambda evento, texto=texto_aviso:
+                                     mostrar_dica(evento, texto))
+                    sinal_aviso.bind("<Leave>", esconder_dica)
+                colocar(4, celula_chuva)
 
         # tamanho fixo da área = maior das vistas (não salta ao mudar de vista)
         estado_vista["molduras"] = [grelha] + [construir_detalhe(area_vistas, dia) for dia in dias]
@@ -1071,7 +1162,7 @@ def executar_widget():
         # rato sobre o título
         modelo = config["modelo_vento"].split("_")[0].upper()
         fontes = (("AccuWeather · " if dias_accuweather else "") + f"Open-Meteo {modelo}"
-                  + (f" · {config['estacao_metar']}" if observacao else ""))
+                  + (f" · {config['estacao_metar']}" if observacao else "") + " · IPMA")
         texto_info = (f"Atualizado {cache.get('atualizado_em', '—')}\nDados: {fontes}"
                       f"\nVersão {VERSAO_PROGRAMA}")
         estado_vista["titulo"].bind("<Enter>", lambda evento: mostrar_dica(evento, texto_info))
@@ -1102,7 +1193,16 @@ def executar_widget():
                                              "erro": mensagem_erro}
         resultados_dos_pedidos.put(resultado)
 
+    def pedir_avisos():
+        try:
+            avisos = obter_avisos_ipma(config)
+            resultados_dos_pedidos.put({"avisos_ipma": {"avisos": avisos}})
+            registar(f"[avisos] IPMA: ok, {len(avisos)} aviso(s) ativo(s) em {config['area_aviso_ipma']}")
+        except Exception as erro:
+            registar(f"[avisos] IPMA falhou ({erro}); ficam os últimos")
+
     def pedir_observacao():
+        threading.Thread(target=pedir_avisos, daemon=True).start()
         try:
             resultados_dos_pedidos.put({"observacao_aeroporto": {"medicao": obter_metar(config)}})
         except Exception as erro:
