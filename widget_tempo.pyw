@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.16"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.17"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -387,11 +387,17 @@ def explicacao_melhor_dia(dias, indice_melhor):
     janela = f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h"
 
     def vento_medio(periodo):
-        return periodo.get("soma_vento_nos", 0) / max(1, periodo["horas"])
+        if periodo.get("soma_vento_nos") is None:
+            return None   # previsão guardada por uma versão antiga, sem este campo
+        return periodo["soma_vento_nos"] / max(1, periodo["horas"])
 
-    humidade_melhor = round(melhor.get("humidade_minima", 0))
-    brisa_melhor = round(vento_medio(melhor))
-    condicoes = f"Ar com humidade mín. {humidade_melhor}% e brisa de {brisa_melhor} nós."
+    tem_humidade = melhor.get("humidade_minima") is not None
+    tem_brisa = vento_medio(melhor) is not None
+    humidade_melhor = round(melhor["humidade_minima"]) if tem_humidade else None
+    brisa_melhor = round(vento_medio(melhor)) if tem_brisa else None
+    partes_condicoes = ([f"humidade mín. {humidade_melhor}%"] if tem_humidade else []) + \
+                       ([f"brisa de {brisa_melhor} nós"] if tem_brisa else [])
+    condicoes = f"Ar com {' e '.join(partes_condicoes)}." if partes_condicoes else ""
     nota = arredondar_score(melhor["score"])
     outros = [dia for indice_dia, dia in enumerate(dias)
               if indice_dia != indice_melhor and (dia.get("secagem") or {}).get("score") is not None]
@@ -405,15 +411,18 @@ def explicacao_melhor_dia(dias, indice_melhor):
     segundo_dia = max(outros, key=lambda dia: dia["secagem"]["score"])
     segundo = segundo_dia["secagem"]
     fatores = []  # (peso, tipo, texto)
-    diferenca_sol = melhor.get("horas_de_sol", 0) - segundo.get("horas_de_sol", 0)
+    diferenca_sol = (melhor["horas_de_sol"] - segundo["horas_de_sol"]
+                     if melhor.get("horas_de_sol") is not None and segundo.get("horas_de_sol") is not None else 0)
     if diferenca_sol >= 1:
         fatores.append((diferenca_sol / 2, "sol", f"mais sol direto ({round(melhor['horas_de_sol'])}h contra "
                                                   f"{round(segundo['horas_de_sol'])}h)"))
-    diferenca_humidade = segundo.get("humidade_minima", 0) - melhor.get("humidade_minima", 0)
+    diferenca_humidade = (segundo["humidade_minima"] - melhor["humidade_minima"]
+                          if tem_humidade and segundo.get("humidade_minima") is not None else 0)
     if diferenca_humidade >= 5:
         fatores.append((diferenca_humidade / 10, "humidade", f"ar mais seco (humidade mín. {humidade_melhor}% "
                                                              f"contra {round(segundo['humidade_minima'])}%)"))
-    diferenca_vento_kmh = (vento_medio(melhor) - vento_medio(segundo)) * 1.852
+    diferenca_vento_kmh = ((vento_medio(melhor) - vento_medio(segundo)) * 1.852
+                           if tem_brisa and vento_medio(segundo) is not None else 0)
     if diferenca_vento_kmh >= 3:
         fatores.append((diferenca_vento_kmh / 5, "brisa", f"mais brisa ({brisa_melhor} nós contra "
                                                           f"{round(vento_medio(segundo))} nós)"))
@@ -430,9 +439,9 @@ def explicacao_melhor_dia(dias, indice_melhor):
     texto_fatores = " e ".join(texto for _, _, texto in escolhidos)
     # no fim, só as condições que ainda não foram ditas (sem repetir humidade ou brisa)
     partes_finais = []
-    if "humidade" not in tipos_ditos:
+    if "humidade" not in tipos_ditos and tem_humidade:
         partes_finais.append(f"humidade mín. {humidade_melhor}%")
-    if "brisa" not in tipos_ditos:
+    if "brisa" not in tipos_ditos and tem_brisa:
         partes_finais.append(f"brisa de {brisa_melhor} nós")
     if len(partes_finais) == 2:
         final = f" Ar com {' e '.join(partes_finais)}."
