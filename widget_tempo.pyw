@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.19"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.20"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -940,6 +940,7 @@ def reiniciar_widget():
 
 def executar_widget():
     import tkinter as tk
+    import tkinter.font as tkfont
 
     if ja_esta_aberto(segundos_de_espera=15 if "--apos-atualizacao" in sys.argv else 0):
         registar(f"[arranque] versão {VERSAO_PROGRAMA}: já havia um widget aberto, este fecha")
@@ -1075,19 +1076,38 @@ def executar_widget():
     dica_aberta = {"janela": None}
 
     def mostrar_dica(evento, texto):
+        """Mostra a dica no espaço livre à direita do título, a crescer para cima, para não
+        tapar a previsão. Se não houver espaço por cima do widget, cresce para baixo."""
         esconder_dica()
+        titulo = estado_vista["titulo"]
         janela_dica = tk.Toplevel(janela)
         janela_dica.overrideredirect(True)
         janela_dica.attributes("-topmost", True)
+        # onde acaba o texto (e a t-shirt) do título
+        fim_do_titulo = tkfont.Font(font=titulo.cget("font")).measure(titulo.cget("text"))
+        if titulo.cget("image"):
+            fim_do_titulo += tamanho_tshirt + 4
+        inicio_x = titulo.winfo_rootx() + fim_do_titulo + 12
+        limite_direito = janela.winfo_rootx() + janela.winfo_width()
+        largura_minima = int(220 * escala_ecra)
+        tapa_o_titulo = limite_direito - inicio_x < largura_minima   # nome do local muito comprido
+        if tapa_o_titulo:
+            inicio_x = max(janela.winfo_rootx(), limite_direito - largura_minima)
         tk.Label(janela_dica, text=texto, bg="#3a414c", fg=COR_TEXTO, font=(TIPO_LETRA, 9),
-                 padx=6, pady=2).pack()
+                 padx=6, pady=3, justify="left", wraplength=limite_direito - inicio_x - 12).pack()
         janela_dica.update_idletasks()
-        posicao_x = evento.x_root + 12
-        limite_direito = janela.winfo_x() + janela.winfo_width()
-        if posicao_x + janela_dica.winfo_reqwidth() > limite_direito:
-            # não passar da margem direita do widget (que costuma estar encostado ao ecrã)
-            posicao_x = max(janela.winfo_x(), limite_direito - janela_dica.winfo_reqwidth())
-        janela_dica.geometry(f"+{posicao_x}+{evento.y_root + 18}")
+        posicao_x = max(inicio_x, limite_direito - janela_dica.winfo_reqwidth())
+        altura_dica = janela_dica.winfo_reqheight()
+        if tapa_o_titulo:
+            # por cima do widget, para não ficar debaixo do rato (piscaria)
+            posicao_y = titulo.winfo_rooty() - altura_dica - 2
+            if posicao_y < 0:
+                posicao_y = janela.winfo_rooty() + janela.winfo_height() + 2
+        else:
+            posicao_y = titulo.winfo_rooty() + titulo.winfo_height() - altura_dica
+            if posicao_y < 0:   # widget encostado ao topo do ecrã: cresce para baixo
+                posicao_y = titulo.winfo_rooty()
+        janela_dica.geometry(f"+{posicao_x}+{posicao_y}")
         dica_aberta["janela"] = janela_dica
 
     def esconder_dica(_evento=None):
