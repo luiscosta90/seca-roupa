@@ -103,7 +103,9 @@
     .marcas.so-aviso { justify-content: center; }
     .marcas.so-melhor { justify-content: flex-end; }
     .marcas.as-duas { justify-content: space-between; padding-left: 0.35rem; }
-    .marca-melhor { font-size: 1rem; }
+    .marca-melhor { font-size: 1rem; cursor: pointer; }
+    .nota-melhor { margin: 0 1rem 0.7rem; padding: 0.5rem 0.7rem; border-radius: 12px; background: rgba(255,255,255,0.55); font-size: 0.85rem; }
+    html[data-tema="escuro"] .nota-melhor { background: rgba(0,0,0,0.25); }
     .pastilha { display: inline-block; font-weight: 800; font-size: 0.82rem; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.06); }
     html[data-tema="escuro"] .pastilha { background: rgba(255,255,255,0.08); }
     .pastilha.boa { color: var(--texto-secagem); background: rgba(255,255,255,0.55); }
@@ -147,10 +149,9 @@
   const SECAGEM_HORAS_MINIMAS = 4;
   const SECAGEM_MILIMETROS_DE_REFERENCIA = 3; // um dia de verão excelente em Lisboa = 10
   const SECAGEM_SCORE_MINIMO = 5;
-  const SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS = 1;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.6";
+  const VERSAO_APP = "web 1.7";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -300,18 +301,25 @@
       };
     });
 
-    // melhor dia: o mais próximo com score >= 5, a não ser que um mais distante tenha +1 ponto
+    // melhor dia: o dia bom com a nota mais alta (a que se vê); em empate, o mais próximo
     let indiceMelhorDia = null;
+    const notaVisivel = (dia) => Math.round(dia.secagem.score);
     dias.forEach((dia, indice) => {
-      if (!dia.secagem?.diaBom) return;
-      if (indiceMelhorDia === null
-          || dia.secagem.score >= dias[indiceMelhorDia].secagem.score + SECAGEM_VANTAGEM_DIA_DISTANTE_PONTOS) {
-        indiceMelhorDia = indice;
-      }
+      if (!dia.secagem?.diaBom || !dia.temHorasDeDiaPorVir) return;
+      if (indiceMelhorDia === null || notaVisivel(dia) > notaVisivel(dias[indiceMelhorDia])) indiceMelhorDia = indice;
     });
+    let explicacaoMelhorDia = "";
+    if (indiceMelhorDia !== null) {
+      const melhor = dias[indiceMelhorDia];
+      const empatados = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem?.diaBom
+        && dia.temHorasDeDiaPorVir && notaVisivel(dia) === notaVisivel(melhor)).map((dia) => dia.nome);
+      explicacaoMelhorDia = empatados.length
+        ? `Nota mais alta (${notaVisivel(melhor)}/10), empatada com ${empatados.join(" e ")}: escolhido o dia mais próximo.`
+        : `Nota mais alta dos 5 dias: ${notaVisivel(melhor)}/10, das ${melhor.secagem.horaInicio}h às ${melhor.secagem.horaFim}h.`;
+    }
     const [descricaoAgora, iconeAgora] = descricaoEIcone(resposta.current?.weather_code);
     return {
-      dias, indiceMelhorDia, dataHojeIso,
+      dias, indiceMelhorDia, explicacaoMelhorDia, dataHojeIso,
       agora: { temperatura: resposta.current?.temperature_2m, descricao: descricaoAgora,
                icone: resposta.current?.is_day === 0 ? (ICONE_DE_NOITE[iconeAgora] ?? iconeAgora) : iconeAgora },
     };
@@ -586,9 +594,10 @@
             <span>${arredondar(dia.maxima, "°")}<span class="minima">${arredondar(dia.minima, "°")}</span></span></span>
           <span class="vento" style="color:${corDoVento(dia.ventoKmh)}">${arredondar(dia.ventoKmh)} <small style="color:${corDoVento(dia.rajadaKmh)}">(${arredondar(dia.rajadaKmh)})</small></span>
           <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}</span>
-          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? '<span class="marca-melhor" title="Melhor dia para secar roupa">👕</span>' : ""}</span>
+          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? `<span class="marca-melhor" data-acao="melhor" title="${escaparTexto(previsao.explicacaoMelhorDia)}">👕</span>` : ""}</span>
           <span class="celula-score">${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
         </button>
+        ${indice === previsao.indiceMelhorDia ? `<p class="nota-melhor" hidden>👕 ${escaparTexto(previsao.explicacaoMelhorDia)}</p>` : ""}
         ${aberto ? htmlDoDetalhe(dia, avisosNoDia) : ""}
       </section>`;
     }).join("");
@@ -617,6 +626,11 @@
     else if (acao === "mudar") mostrarEcra("distritos");
     else if (acao === "distrito") mostrarEcra("concelhos", valor);
     else if (acao === "atualizar") atualizarPrevisao();
+    else if (acao === "melhor") {
+      // toque no 👕: mostra/esconde a explicação (sem abrir o detalhe do dia)
+      const nota = alvo.closest(".dia").querySelector(".nota-melhor");
+      nota.hidden = !nota.hidden;
+    }
     else if (acao === "nevoeiro") {
       // a explicação aparece logo por baixo da linha tocada; novo toque esconde-a
       const linhaTocada = alvo.closest("tr");
