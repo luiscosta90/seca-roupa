@@ -151,7 +151,7 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.8";
+  const VERSAO_APP = "web 1.9";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -324,32 +324,39 @@
   function explicarMelhorDia(dias, indiceMelhorDia, notaVisivel) {
     const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
     const janela = `das ${melhor.horaInicio}h às ${melhor.horaFim}h`;
-    const resumoCondicoes = (periodo) => `sol ${Math.round(periodo.horasDeSol)} h, humidade mín. ${Math.round(periodo.humidadeMinima)} %, brisa ${Math.round(periodo.ventoMedioKmh)} km/h`;
+    // termina sempre com as condições do próprio dia (é o que muda de um local para outro)
+    const condicoes = `Ar com humidade mín. ${Math.round(melhor.humidadeMinima)}% e brisa de ${Math.round(melhor.ventoMedioKmh)} km/h.`;
     const outrosDias = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem && dia.temHorasDeDiaPorVir);
     const empatados = outrosDias.filter((dia) => dia.secagem.diaBom && notaVisivel(dia) === notaVisivel(melhorDia));
     if (empatados.length) {
-      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo. ${resumoCondicoes(melhor)[0].toUpperCase()}${resumoCondicoes(melhor).slice(1)}, ${janela}.`;
+      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo, ${janela}, com ${Math.round(melhor.horasDeSol)}h de sol direto. ${condicoes}`;
     }
-    if (!outrosDias.length) {
-      return `Sol direto ${Math.round(melhor.horasDeSol)} h, humidade mín. ${Math.round(melhor.humidadeMinima)} % e brisa de ${Math.round(melhor.ventoMedioKmh)} km/h, ${janela}.`;
-    }
+    if (!outrosDias.length) return `Sol direto durante ${Math.round(melhor.horasDeSol)}h, ${janela}. ${condicoes}`;
     const segundoDia = outrosDias.reduce((melhorAteAgora, dia) => (dia.secagem.score > melhorAteAgora.secagem.score ? dia : melhorAteAgora));
     const segundo = segundoDia.secagem;
     const fatores = [];
     const diferencaSol = melhor.horasDeSol - segundo.horasDeSol;
-    if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: `mais sol direto (${Math.round(melhor.horasDeSol)} h contra ${Math.round(segundo.horasDeSol)} h)` });
+    if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: `mais sol direto (${Math.round(melhor.horasDeSol)}h contra ${Math.round(segundo.horasDeSol)}h)` });
     const diferencaHumidade = segundo.humidadeMinima - melhor.humidadeMinima;
-    if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: `ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)} % contra ${Math.round(segundo.humidadeMinima)} %)` });
+    if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: `ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)}% contra ${Math.round(segundo.humidadeMinima)}%)` });
     const diferencaVento = melhor.ventoMedioKmh - segundo.ventoMedioKmh;
     if (diferencaVento >= 3) fatores.push({ peso: diferencaVento / 5, texto: `mais brisa (${Math.round(melhor.ventoMedioKmh)} km/h contra ${Math.round(segundo.ventoMedioKmh)} km/h)` });
     const diferencaHoras = melhor.horas - segundo.horas;
-    if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: `mais horas secas seguidas (${melhor.horas} h contra ${segundo.horas} h)` });
+    if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: `mais horas secas seguidas (${melhor.horas}h contra ${segundo.horas}h)` });
     fatores.sort((fatorA, fatorB) => fatorB.peso - fatorA.peso);
-    if (!fatores.length) {
-      return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto (${resumoCondicoes(melhor)}), ${janela}.`;
-    }
-    const textoFatores = fatores.slice(0, 2).map((fator) => fator.texto).join(" e ");
-    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}, ${janela}.`;
+    if (!fatores.length) return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto, ${janela}. ${condicoes}`;
+    const fatoresEscolhidos = fatores.slice(0, 2);
+    const textoFatores = fatoresEscolhidos.map((fator) => fator.texto).join(" e ");
+    // no fim, só as condições que ainda não foram ditas (sem repetir humidade ou brisa)
+    const jaFalouHumidade = fatoresEscolhidos.some((fator) => fator.texto.startsWith("ar mais seco"));
+    const jaFalouBrisa = fatoresEscolhidos.some((fator) => fator.texto.startsWith("mais brisa"));
+    const partesFinais = [];
+    if (!jaFalouHumidade) partesFinais.push(`humidade mín. ${Math.round(melhor.humidadeMinima)}%`);
+    if (!jaFalouBrisa) partesFinais.push(`brisa de ${Math.round(melhor.ventoMedioKmh)} km/h`);
+    let final = "";
+    if (partesFinais.length === 2) final = ` Ar com ${partesFinais.join(" e ")}.`;
+    else if (partesFinais.length === 1) final = ` ${partesFinais[0][0].toUpperCase()}${partesFinais[0].slice(1)}.`;
+    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}, ${janela}.${final}`;
   }
 
   // ------------------------------------------------------------------ pedidos à internet
@@ -556,7 +563,7 @@
     else if (!periodo) resumo = "<p>👕 Sem horas secas: chuva ou humidade alta.</p>";
     else {
       resumo = `<p><strong>👕 ${Math.round(periodo.score)}/10</strong> · das ${periodo.horaInicio}h às ${periodo.horaFim}h</p>
-        <p>☀️ ${Math.round(periodo.horasDeSol)} h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)} % · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
+        <p>☀️ ${Math.round(periodo.horasDeSol)}h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
       if (!periodo.diaBom) resumo += `<p>${periodo.horas < SECAGEM_HORAS_MINIMAS ? "Poucas horas secas seguidas." : "A roupa seca devagar."}</p>`;
     }
     const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? `${Number(instante.slice(11, 13))}h` : seForOutroDia;
