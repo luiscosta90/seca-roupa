@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.03.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.03.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -337,9 +337,11 @@ def indice_melhor_dia_secagem(dias):
     return indice_melhor
 
 
-def interpretar_open_meteo(resposta_open_meteo):
+def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
-    secagem_por_data = periodo_secagem_por_dia(resposta_open_meteo)
+    # a secagem usa o modelo automático do Open-Meteo (o mesmo da app Seca Roupa);
+    # se esse pedido falhar, usa a resposta principal (GFS)
+    secagem_por_data = periodo_secagem_por_dia(resposta_secagem or resposta_open_meteo)
     previsao_diaria = resposta_open_meteo["daily"]
     datas = previsao_diaria["time"]
 
@@ -389,7 +391,24 @@ def obter_open_meteo(config):
         "models": config["modelo_vento"],
     }
     url = "https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode(parametros)
-    return interpretar_open_meteo(pedir_json(url))
+    resposta_principal = pedir_json(url)
+    parametros_secagem = {
+        "latitude": config["latitude"],
+        "longitude": config["longitude"],
+        "hourly": ",".join([
+            "temperature_2m", "precipitation_probability", "precipitation", "wind_speed_10m",
+            "is_day", "relative_humidity_2m", "direct_radiation", "diffuse_radiation",
+        ]),
+        "timezone": "Europe/Lisbon",
+        "forecast_days": 5,
+        "wind_speed_unit": "kn",
+    }
+    try:
+        resposta_secagem = pedir_json("https://api.open-meteo.com/v1/forecast?"
+                                      + urllib.parse.urlencode(parametros_secagem))
+    except Exception:
+        resposta_secagem = None
+    return interpretar_open_meteo(resposta_principal, resposta_secagem)
 
 # ---------------------------------------------------------------- AccuWeather
 
@@ -638,6 +657,7 @@ def executar_widget():
     COR_FUNDO, COR_FUNDO_HOJE = "#1e2229", "#2a3039"
     COR_FUNDO_SECAGEM_MUITO_BOM = "#57491a"  # amarelo forte: score de secagem 8 a 10
     COR_FUNDO_SECAGEM_BOM = "#36321f"        # amarelo suave: score de secagem 5 a 7
+    COR_TEXTO_SECAGEM = "#ffe08a"
     COR_TEXTO, COR_TEXTO_APAGADO = "#e8eaed", "#8b93a1"
     COR_LARANJA, COR_AZUL, COR_VERMELHO = "#f2a33a", "#5cc8ff", "#ff7b72"
     TIPO_LETRA = "Segoe UI"
@@ -832,6 +852,17 @@ def executar_widget():
             cor_mm = cor_forcada or (COR_AZUL if chuva_mm >= 0.1 else COR_TEXTO_APAGADO)
             colocar(5, tk.Label(moldura, text=texto_mm, bg=COR_FUNDO, fg=cor_mm,
                                 font=(TIPO_LETRA, 9)))
+        # resumo da secagem do dia, por baixo da tabela das horas
+        periodo = dia.get("secagem") or {}
+        if periodo.get("score") is not None:
+            texto_secagem = (f"👕 Secar roupa: {round(periodo['score'])}/10 · "
+                             f"das {periodo['hora_inicio']}h às {periodo['hora_fim']}h")
+            cor_secagem = COR_TEXTO_SECAGEM if periodo.get("dia_bom") else COR_TEXTO_APAGADO
+        else:
+            texto_secagem, cor_secagem = "👕 Sem horas secas (chuva ou humidade alta)", COR_TEXTO_APAGADO
+        tk.Label(moldura, text=texto_secagem, bg=COR_FUNDO, fg=cor_secagem,
+                 font=(TIPO_LETRA, 9, "bold")
+                 ).grid(row=6, column=0, columnspan=len(blocos_4h) + 1, pady=(6, 0))
         return moldura
 
     def atualizar_titulo():
