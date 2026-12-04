@@ -119,6 +119,7 @@
     .resumo-secagem { padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); margin-bottom: 0.5rem; }
     html[data-tema="escuro"] .resumo-secagem { background: rgba(255,255,255,0.05); }
     .resumo-secagem p + p { color: var(--apagado); margin-top: 0.15rem; }
+    .cruz-nao-estender { color: var(--vermelho); }
     .avisos-do-dia { margin-bottom: 0.5rem; font-size: 0.84rem; }
     /* blocos de 4 h: mesma grelha que as linhas dos dias, para as colunas ficarem alinhadas com o cabeçalho */
     .bloco-linha { display: grid; grid-template-columns: 1.2fr 1.15fr 1.05fr 0.75fr 0.6fr 0.9fr; align-items: center; text-align: center; padding: 0.12rem 0; }
@@ -216,7 +217,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.26";
+  const VERSAO_APP = "web 1.27";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -776,7 +777,11 @@
   function htmlDoDetalhe(dia, avisosNoDia) {
     const periodo = dia.secagem;
     const explicacao = dia.explicacao;
-    let resumo = `<p><strong>${escaparTexto(explicacao.titulo)}</strong></p>`;
+    // "✗" a vermelho nos dias em que não se aconselha estender; o resto do título fica na cor normal
+    const tituloHtml = explicacao.tipo === "mau" && explicacao.titulo.startsWith("✗ ")
+      ? `<span class="cruz-nao-estender">✗</span> ${escaparTexto(explicacao.titulo.slice(2))}`
+      : escaparTexto(explicacao.titulo);
+    let resumo = `<p><strong>${tituloHtml}</strong></p>`;
     if (explicacao.frase) resumo += `<p>${escaparTexto(explicacao.frase)}</p>`;
     if (periodo && (explicacao.tipo === "melhor" || explicacao.tipo === "bom")) {
       resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
