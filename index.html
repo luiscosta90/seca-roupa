@@ -108,6 +108,30 @@
       .cartao { padding: 2rem 1.25rem 1.75rem; }
       h1 { font-size: 2.1rem; }
     }
+
+    /* botão "Instalar app": só aparece quando o browser deixa instalar (Chrome/Edge) ou no iPhone/iPad */
+    .botao-instalar {
+      display: none; margin: 0.7rem auto 0; font: inherit; font-weight: 700; font-size: 1rem;
+      color: var(--coral); background: #fff; border: 2px solid var(--coral); border-radius: 999px;
+      padding: 0.6rem 1.5rem; cursor: pointer;
+    }
+    .botao-instalar.visivel-instalar { display: block; }
+    .guia-ios-fundo { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; z-index: 20; }
+    .guia-ios-fundo.aberto { display: block; }
+    .guia-ios {
+      position: fixed; left: 50%; transform: translateX(-50%); bottom: 5.5rem; width: min(22rem, calc(100% - 2rem));
+      background: #fff; border-radius: 20px; padding: 1.3rem 1.3rem 1.1rem; text-align: left; z-index: 21;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.3); display: none;
+    }
+    .guia-ios.aberto { display: block; }
+    .guia-ios h3 { font-size: 1.1rem; margin-bottom: 0.6rem; }
+    .guia-ios ol { padding-left: 1.2rem; }
+    .guia-ios li { margin: 0.35rem 0; }
+    .guia-ios .nota-guia { color: var(--cinzento); font-size: 0.85rem; margin-top: 0.6rem; }
+    .guia-ios .fechar-guia { display: block; margin: 0.9rem auto 0; font: inherit; font-weight: 700; color: var(--coral); background: none; border: 0; cursor: pointer; }
+    /* seta a apontar para o botão Partilhar do Safari (barra de baixo do iPhone) */
+    .guia-ios .seta-partilhar { position: absolute; left: 50%; bottom: -1.9rem; transform: translateX(-50%); font-size: 1.6rem; color: #fff; animation: saltar-seta 1s ease-in-out infinite; }
+    @keyframes saltar-seta { 50% { transform: translate(-50%, 0.35rem); } }
   </style>
 </head>
 <body>
@@ -118,7 +142,9 @@
     <p class="descricao">Previsão do tempo a 5 dias e um score de 0 a 10 que te diz quando a roupa seca mais depressa: sol, vento e ar seco, tudo contabilizado.</p>
 
     <a class="botao" href="app/">Abrir Seca Roupa</a>
+    <button class="botao-instalar" id="botao-instalar" type="button">📲 Instalar app</button>
     <p class="nota-botao">Gratuita · Funciona no iPhone, Android e computador · Sem instalar nada</p>
+
 
     <video class="telemovel surgir" src="app.mp4" poster="app-capa.jpg" autoplay muted loop playsinline
            aria-label="A app Seca Roupa a mostrar a previsão e o melhor dia para secar roupa"></video>
@@ -172,6 +198,20 @@
     </footer>
   </main>
 
+  <!-- fora do <main>: a animação do cartão impediria o "position: fixed" de usar o ecrã inteiro -->
+  <div class="guia-ios-fundo" id="guia-ios-fundo"></div>
+  <div class="guia-ios" id="guia-ios" role="dialog" aria-label="Como instalar no iPhone">
+    <h3>Instalar no iPhone</h3>
+    <ol>
+      <li>Toca em <strong>⬆︎ Partilhar</strong> (em baixo, ou dentro do menu <strong>⋯</strong>).</li>
+      <li>Escolhe <strong>Adicionar ao ecrã principal</strong>.</li>
+      <li>Toca em <strong>Adicionar</strong>.</li>
+    </ol>
+    <p class="nota-guia">No iPhone isto faz-se no <strong>Safari</strong>.</p>
+    <button class="fechar-guia" id="fechar-guia" type="button">Percebi</button>
+    <span class="seta-partilhar" id="seta-partilhar" aria-hidden="true">⬇</span>
+  </div>
+
   <script>
     // Faz surgir o vídeo e as secções quando chegam ao ecrã (sem nada se o browser não suportar)
     const elementosParaSurgir = document.querySelectorAll(".surgir");
@@ -188,6 +228,48 @@
     } else {
       elementosParaSurgir.forEach((elemento) => elemento.classList.add("visivel"));
     }
+
+    // ------------------------------------------------------------------ botão "Instalar app"
+    const botaoInstalar = document.getElementById("botao-instalar");
+    const guiaIos = document.getElementById("guia-ios");
+    const fundoGuiaIos = document.getElementById("guia-ios-fundo");
+    const jaEstaInstalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    // iPadOS recente apresenta-se como Mac: distingue-se pelo ecrã tátil
+    const eIphoneOuIpad = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const eSafariNoIphone = eIphoneOuIpad && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+    let pedidoDeInstalacaoGuardado = null;
+
+    // Chrome e Edge avisam quando a app pode ser instalada: guardamos o aviso para usar no botão
+    window.addEventListener("beforeinstallprompt", (evento) => {
+      evento.preventDefault();
+      pedidoDeInstalacaoGuardado = evento;
+      if (!jaEstaInstalada) botaoInstalar.classList.add("visivel-instalar");
+    });
+    window.addEventListener("appinstalled", () => {
+      pedidoDeInstalacaoGuardado = null;
+      botaoInstalar.classList.remove("visivel-instalar");
+    });
+    if (eIphoneOuIpad && !jaEstaInstalada) botaoInstalar.classList.add("visivel-instalar");
+
+    function abrirGuiaIos(abrir) {
+      guiaIos.classList.toggle("aberto", abrir);
+      fundoGuiaIos.classList.toggle("aberto", abrir);
+      // a seta para a barra de baixo só faz sentido no Safari do iPhone
+      document.getElementById("seta-partilhar").style.display = eSafariNoIphone && /iPhone|iPod/.test(navigator.userAgent) ? "" : "none";
+    }
+    botaoInstalar.addEventListener("click", async () => {
+      if (pedidoDeInstalacaoGuardado) {
+        pedidoDeInstalacaoGuardado.prompt();
+        const escolhaDoUtilizador = await pedidoDeInstalacaoGuardado.userChoice;
+        if (escolhaDoUtilizador.outcome === "accepted") botaoInstalar.classList.remove("visivel-instalar");
+        pedidoDeInstalacaoGuardado = null;
+      } else if (eIphoneOuIpad) {
+        abrirGuiaIos(true);
+      }
+    });
+    document.getElementById("fechar-guia").addEventListener("click", () => abrirGuiaIos(false));
+    fundoGuiaIos.addEventListener("click", () => abrirGuiaIos(false));
   </script>
 </body>
 </html>
