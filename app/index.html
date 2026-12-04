@@ -129,6 +129,52 @@
     .nota-nevoeiro { margin: 0.2rem 0 0.4rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); color: var(--texto); font-size: 0.85rem; }
     html[data-tema="escuro"] .nota-nevoeiro { background: rgba(255,255,255,0.05); }
 
+
+    /* boas-vindas (só na primeira abertura): cartões que deslizam para o lado */
+    .boas-vindas { position: fixed; inset: 0; z-index: 10; background: var(--fundo); display: flex; flex-direction: column;
+                   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .boas-vindas .barra-topo { display: flex; justify-content: flex-end; padding: 0.9rem 1.2rem 0; min-height: 2.8rem; max-width: 34rem; width: 100%; margin: 0 auto; }
+    .boas-vindas .saltar { color: var(--apagado); font-weight: 600; padding: 0.3rem; }
+    .carrossel { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .carrossel::-webkit-scrollbar { display: none; }
+    .cartao-boas-vindas { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; max-width: 100%; }
+    .cartao-boas-vindas > * { max-width: 34rem; width: calc(100% - 3rem); margin-left: auto; margin-right: auto; }
+    .ilustracao { margin-top: 0.8rem; height: min(19rem, 40vh); border-radius: 28px; position: relative; overflow: hidden;
+                  background: linear-gradient(135deg, var(--ambar), var(--coral)); display: flex; align-items: center; justify-content: center; }
+    .ilustracao .circulo { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.14); }
+    .texto-boas-vindas { padding: 1.6rem 0.4rem 0; }
+    .texto-boas-vindas h2 { font-size: 1.6rem; line-height: 1.15; margin-bottom: 0.7rem; }
+    .texto-boas-vindas p { color: var(--apagado); font-size: 1.03rem; line-height: 1.45; }
+    .rodape-boas-vindas { display: flex; flex-direction: column; align-items: center; gap: 1.2rem; padding: 0.8rem 0 1.6rem; max-width: 34rem; width: calc(100% - 3rem); margin: 0 auto; }
+    .pontos { display: flex; gap: 0.5rem; }
+    .pontos span { width: 0.5rem; height: 0.5rem; border-radius: 99px; background: var(--linha); transition: width 0.2s, background 0.2s; }
+    .pontos span.atual { width: 1.5rem; background: var(--marca); }
+    .botao-boas-vindas { width: 100%; padding: 1rem; border-radius: 16px; font-weight: 700; text-align: center;
+                         background: var(--cartao); color: var(--marca); border: 1px solid var(--linha); }
+    .boas-vindas button:focus:not(:focus-visible) { outline: none; }
+    .botao-boas-vindas.final { background: var(--marca); color: #fff; border-color: var(--marca); }
+    .logotipo-grande { width: 9rem; height: 9rem; border-radius: 2.2rem; box-shadow: 0 12px 30px rgba(0,0,0,0.18); position: relative; }
+    .exemplo { background: #fff; color: #26211D; border-radius: 20px; box-shadow: 0 10px 26px rgba(0,0,0,0.15); position: relative; }
+    .exemplo-dias { padding: 0.6rem; width: 15.5rem; }
+    .exemplo-dia { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.65rem; border-radius: 12px; font-weight: 700; }
+    .exemplo-dia + .exemplo-dia { margin-top: 0.25rem; }
+    .exemplo-dia img { width: 1.9rem; height: 1.9rem; }
+    .exemplo-dia .pastilha-exemplo { font-size: 0.82rem; padding: 0.2rem 0.55rem; border-radius: 99px; background: rgba(0,0,0,0.06); }
+    .exemplo-dia.melhor { background: #FFD46C; }
+    .exemplo-dia.melhor .pastilha-exemplo { color: #8A4B00; background: rgba(255,255,255,0.6); }
+    .exemplo-sugestao { padding: 1.1rem; width: 16.3rem; margin-top: 2.5rem; }
+    .exemplo-sugestao b { font-size: 1.05rem; }
+    .exemplo-sugestao small { display: block; color: #7A7068; margin-top: 0.35rem; }
+    .exemplo-horas { display: flex; justify-content: space-between; margin-top: 0.85rem; font-size: 0.75rem; color: #7A7068; }
+    .exemplo-barra { height: 0.6rem; border-radius: 99px; background: #EEE6DE; margin-top: 0.35rem; position: relative; }
+    .exemplo-barra span { position: absolute; left: 12%; right: 25%; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, var(--ambar), var(--coral)); }
+    .relogio { font-size: 3.4rem; position: absolute; top: 1.2rem; right: 1.8rem; }
+    .exemplo-cartoes { width: 15.5rem; position: relative; }
+    .exemplo-cartao { display: flex; gap: 0.75rem; align-items: center; padding: 0.85rem 1rem; font-size: 0.88rem; }
+    .exemplo-cartao + .exemplo-cartao { margin-top: 0.85rem; }
+    .exemplo-cartao .emoji { font-size: 1.9rem; }
+    .exemplo-cartao b { display: block; }
+    .exemplo-cartao small { color: #7A7068; }
     .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
     .legenda a { color: inherit; }
     /* apoio discreto (Ko-fi): uma pastilha, sem código externo */
@@ -157,11 +203,12 @@
   const SECAGEM_SCORE_MINIMO = 5;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.21";
+  const VERSAO_APP = "web 1.22";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
   const CHAVE_PREVISAO = "seca-roupa-previsao";
+  const CHAVE_BOAS_VINDAS_VISTAS = "seca-roupa-boas-vindas-vistas";
 
   // zonas de aviso do IPMA por distrito (as ilhas têm várias zonas: ficam de fora por agora)
   const ZONA_AVISO_IPMA_POR_DISTRITO = {
@@ -857,6 +904,95 @@
         && (!estado.previsao || Date.now() - estado.previsao.obtidaEm > 30 * 60 * 1000)) atualizarPrevisao();
   });
 
+
+  // ------------------------------------------------------------------ ecrã: boas-vindas (primeira abertura)
+  const CARTOES_BOAS_VINDAS = [
+    { titulo: "Bem-vindo ao Seca Roupa",
+      texto: "Sabe qual é o melhor dia para estender a roupa lá fora.",
+      ilustracao: `<div class="circulo" style="width:16rem;height:16rem;left:-4.5rem;top:-5.5rem"></div>
+        <div class="circulo" style="width:11rem;height:11rem;right:-3rem;bottom:-3.5rem"></div>
+        <img class="logotipo-grande" src="icones/app-512.png" alt="">` },
+    { titulo: "Uma nota de 0 a 10",
+      texto: "Cada dia tem uma nota de secagem. O 👕 marca o melhor dia da semana.",
+      ilustracao: `<div class="circulo" style="width:14rem;height:14rem;right:-4rem;top:-4.5rem"></div>
+        <div class="exemplo exemplo-dias">
+          <div class="exemplo-dia"><span>Hoje</span><img src="icones/icone_chuva.png" alt=""><span class="pastilha-exemplo">2</span></div>
+          <div class="exemplo-dia melhor"><span>Sáb</span><img src="icones/icone_sol.png" alt=""><span>👕 <span class="pastilha-exemplo">9</span></span></div>
+          <div class="exemplo-dia"><span>Dom</span><img src="icones/icone_sol.png" alt=""><span class="pastilha-exemplo">7</span></div>
+        </div>` },
+    { titulo: "A hora certa",
+      texto: "Toca num dia para veres a que horas estender e até quando recolher.",
+      ilustracao: `<div class="circulo" style="width:15rem;height:15rem;left:-5rem;bottom:-5.5rem"></div>
+        <span class="relogio">⏰</span>
+        <div class="exemplo exemplo-sugestao"><b>👕 Estende às 8h, recolhe até às 18h</b>
+          <small>Sol e vento fraco, sem chuva prevista.</small>
+          <div class="exemplo-horas"><span>6h</span><span>12h</span><span>20h</span></div>
+          <div class="exemplo-barra"><span></span></div></div>` },
+    { titulo: "Avisos e sem internet",
+      texto: "Mostra os avisos do IPMA e guarda as últimas previsões para veres offline.",
+      ilustracao: `<div class="circulo" style="width:14.5rem;height:14.5rem;right:-4.5rem;bottom:-5rem"></div>
+        <div class="exemplo-cartoes">
+          <div class="exemplo exemplo-cartao"><span class="emoji">⚠️</span><div><b style="color:#B07A00">Aviso amarelo</b><small>Vento forte · IPMA</small></div></div>
+          <div class="exemplo exemplo-cartao"><span class="emoji">📶</span><div><b>Sem rede? Sem problema</b><small>Últimas previsões guardadas</small></div></div>
+        </div>` },
+  ];
+
+  function mostrarBoasVindas() {
+    const camada = document.createElement("div");
+    camada.className = "boas-vindas";
+    camada.setAttribute("role", "dialog");
+    camada.setAttribute("aria-label", "Boas-vindas ao Seca Roupa");
+    camada.innerHTML = `
+      <div class="barra-topo"><button class="saltar" data-boas-vindas="saltar">Saltar</button></div>
+      <div class="carrossel" id="carrossel-boas-vindas">${CARTOES_BOAS_VINDAS.map((cartao) => `
+        <section class="cartao-boas-vindas">
+          <div class="ilustracao">${cartao.ilustracao}</div>
+          <div class="texto-boas-vindas"><h2>${cartao.titulo}</h2><p>${cartao.texto}</p></div>
+        </section>`).join("")}</div>
+      <div class="rodape-boas-vindas">
+        <div class="pontos">${CARTOES_BOAS_VINDAS.map(() => "<span></span>").join("")}</div>
+        <button class="botao-boas-vindas" data-boas-vindas="seguinte">Seguinte →</button>
+      </div>`;
+    document.body.appendChild(camada);
+    document.body.style.overflow = "hidden";
+
+    const carrossel = camada.querySelector("#carrossel-boas-vindas");
+    const pontos = [...camada.querySelectorAll(".pontos span")];
+    const botaoPrincipal = camada.querySelector(".botao-boas-vindas");
+    const botaoSaltar = camada.querySelector(".saltar");
+    const ultimoCartao = CARTOES_BOAS_VINDAS.length - 1;
+    const cartaoVisivel = () => Math.round(carrossel.scrollLeft / carrossel.clientWidth);
+
+    function atualizarRodape() {
+      const indiceAtual = cartaoVisivel();
+      pontos.forEach((ponto, indicePonto) => ponto.classList.toggle("atual", indicePonto === indiceAtual));
+      const estaNoFim = indiceAtual >= ultimoCartao;
+      botaoPrincipal.textContent = estaNoFim ? "📍 Escolher uma localidade" : "Seguinte →";
+      botaoPrincipal.classList.toggle("final", estaNoFim);
+      botaoSaltar.style.visibility = estaNoFim ? "hidden" : "visible";
+    }
+    function fecharBoasVindas() {
+      guardar(CHAVE_BOAS_VINDAS_VISTAS, true);
+      camada.remove();
+      document.body.style.overflow = "";
+    }
+    carrossel.addEventListener("scroll", atualizarRodape, { passive: true });
+    window.addEventListener("resize", atualizarRodape);
+    camada.addEventListener("click", (evento) => {
+      const acaoBoasVindas = evento.target.closest("[data-boas-vindas]")?.dataset.boasVindas;
+      if (acaoBoasVindas === "saltar") fecharBoasVindas();
+      else if (acaoBoasVindas === "seguinte") {
+        if (cartaoVisivel() >= ultimoCartao) fecharBoasVindas();
+        else carrossel.scrollTo({ left: (cartaoVisivel() + 1) * carrossel.clientWidth, behavior: "smooth" });
+      }
+    });
+    camada.addEventListener("keydown", (evento) => {
+      if (evento.key === "ArrowRight") carrossel.scrollBy({ left: carrossel.clientWidth, behavior: "smooth" });
+      if (evento.key === "ArrowLeft") carrossel.scrollBy({ left: -carrossel.clientWidth, behavior: "smooth" });
+    });
+    atualizarRodape();
+  }
+
   // ------------------------------------------------------------------ arranque
   async function arrancar() {
     aplicarTema();
@@ -867,6 +1003,8 @@
     history.replaceState({ ecra: local ? "previsao" : "distritos" }, "");
     mostrarEcra(local ? "previsao" : "distritos", null, false);
     if (local) atualizarPrevisao();
+    // quem já tem localidade guardada já conhece a app: não vê as boas-vindas
+    if (!local && !lerGuardado(CHAVE_BOAS_VINDAS_VISTAS)) mostrarBoasVindas();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((erro) => console.warn(erro));
   }
   arrancar();
