@@ -120,6 +120,14 @@
     html[data-tema="escuro"] .resumo-secagem { background: rgba(255,255,255,0.05); }
     .resumo-secagem p + p { color: var(--apagado); margin-top: 0.15rem; }
     .avisos-do-dia { margin-bottom: 0.5rem; font-size: 0.84rem; }
+    /* blocos de 4 h: mesma grelha que as linhas dos dias, para as colunas ficarem alinhadas com o cabeçalho */
+    .bloco-linha { display: grid; grid-template-columns: 1.2fr 1.15fr 1.05fr 0.75fr 0.6fr 0.9fr; align-items: center; text-align: center; padding: 0.12rem 0; }
+    .bloco-linha .hora-bloco { text-align: left; color: var(--apagado); font-weight: 600; }
+    .bloco-linha.passado { opacity: 0.45; }
+    .icone-temperatura.pequeno { height: 2.3rem; }
+    .icone-temperatura.pequeno img { width: 2.3rem; height: 2.3rem; }
+    .pastilha.pequena { font-size: 0.75rem; padding: 0.12rem 0.45rem; }
+    .linha-nevoeiro-bloco { padding: 0.1rem 0 0.4rem; }
     .blocos { width: 100%; border-collapse: collapse; text-align: center; }
     .blocos th { color: var(--apagado); font-size: 0.72rem; font-weight: 600; padding-bottom: 0.2rem; }
     .blocos td { padding: 0.1rem 0; }
@@ -201,9 +209,11 @@
   const SECAGEM_HORAS_MINIMAS = 4;
   const SECAGEM_MILIMETROS_DE_REFERENCIA = 3; // um dia de verão excelente em Lisboa = 10
   const SECAGEM_SCORE_MINIMO = 5;
+  // nota de um bloco de 4 h: 1,2 mm em 4 h = 10 (o ritmo de um dia de verão excelente, 0,3 mm/h)
+  const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.24";
+  const VERSAO_APP = "web 1.25";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -336,17 +346,26 @@
           ventoKmh: maximo("wind_speed_10m"), rajadaKmh: maximo("wind_gusts_10m"),
           probabilidadeChuva: maximo("precipitation_probability"),
           jaPassou: dataIso === dataHojeIso && hora + 4 <= Number(inicioHoraAtual.slice(11, 13)),
+          milimetrosSecagem: 0, horasDeDia: 0,
         });
       }
       const humidade = valorHorario("relative_humidity_2m", posicao);
-      const horaSeca = valorHorario("is_day", posicao) === 1 && !horaJaPassou
+      const ehDeDia = valorHorario("is_day", posicao) === 1;
+      // mesmas regras da nota do dia; para a nota do bloco também contam as horas já passadas
+      const horaSecaMesmoQuePassada = ehDeDia
         && (valorHorario("precipitation", posicao) ?? 0) < SECAGEM_CHUVA_MAXIMA_MM
         && (valorHorario("precipitation_probability", posicao) ?? 0) <= SECAGEM_PROB_CHUVA_MAXIMA
         && humidade !== null && humidade < SECAGEM_HUMIDADE_MAXIMA;
-      if (!horaSeca) { periodoAtualPorData[dataIso] = null; return; }
       const ventoKmh = valorHorario("wind_speed_10m", posicao) ?? 0;
-      const evaporacao = evaporacaoPenmanNumaHora(valorHorario("temperature_2m", posicao) ?? 15, humidade,
-        ventoKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0);
+      const evaporacao = horaSecaMesmoQuePassada ? evaporacaoPenmanNumaHora(valorHorario("temperature_2m", posicao) ?? 15, humidade,
+        ventoKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0) : 0;
+      const blocoDestaHora = (blocosPorData[dataIso] ?? []).find((bloco) => hora >= bloco.hora && hora < bloco.hora + 4);
+      if (blocoDestaHora) {
+        if (ehDeDia) blocoDestaHora.horasDeDia += 1;
+        blocoDestaHora.milimetrosSecagem += evaporacao;
+      }
+      const horaSeca = horaSecaMesmoQuePassada && !horaJaPassou;
+      if (!horaSeca) { periodoAtualPorData[dataIso] = null; return; }
       const periodo = periodoAtualPorData[dataIso] ??= {
         horaInicio: hora, horaFim: hora, horas: 0, milimetros: 0, horasDeSol: 0, humidadeMinima: 100, somaVentoKmh: 0 };
       periodo.horaFim = hora + 1; periodo.horas += 1; periodo.milimetros += evaporacao;
@@ -772,17 +791,23 @@
         // no computador: dica ao passar o rato (title); no telemóvel: toque mostra a explicação
         chuva = `<button class="nevoeiro" data-acao="nevoeiro" data-valor="${escaparTexto(explicacao)}" title="${escaparTexto(explicacao)}">${textoChuva}</button>`;
       }
-      return `<tr class="${bloco.jaPassou ? "passado" : ""}">
-        <td>${String(bloco.hora).padStart(2, "0")}h</td>
-        <td><img src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}"></td>
-        <td><strong>${arredondar(bloco.temperatura, "°")}</strong></td>
-        <td><strong style="color:${corDoVento(bloco.ventoKmh)}">${arredondar(bloco.ventoKmh)}</strong> <small style="color:${corDoVento(bloco.rajadaKmh)}">(${arredondar(bloco.rajadaKmh)})</small></td>
-        <td class="chuva">${chuva}</td></tr>`;
+      // nota do bloco: só faz sentido com horas de dia
+      const notaBloco = bloco.horasDeDia > 0
+        ? Math.min(10, Math.round(10 * bloco.milimetrosSecagem / SECAGEM_MILIMETROS_REFERENCIA_BLOCO)) : null;
+      const celulaNota = notaBloco === null ? '<span style="color:var(--apagado)">—</span>'
+        : `<span class="pastilha pequena ${notaBloco >= SECAGEM_SCORE_MINIMO ? "boa" : ""}">${notaBloco}</span>`;
+      return `<div class="bloco-linha ${bloco.jaPassou ? "passado" : ""}">
+        <span class="hora-bloco">${String(bloco.hora).padStart(2, "0")}h</span>
+        <span class="icone-temperatura pequeno"><img src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}"><span>${arredondar(bloco.temperatura, "°")}</span></span>
+        <span class="vento"><span style="color:${corDoVento(bloco.ventoKmh)}">${arredondar(bloco.ventoKmh)}</span> <small style="color:${corDoVento(bloco.rajadaKmh)}">(${arredondar(bloco.rajadaKmh)})</small></span>
+        <span class="chuva">${chuva}</span>
+        <span></span>
+        <span class="celula-score">${celulaNota}</span></div>`;
     }).join("");
     return `<div class="detalhe">
       <div class="resumo-secagem">${resumo}</div>
       ${textoAvisos ? `<div class="avisos-do-dia">${textoAvisos}</div>` : ""}
-      <table class="blocos"><tr><th>Hora</th><th></th><th>°C</th><th>Vento (raj.)</th><th>Chuva</th></tr>${linhasBlocos}</table>
+      <div class="blocos">${linhasBlocos}</div>
     </div>`;
   }
 
@@ -858,13 +883,13 @@
     else if (acao === "atualizar") atualizarPrevisao();
     else if (acao === "nevoeiro") {
       // a explicação aparece logo por baixo da linha tocada; novo toque esconde-a
-      const linhaTocada = alvo.closest("tr");
+      const linhaTocada = alvo.closest(".bloco-linha");
       const explicacaoAberta = linhaTocada.nextElementSibling?.classList.contains("linha-nevoeiro");
       alvo.closest(".blocos").querySelectorAll(".linha-nevoeiro").forEach((linha) => linha.remove());
       if (!explicacaoAberta) {
-        const linhaExplicacao = document.createElement("tr");
+        const linhaExplicacao = document.createElement("div");
         linhaExplicacao.className = "linha-nevoeiro";
-        linhaExplicacao.innerHTML = `<td colspan="5"><p class="nota-nevoeiro">🌫️ ${escaparTexto(valor)}</p></td>`;
+        linhaExplicacao.innerHTML = `<p class="nota-nevoeiro">🌫️ ${escaparTexto(valor)}</p>`;
         linhaTocada.after(linhaExplicacao);
         linhaExplicacao.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
