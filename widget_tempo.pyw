@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.04.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.04.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1528,6 +1528,10 @@ def executar_widget():
         foi_clique = (abs(evento.x_root - arrasto["inicio_x"]) <= 3
                       and abs(evento.y_root - arrasto["inicio_y"]) <= 3)
         if foi_clique:
+            acao_do_botao_topo = getattr(evento.widget, "acao_botao_topo", None)
+            if acao_do_botao_topo is not None:
+                acao_do_botao_topo()   # botões do canto: tema (☾/☀) e fechar (✕)
+                return
             if estado_vista["em_animacao"]:
                 return
             if estado_vista["escolha"] is not None:
@@ -1537,7 +1541,7 @@ def executar_widget():
             if estado_vista["dia_em_detalhe"] is not None:
                 deslizar_para(None)  # no detalhe, qualquer clique volta aos 5 dias
             elif evento.widget is estado_vista["titulo"]:
-                abrir_escolha_local()   # "‹ 📍 localidade": escolher outra
+                abrir_escolha_local()   # "‹ localidade": escolher outra
             else:
                 indice_dia = getattr(evento.widget, "indice_dia", None)
                 if indice_dia is not None:
@@ -1564,9 +1568,10 @@ def executar_widget():
         except Exception as erro:
             registar(f"[menu] não consegui abrir o registo ({erro})")
 
-    menu.add_command(label="Ver registo", command=abrir_registo)
-    menu.add_checkbutton(label="Sempre visível", variable=opcao_sempre_visivel,
-                         command=alternar_sempre_visivel)
+    # definições que se escolhem uma vez: ficam num submenu
+    menu_definicoes = tk.Menu(menu, tearoff=0)
+    menu_definicoes.add_checkbutton(label="Sempre visível", variable=opcao_sempre_visivel,
+                                    command=alternar_sempre_visivel)
     if sys.platform == "win32":
         opcao_arranque = tk.BooleanVar(value=arranque_ativo())
 
@@ -1576,25 +1581,31 @@ def executar_widget():
             except Exception:
                 opcao_arranque.set(arranque_ativo())
 
-        menu.add_checkbutton(label="Iniciar com o Windows", variable=opcao_arranque,
-                             command=alternar_arranque)
-    # tema: automático (segue o Windows), escuro ou claro; mudar reabre o widget
-    opcao_tema = tk.StringVar(value=config.get("tema", "automatico"))
+        menu_definicoes.add_checkbutton(label="Iniciar com o Windows", variable=opcao_arranque,
+                                        command=alternar_arranque)
+    # tema: o botão ☾/☀ do canto escolhe claro ou escuro; aqui volta-se a seguir o Windows.
+    # Mudar de tema reabre o widget.
+    opcao_tema_automatico = tk.BooleanVar(value=config.get("tema", "automatico") == "automatico")
 
-    def mudar_tema():
-        config["tema"] = opcao_tema.get()
+    def aplicar_tema_escolhido():
         gravar_json(CAMINHO_CONFIG, config)
         if tema_escolhido(config) != tema_ativo:
             registar(f"[aspeto] tema mudado para {config['tema']}: a reabrir o widget")
             reiniciar_widget()
             janela.destroy()
 
-    menu_tema = tk.Menu(menu, tearoff=0)
-    for valor_tema, nome_tema in (("automatico", "Automático (como o Windows)"),
-                                  ("escuro", "Escuro"), ("claro", "Claro")):
-        menu_tema.add_radiobutton(label=nome_tema, value=valor_tema, variable=opcao_tema,
-                                  command=mudar_tema)
-    menu.add_cascade(label="Tema", menu=menu_tema)
+    def alternar_tema_automatico():
+        # desligar o automático mantém o tema que está à vista
+        config["tema"] = "automatico" if opcao_tema_automatico.get() else tema_ativo
+        aplicar_tema_escolhido()
+
+    def trocar_tema_claro_escuro():
+        config["tema"] = "claro" if tema_ativo == "escuro" else "escuro"
+        aplicar_tema_escolhido()
+
+    menu_definicoes.add_checkbutton(label="Tema automático (como o Windows)", variable=opcao_tema_automatico,
+                                    command=alternar_tema_automatico)
+    menu.add_cascade(label="Definições", menu=menu_definicoes)
 
     def abrir_pagina_de_apoio():
         import webbrowser
@@ -1613,8 +1624,19 @@ def executar_widget():
         janela.after(60 * 1000, seguir_tema_do_windows)
     janela.after(60 * 1000, seguir_tema_do_windows)
 
-    menu.add_separator()
-    menu.add_command(label="Sair", command=janela.destroy)
+    # "Ver registo" só aparece com Shift + botão direito (é para diagnóstico, não para o dia a dia)
+    menu_com_registo = {"visivel": False}
+
+    def abrir_menu(evento):
+        shift_carregado = bool(evento.state & 0x0001)
+        if shift_carregado and not menu_com_registo["visivel"]:
+            menu.add_separator()
+            menu.add_command(label="Ver registo", command=abrir_registo)
+            menu_com_registo["visivel"] = True
+        elif not shift_carregado and menu_com_registo["visivel"]:
+            menu.delete(menu.index("end") - 1, "end")
+            menu_com_registo["visivel"] = False
+        menu.tk_popup(evento.x_root, evento.y_root)
 
     def ligar_rato(janela_principal):
         # ligações só na janela principal: valem para todos os elementos dentro dela
@@ -1622,7 +1644,25 @@ def executar_widget():
         janela_principal.bind("<ButtonPress-1>", iniciar_arrasto)
         janela_principal.bind("<B1-Motion>", arrastar)
         janela_principal.bind("<ButtonRelease-1>", terminar_arrasto)
-        janela_principal.bind("<Button-3>", lambda evento: menu.tk_popup(evento.x_root, evento.y_root))
+        janela_principal.bind("<Button-3>", abrir_menu)
+
+    # --- botões do canto (☾/☀ e ✕): só visíveis com o rato em cima do widget
+    botoes_topo = {"elementos": [], "visiveis": None}
+
+    def atualizar_botoes_topo():
+        try:
+            rato_x, rato_y = janela.winfo_pointerxy()
+            rato_dentro = (janela.winfo_rootx() <= rato_x < janela.winfo_rootx() + janela.winfo_width()
+                           and janela.winfo_rooty() <= rato_y < janela.winfo_rooty() + janela.winfo_height())
+            if rato_dentro != botoes_topo["visiveis"]:
+                botoes_topo["visiveis"] = rato_dentro
+                for elemento in botoes_topo["elementos"]:
+                    if elemento.winfo_exists():
+                        elemento.configure(fg=COR_TEXTO_APAGADO if rato_dentro else COR_FUNDO)
+        except tk.TclError:
+            return   # a janela está a fechar
+        janela.after(150, atualizar_botoes_topo)
+    janela.after(300, atualizar_botoes_topo)
 
     # --- dica ao passar o rato: aparece numa linha, no espaço livre ao lado do título.
     # Se não couber, o texto desliza da direita para a esquerda (como um letreiro).
@@ -1763,7 +1803,7 @@ def executar_widget():
         if titulo is None:
             return
         if estado_vista["dia_em_detalhe"] is None:
-            titulo.config(text=f"‹  📍 {config['nome_local']}", cursor="hand2", image="")
+            titulo.config(text=f"‹  {config['nome_local']}", cursor="hand2", image="")
         else:
             indice_dia = estado_vista["dia_em_detalhe"]
             dia = estado_vista["dias"][indice_dia]
@@ -1991,6 +2031,23 @@ def executar_widget():
         estado_vista["titulo"] = tk.Label(linha_titulo, text="", bg=COR_FUNDO, fg=COR_TEXTO,
                                           font=(TIPO_LETRA, 10, "bold"), anchor="w")
         estado_vista["titulo"].pack(side="left")
+        # canto direito: ☾/☀ (tema) e ✕ (fechar). O espaço está sempre reservado, para nada
+        # saltar; os botões só se veem com o rato em cima do widget.
+        caixa_botoes_topo = tk.Frame(linha_titulo, bg=COR_FUNDO)
+        caixa_botoes_topo.pack(side="right", padx=(8, 0))
+        botao_tema = tk.Label(caixa_botoes_topo, text="☾" if tema_ativo == "claro" else "☀",
+                              bg=COR_FUNDO, fg=COR_FUNDO, font=(TIPO_LETRA, 11), cursor="hand2")
+        botao_tema.acao_botao_topo = trocar_tema_claro_escuro
+        botao_tema.pack(side="left", padx=(0, 6))
+        botao_fechar = tk.Label(caixa_botoes_topo, text="✕", bg=COR_FUNDO, fg=COR_FUNDO,
+                                font=(TIPO_LETRA, 10, "bold"), cursor="hand2")
+        botao_fechar.acao_botao_topo = janela.destroy
+        botao_fechar.pack(side="left")
+        botao_fechar.bind("<Enter>", lambda _evento: botao_fechar.configure(fg=COR_VERMELHO))
+        botao_fechar.bind("<Leave>", lambda _evento: botao_fechar.configure(
+            fg=COR_TEXTO_APAGADO if botoes_topo["visiveis"] else COR_FUNDO))
+        botoes_topo["elementos"] = [botao_tema, botao_fechar]
+        botoes_topo["visiveis"] = None   # força a atualização na próxima verificação
         # espaço livre ao lado do título, onde aparecem as dicas
         estado_vista["tela_dica"] = tk.Canvas(linha_titulo, bg=COR_FUNDO, highlightthickness=0,
                                               width=1, height=int(18 * escala_ecra))
