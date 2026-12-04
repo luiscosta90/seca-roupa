@@ -133,7 +133,10 @@
     .blocos td { padding: 0.1rem 0; }
     .blocos img { width: 1.9rem; height: 1.9rem; vertical-align: middle; }
     .blocos .passado { opacity: 0.45; }
-    .nevoeiro { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+    /* nevoeiro: ícone próprio da app (o emoji 🌫️ aparece como um quadrado no Windows) */
+    .nevoeiro { color: inherit; display: inline-flex; align-items: center; gap: 0.2rem; }
+    .icone-nevoeiro { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
+    .nota-nevoeiro .icone-nevoeiro { width: 1.2rem; height: 1.2rem; margin-right: 0.2rem; }
     .nota-nevoeiro { margin: 0.2rem 0 0.4rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 12px; background: rgba(0,0,0,0.04); color: var(--texto); font-size: 0.85rem; }
     html[data-tema="escuro"] .nota-nevoeiro { background: rgba(255,255,255,0.05); }
 
@@ -213,7 +216,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.25";
+  const VERSAO_APP = "web 1.26";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -786,7 +789,8 @@
       const probabilidade = bloco.probabilidadeChuva;
       let chuva = arredondar(probabilidade, "%");
       if (blocoComNevoeiro) {
-        const textoChuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? "🌫️" : `🌫️ ${chuva}`;
+        const iconeNevoeiro = `<img class="icone-nevoeiro" src="${enderecoIcone("nevoeiro")}" alt="Nevoeiro">`;
+        const textoChuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? iconeNevoeiro : `${iconeNevoeiro} ${chuva}`;
         const explicacao = `Nevoeiro previsto neste bloco. O ar fica saturado de humidade: a roupa não seca e o chão pode ficar molhado, mesmo sem chover. Probabilidade de chuva: ${chuva}.`;
         // no computador: dica ao passar o rato (title); no telemóvel: toque mostra a explicação
         chuva = `<button class="nevoeiro" data-acao="nevoeiro" data-valor="${escaparTexto(explicacao)}" title="${escaparTexto(explicacao)}">${textoChuva}</button>`;
@@ -889,7 +893,7 @@
       if (!explicacaoAberta) {
         const linhaExplicacao = document.createElement("div");
         linhaExplicacao.className = "linha-nevoeiro";
-        linhaExplicacao.innerHTML = `<p class="nota-nevoeiro">🌫️ ${escaparTexto(valor)}</p>`;
+        linhaExplicacao.innerHTML = `<p class="nota-nevoeiro"><img class="icone-nevoeiro" src="${enderecoIcone("nevoeiro")}" alt="">${escaparTexto(valor)}</p>`;
         linhaTocada.after(linhaExplicacao);
         linhaExplicacao.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
