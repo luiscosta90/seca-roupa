@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.04.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.05.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1587,12 +1587,40 @@ def executar_widget():
     # Mudar de tema reabre o widget.
     opcao_tema_automatico = tk.BooleanVar(value=config.get("tema", "automatico") == "automatico")
 
+    def aplicar_paleta(novo_tema):
+        """Troca as cores e os ícones no próprio widget, sem o fechar e reabrir
+        (reabrir fazia a janela desaparecer e voltar: o "piscar")."""
+        nonlocal tema_ativo, paleta, COR_FUNDO, COR_FUNDO_HOJE, COR_DICA, COR_MARCA
+        nonlocal COR_FUNDO_SECAGEM_POR_SCORE, COR_TEXTO_SECAGEM, COR_TEXTO, COR_TEXTO_APAGADO
+        nonlocal COR_LARANJA, COR_AZUL, COR_VERMELHO, icones_do_tema
+        tema_ativo = novo_tema
+        paleta = PALETAS[tema_ativo]
+        COR_FUNDO, COR_FUNDO_HOJE, COR_DICA, COR_MARCA = (paleta["fundo"], paleta["fundo_hoje"],
+                                                          paleta["dica"], paleta["marca"])
+        COR_FUNDO_SECAGEM_POR_SCORE = paleta["secagem"]
+        COR_TEXTO_SECAGEM = paleta["texto_secagem"]
+        COR_TEXTO, COR_TEXTO_APAGADO = paleta["texto"], paleta["texto_apagado"]
+        COR_LARANJA, COR_AZUL, COR_VERMELHO = paleta["laranja"], paleta["azul"], paleta["vermelho"]
+        icones_do_tema = ICONES_PNG_TEMA_CLARO if tema_ativo == "claro" else ICONES_PNG
+        # os dicionários são os mesmos objetos que o resto do código usa: atualizar no lugar
+        imagens_icone.clear()
+        imagens_icone.update({nome: tk.PhotoImage(data=png_por_tamanho[tamanho_icone])
+                              for nome, png_por_tamanho in icones_do_tema.items()})
+        imagens_icone_pequeno.clear()
+        imagens_icone_pequeno.update({nome: tk.PhotoImage(data=png_por_tamanho[tamanho_icone_pequeno])
+                                      for nome, png_por_tamanho in icones_do_tema.items()})
+        imagens_cantos.update({"esquerdo": imagem_do_canto("esquerdo"), "direito": imagem_do_canto("direito")})
+        janela.configure(bg=COR_FUNDO)
+        corpo.configure(bg=COR_FUNDO)
+        tela_linha_topo.configure(bg=COR_FUNDO)
+        desenhar_linha_topo()
+        desenhar()
+
     def aplicar_tema_escolhido():
         gravar_json(CAMINHO_CONFIG, config)
         if tema_escolhido(config) != tema_ativo:
-            registar(f"[aspeto] tema mudado para {config['tema']}: a reabrir o widget")
-            reiniciar_widget()
-            janela.destroy()
+            registar(f"[aspeto] tema mudado para {config['tema']}")
+            aplicar_paleta(tema_escolhido(config))
 
     def alternar_tema_automatico():
         # desligar o automático mantém o tema que está à vista
@@ -1617,10 +1645,8 @@ def executar_widget():
         """No modo automático, se o Windows mudar de claro para escuro (ou vice-versa),
         o widget acompanha."""
         if config.get("tema", "automatico") == "automatico" and tema_do_windows() != tema_ativo:
-            registar("[aspeto] o Windows mudou de tema: a reabrir o widget")
-            reiniciar_widget()
-            janela.destroy()
-            return
+            registar("[aspeto] o Windows mudou de tema: o widget acompanha")
+            aplicar_paleta(tema_do_windows())
         janela.after(60 * 1000, seguir_tema_do_windows)
     janela.after(60 * 1000, seguir_tema_do_windows)
 
@@ -2204,6 +2230,7 @@ def executar_widget():
         texto_info = (f"Atualizado {cache.get('atualizado_em', '—')}\nDados: {fontes}"
                       f"\nVersão {VERSAO_PROGRAMA}")
         estado_vista["texto_info"] = texto_info
+        estado_vista["atualizado_em_mostrado"] = cache.get("atualizado_em", "")
 
         def mostrar_dica_do_titulo(evento):
             texto = texto_dica_do_titulo()
@@ -2256,6 +2283,18 @@ def executar_widget():
         except Exception as erro:
             registar(f"[aeroporto] medição falhou ({erro}); fica a última")
 
+    def impressao_do_que_se_ve():
+        """Resumo dos dados que aparecem no ecrã, sem as horas de atualização: se não mudar,
+        não vale a pena redesenhar (redesenhar sem necessidade faz o widget "piscar")."""
+        def sem_horas(valor):
+            if isinstance(valor, dict):
+                return {chave: sem_horas(conteudo) for chave, conteudo in valor.items()
+                        if chave not in ("atualizado_em", "obtido_em")}
+            if isinstance(valor, list):
+                return [sem_horas(elemento) for elemento in valor]
+            return valor
+        return json.dumps(sem_horas(cache), sort_keys=True, ensure_ascii=False, default=str)
+
     def verificar_resultados():
         try:
             resultado = resultados_dos_pedidos.get_nowait()
@@ -2273,11 +2312,18 @@ def executar_widget():
             if (resultado.get("open_meteo") or {}).get("erro"):
                 # falhou (ex.: rede ainda não ligada no arranque): tenta de novo em 2 min
                 janela.after(2 * 60 * 1000, lambda: pedir_atualizacao(manual=True))
+            impressao_antes = impressao_do_que_se_ve()
             cache.update(resultado)
             cache["versao"] = VERSAO_CACHE
             gravar_json(CAMINHO_CACHE, cache)
             if estado_vista["escolha"] is None:   # não apagar o que se está a escrever
-                desenhar()
+                if impressao_do_que_se_ve() != impressao_antes:
+                    desenhar()
+                else:
+                    # os mesmos dados de antes: só a hora da atualização muda (na dica do título)
+                    estado_vista["texto_info"] = estado_vista.get("texto_info", "").replace(
+                        estado_vista.get("atualizado_em_mostrado", ""), cache.get("atualizado_em", ""), 1)
+                    estado_vista["atualizado_em_mostrado"] = cache.get("atualizado_em", "")
         except queue.Empty:
             pass
         janela.after(500, verificar_resultados)
