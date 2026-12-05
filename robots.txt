@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://secaroupa.pages.dev/sitemap.xml
