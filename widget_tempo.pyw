@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.05.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.05.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1610,11 +1610,12 @@ def executar_widget():
         imagens_icone_pequeno.update({nome: tk.PhotoImage(data=png_por_tamanho[tamanho_icone_pequeno])
                                       for nome, png_por_tamanho in icones_do_tema.items()})
         imagens_cantos.update({"esquerdo": imagem_do_canto("esquerdo"), "direito": imagem_do_canto("direito")})
+        # primeiro o conteúdo novo (construído fora do ecrã); só depois as cores da moldura,
+        # tudo no mesmo instante, para o ecrã passar diretamente do tema antigo para o novo
+        desenhar()
         janela.configure(bg=COR_FUNDO)
-        corpo.configure(bg=COR_FUNDO)
         tela_linha_topo.configure(bg=COR_FUNDO)
         desenhar_linha_topo()
-        desenhar()
 
     def aplicar_tema_escolhido():
         gravar_json(CAMINHO_CONFIG, config)
@@ -2047,9 +2048,43 @@ def executar_widget():
                  font=(TIPO_LETRA, 8), anchor="w").pack(fill="x", pady=(6, 0))
 
     def desenhar():
+        """Redesenha tudo com "duplo buffer": o conteúdo novo é construído fora do ecrã e só
+        depois troca com o antigo, de uma vez. Antes, o widget apagava tudo e mostrava os
+        passos intermédios (vazio, meio construído, tamanho a mudar): era isso que piscava."""
+        nonlocal corpo
         esconder_dica()
-        for elemento in corpo.winfo_children():
-            elemento.destroy()
+        corpo_antigo = corpo
+        corpo = tk.Frame(janela, bg=COR_FUNDO, padx=12)   # ainda não está no ecrã
+        try:
+            desenhar_conteudo()
+        finally:
+            # no Windows, cada elemento é uma janela própria e pinta-se sozinho: com o
+            # desenho "congelado", a troca aparece de uma vez, num só passo
+            congelar_desenho(True)
+            try:
+                corpo.pack(pady=(max(0, 8 - RAIO_CANTOS + ESPESSURA_LINHA), 8))
+                corpo_antigo.destroy()
+                janela.update_idletasks()
+            finally:
+                congelar_desenho(False)
+
+    def congelar_desenho(congelar):
+        """Windows: suspende (ou retoma) a pintura da janela, para não se verem passos intermédios."""
+        if sys.platform != "win32":
+            return
+        try:
+            import ctypes
+            identificador_janela = ctypes.windll.user32.GetParent(janela.winfo_id())
+            WM_SETREDRAW = 0x000B
+            ctypes.windll.user32.SendMessageW(identificador_janela, WM_SETREDRAW, 0 if congelar else 1, 0)
+            if not congelar:
+                RDW_INVALIDATE, RDW_ALLCHILDREN, RDW_UPDATENOW, RDW_FRAME = 0x0001, 0x0080, 0x0100, 0x0400
+                ctypes.windll.user32.RedrawWindow(identificador_janela, None, None,
+                                                  RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME)
+        except Exception as erro:
+            registar(f"[aspeto] congelar o desenho falhou ({erro})")
+
+    def desenhar_conteudo():
         estado_vista["em_animacao"] = False
         if estado_vista["escolha"] is not None:
             desenhar_escolha_local()
