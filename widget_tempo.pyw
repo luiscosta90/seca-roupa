@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.05.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.05.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1633,6 +1633,9 @@ def executar_widget():
 
     menu_definicoes.add_checkbutton(label="Tema automático (como o Windows)", variable=opcao_tema_automatico,
                                     command=alternar_tema_automatico)
+    # só informativo (não faz nada ao clicar): que versão está instalada
+    menu_definicoes.add_separator()
+    menu_definicoes.add_command(label=f"Versão {VERSAO_PROGRAMA}", state="disabled")
     menu.add_cascade(label="Definições", menu=menu_definicoes)
 
     def abrir_pagina_de_apoio():
