@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.05.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.05.4"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -2058,31 +2058,10 @@ def executar_widget():
         try:
             desenhar_conteudo()
         finally:
-            # no Windows, cada elemento é uma janela própria e pinta-se sozinho: com o
-            # desenho "congelado", a troca aparece de uma vez, num só passo
-            congelar_desenho(True)
-            try:
-                corpo.pack(pady=(max(0, 8 - RAIO_CANTOS + ESPESSURA_LINHA), 8))
-                corpo_antigo.destroy()
-                janela.update_idletasks()
-            finally:
-                congelar_desenho(False)
-
-    def congelar_desenho(congelar):
-        """Windows: suspende (ou retoma) a pintura da janela, para não se verem passos intermédios."""
-        if sys.platform != "win32":
-            return
-        try:
-            import ctypes
-            identificador_janela = ctypes.windll.user32.GetParent(janela.winfo_id())
-            WM_SETREDRAW = 0x000B
-            ctypes.windll.user32.SendMessageW(identificador_janela, WM_SETREDRAW, 0 if congelar else 1, 0)
-            if not congelar:
-                RDW_INVALIDATE, RDW_ALLCHILDREN, RDW_UPDATENOW, RDW_FRAME = 0x0001, 0x0080, 0x0100, 0x0400
-                ctypes.windll.user32.RedrawWindow(identificador_janela, None, None,
-                                                  RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME)
-        except Exception as erro:
-            registar(f"[aspeto] congelar o desenho falhou ({erro})")
+            # (testado: "congelar" a pintura no Windows com WM_SETREDRAW deixava o widget
+            # desformatado e bloqueado ao voltar atrás; o duplo buffer chega)
+            corpo.pack(pady=(max(0, 8 - RAIO_CANTOS + ESPESSURA_LINHA), 8))
+            corpo_antigo.destroy()
 
     def desenhar_conteudo():
         estado_vista["em_animacao"] = False
