@@ -63,6 +63,8 @@
       box-shadow: 0 8px 20px rgba(244, 96, 54, 0.35);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
+    /* "Abrir" e "Instalar" com a mesma largura */
+    .botao, .botao-instalar { width: min(16rem, 86vw); box-sizing: border-box; text-align: center; }
     .botao:hover, .botao:focus-visible { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(244, 96, 54, 0.45); }
     .botao:active { transform: translateY(0); }
     .nota-botao { color: var(--cinzento); font-size: 0.85rem; margin-top: 0.6rem; }
