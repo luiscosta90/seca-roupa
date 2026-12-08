@@ -224,7 +224,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.29";
+  const VERSAO_APP = "web 1.30";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -427,7 +427,9 @@
         maxima: diario.temperature_2m_max[posicao] + (correcaoPorData[dataIso] ?? 0),
         minima: diario.temperature_2m_min[posicao] + (correcaoPorData[dataIso] ?? 0),
         alertaChuvaIpma, correcaoIpma: correcaoPorData[dataIso] ?? 0,
-        probabilidadeChuva: diario.precipitation_probability_max[posicao],
+        // se o IPMA prevê chuva, mostra a probabilidade mais alta das duas fontes
+        probabilidadeChuva: alertaChuvaIpma === null ? diario.precipitation_probability_max[posicao]
+                                                     : Math.max(diario.precipitation_probability_max[posicao] ?? 0, alertaChuvaIpma),
         ventoKmh: diario.wind_speed_10m_max[posicao], rajadaKmh: diario.wind_gusts_10m_max[posicao],
         secagem: periodo ?? null, temHorasDeDiaPorVir: Boolean(horasDeDiaPorVirPorData[dataIso]),
         horasNevoeiro: nevoeiroPorData[dataIso] ?? [], blocos: blocosPorData[dataIso] ?? [],
