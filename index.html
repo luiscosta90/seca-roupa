@@ -110,6 +110,9 @@
     .fas { color: var(--cinzento); font-size: 0.88rem; margin-top: 1.75rem; }
     .fas a, .fas .ligacao { color: var(--coral); text-decoration: underline; }
     .fas summary { cursor: pointer; list-style: none; }
+    .saber-mais { color: var(--coral); white-space: nowrap; }
+    .texto-como-funciona { text-align: left; margin-top: 0.6rem; line-height: 1.5; }
+    .texto-como-funciona p + p { margin-top: 0.5rem; }
     .fas summary::-webkit-details-marker { display: none; }
     .passos-widget { text-align: left; max-width: 27rem; margin: 0.8rem auto 0; padding-left: 1.2rem; display: grid; gap: 0.45rem; color: #4A4440; font-size: 0.9rem; }
     @media (max-width: 420px) { .sistemas { grid-template-columns: 1fr; } }
@@ -167,7 +170,7 @@
       <div class="exemplo-linha exemplo-melhor">
         <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-temperatura">18°</span><span></span><span class="exemplo-chuva">0%</span><span class="exemplo-marca"><img class="exemplo-tshirt" src="app/icones/tshirt.png" alt="t-shirt"></span><span></span><span class="exemplo-nota">9</span>
       </div>
-      <p class="exemplo-legenda">Neste exemplo, sábado é o melhor dia para estender. A nota de 0 a 10 diz quão depressa a roupa seca.</p>
+      <p class="exemplo-legenda">Neste exemplo, sábado é o melhor dia para estender. A nota de 0 a 10 diz quão depressa a roupa seca. <a class="saber-mais" href="#como-funciona">Como calculamos?</a></p>
     </div>
 
     <a class="botao" href="app/">Abrir Seca Roupa</a>
@@ -209,6 +212,15 @@
         </div>
       </div>
     </section>
+
+    <details class="fas como-funciona" id="como-funciona">
+      <summary><strong>🔬 Como funciona a nota?</strong></summary>
+      <div class="texto-como-funciona">
+        <p>A previsão vem do <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, que junta os grandes modelos meteorológicos europeus e mundiais.</p>
+        <p>Hora a hora, calculamos quanta água a roupa consegue perder com a <strong>equação de Penman</strong>, uma fórmula científica clássica usada na meteorologia e na agricultura para medir a evaporação. Entram na conta o <strong>sol direto</strong>, o <strong>vento</strong> e a <strong>secura do ar</strong>.</p>
+        <p>As horas com chuva prevista ou humidade acima de 85% não contam. O melhor período seguido de cada dia dá a nota: <strong>10 = seca muito depressa</strong>. Os avisos do <a href="https://www.ipma.pt/" target="_blank" rel="noopener">IPMA</a> aparecem com um "!".</p>
+      </div>
+    </details>
 
     <details class="fas">
       <summary>💻 Para fãs: <span class="ligacao">widget para o ambiente de trabalho do Windows</span>, com a previsão sempre à vista.</summary>
@@ -301,5 +313,11 @@
     fundoGuiaIos.addEventListener("click", () => abrirGuiaIos(false));
   </script>
   <!-- Cloudflare Web Analytics (sem cookies; conta visitas, não pessoas) --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2534c395a3d549ff9238d20c8565e5eb"}'></script><!-- End Cloudflare Web Analytics -->
+  <script>
+    // "Como calculamos?" abre a secção da explicação antes de deslizar até ela
+    document.querySelector(".saber-mais").addEventListener("click", () => {
+      document.getElementById("como-funciona").open = true;
+    });
+  </script>
 </body>
 </html>
