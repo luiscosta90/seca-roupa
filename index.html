@@ -31,10 +31,11 @@
     /* exemplo da app logo abaixo do título */
     .exemplo { max-width: 20rem; margin: 1.1rem auto 0.4rem; text-align: left; }
     .exemplo-titulo { text-align: center; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.5rem; }
-    .exemplo-linha { display: grid; grid-template-columns: 3rem 2.2rem 1fr 2.2rem; align-items: center; gap: 0.4rem;
+    .exemplo-linha { display: grid; grid-template-columns: 3rem 2.2rem 1fr 1.5rem 2.2rem; align-items: center; gap: 0.4rem;
                      padding: 0.45rem 0.8rem; border-radius: 14px; background: #FAF6F1; margin-bottom: 0.35rem; }
     .exemplo-linha img { width: 2rem; height: 2rem; }
     .exemplo-chuva { color: #0A7BC2; text-align: right; font-weight: 600; }
+    .exemplo-marca { text-align: center; }   /* coluna própria: as percentagens ficam alinhadas */
     .exemplo-nota { justify-self: end; background: #EEE6DE; border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 700; }
     .exemplo-melhor { background: #FFD46C; }
     .exemplo-melhor .exemplo-nota { background: #FFF8E6; color: #8A4B00; }
@@ -158,10 +159,10 @@
     <div class="exemplo" aria-label="Exemplo: a t-shirt marca o melhor dia para estender">
       <p class="exemplo-titulo">Procura a t-shirt 👇</p>
       <div class="exemplo-linha">
-        <strong>Sex</strong><img src="app/icones/icone_chuva.png" alt=""><span class="exemplo-chuva">70%</span><span class="exemplo-nota">2</span>
+        <strong>Sex</strong><img src="app/icones/icone_chuva.png" alt=""><span class="exemplo-chuva">70%</span><span class="exemplo-marca"></span><span class="exemplo-nota">2</span>
       </div>
       <div class="exemplo-linha exemplo-melhor">
-        <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-chuva">0% 👕</span><span class="exemplo-nota">9</span>
+        <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-chuva">0%</span><span class="exemplo-marca">👕</span><span class="exemplo-nota">9</span>
       </div>
       <p class="exemplo-legenda">É o melhor dia para estender. A nota de 0 a 10 diz quão depressa a roupa seca.</p>
     </div>
