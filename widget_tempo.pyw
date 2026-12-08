@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.08.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.08.4"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -597,7 +597,11 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
 
 
 def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None, previsao_ipma=None):
-    correcao_por_data, chuva_ipma_por_data = ajustes_do_ipma(previsao_ipma, resposta_open_meteo["daily"])
+    # temperaturas do dia: modelo automático (o mesmo da app); se faltar, as do GFS
+    diario_temperaturas = ((resposta_secagem or {}).get("daily")
+                           if (resposta_secagem or {}).get("daily", {}).get("temperature_2m_max")
+                           else resposta_open_meteo["daily"])
+    correcao_por_data, chuva_ipma_por_data = ajustes_do_ipma(previsao_ipma, diario_temperaturas)
     blocos_por_data = blocos_4h_por_dia(resposta_open_meteo, correcao_por_data)
     # a secagem usa o modelo automático do Open-Meteo (o mesmo da app Seca Roupa);
     # se esse pedido falhar, usa a resposta principal (GFS)
@@ -619,6 +623,11 @@ def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None, previsao_
         correcao = correcao_por_data.get(data_iso[:10], 0)
         chuva_ipma = chuva_ipma_por_data.get(data_iso[:10])
         temp_min, temp_max = valor_diario("temperature_2m_min", posicao), valor_diario("temperature_2m_max", posicao)
+        datas_temperaturas = [data[:10] for data in diario_temperaturas.get("time") or []]
+        if diario_temperaturas is not previsao_diaria and data_iso[:10] in datas_temperaturas:
+            posicao_temperaturas = datas_temperaturas.index(data_iso[:10])
+            temp_min = diario_temperaturas["temperature_2m_min"][posicao_temperaturas]
+            temp_max = diario_temperaturas["temperature_2m_max"][posicao_temperaturas]
         dias_previstos.append({
             "data_iso": data_iso[:10],
             "nome_dia": nome_do_dia(data_iso),
@@ -673,6 +682,8 @@ def obter_open_meteo(config):
             "sunshine_duration",
             "is_day", "relative_humidity_2m", "direct_radiation", "diffuse_radiation",
         ]),
+        # temperaturas do dia do mesmo modelo da app (o GFS fica só para o vento)
+        "daily": "temperature_2m_max,temperature_2m_min",
         "timezone": "Europe/Lisbon",
         "forecast_days": 5,
         "wind_speed_unit": "kn",
