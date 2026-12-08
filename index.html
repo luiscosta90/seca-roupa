@@ -36,7 +36,9 @@
     .exemplo-linha img { width: 2rem; height: 2rem; }
     .exemplo-chuva { color: #0A7BC2; text-align: right; font-weight: 600; }
     .exemplo-temperatura { font-weight: 700; }
-    .exemplo-marca { text-align: center; }   /* coluna própria: as percentagens ficam alinhadas */
+    .exemplo-marca { text-align: center; }
+    /* a mesma t-shirt azul da app no Android (Noto Emoji): no Windows o emoji 👕 sai verde */
+    .exemplo-linha img.exemplo-tshirt { width: 1.25rem; height: 1.25rem; vertical-align: middle; }   /* coluna própria: as percentagens ficam alinhadas */
     .exemplo-nota { justify-self: end; background: #EEE6DE; border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 700; }
     .exemplo-melhor { background: #FFD46C; }
     .exemplo-melhor .exemplo-nota { background: #FFF8E6; color: #8A4B00; }
@@ -163,7 +165,7 @@
         <strong>Sex</strong><img src="app/icones/icone_chuva.png" alt=""><span class="exemplo-temperatura">13°</span><span></span><span class="exemplo-chuva">70%</span><span class="exemplo-marca">💧</span><span></span><span class="exemplo-nota">2</span>
       </div>
       <div class="exemplo-linha exemplo-melhor">
-        <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-temperatura">18°</span><span></span><span class="exemplo-chuva">0%</span><span class="exemplo-marca">👕</span><span></span><span class="exemplo-nota">9</span>
+        <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-temperatura">18°</span><span></span><span class="exemplo-chuva">0%</span><span class="exemplo-marca"><img class="exemplo-tshirt" src="app/icones/tshirt.png" alt="t-shirt"></span><span></span><span class="exemplo-nota">9</span>
       </div>
       <p class="exemplo-legenda">Neste exemplo, sábado é o melhor dia para estender. A nota de 0 a 10 diz quão depressa a roupa seca.</p>
     </div>
