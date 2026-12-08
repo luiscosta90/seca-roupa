@@ -204,6 +204,19 @@
     .puxar { height: 0; overflow: hidden; text-align: center; color: var(--apagado); font-size: 0.85rem; transition: height 0.15s; }
     .carregar { width: 1.6rem; height: 1.6rem; border: 3px solid var(--linha); border-top-color: var(--marca); border-radius: 50%; animation: rodar 0.8s linear infinite; margin: 0 auto 0.6rem; }
     @keyframes rodar { to { transform: rotate(360deg); } }
+    /* convite para instalar (a partir da 3.ª visita) */
+    .convite-app { position: fixed; left: 0.75rem; right: 0.75rem; bottom: calc(0.9rem + env(safe-area-inset-bottom)); z-index: 50;
+      max-width: 30rem; margin: 0 auto; background: var(--cartao); color: var(--texto); border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18), 0 1px 3px rgba(0,0,0,0.08); padding: 0.85rem 0.9rem;
+      display: flex; gap: 0.75rem; align-items: center; animation: subir-convite 0.35s ease-out both; }
+    @keyframes subir-convite { from { transform: translateY(120%); opacity: 0; } }
+    .convite-app img { width: 2.6rem; height: 2.6rem; border-radius: 0.65rem; flex: none; }
+    .convite-app .texto-convite { flex: 1; font-size: 0.9rem; line-height: 1.3; }
+    .convite-app .texto-convite strong { display: block; font-size: 0.95rem; }
+    .convite-app .texto-convite span { color: var(--apagado); }
+    .convite-app .acoes-convite { display: flex; flex-direction: column; gap: 0.3rem; align-items: stretch; }
+    .convite-app .instalar-convite { background: var(--coral); color: #fff; border: 0; border-radius: 999px; padding: 0.45rem 0.95rem; font: inherit; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
+    .convite-app .agora-nao-convite { background: none; border: 0; color: var(--apagado); font: inherit; font-size: 0.8rem; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -224,7 +237,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.30";
+  const VERSAO_APP = "web 1.31";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -1138,6 +1151,90 @@
     atualizarRodape();
   }
 
+  // ------------------------------------------------------------------ convite para instalar
+  // Regras: só a partir da 3.ª visita, depois de a previsão aparecer, só onde dá para instalar
+  // e nunca se a app já estiver instalada. "Agora não" → volta daqui a 30 dias, no máximo 2 recusas.
+  const CHAVE_VISITAS = "seca-roupa-visitas";
+  const CHAVE_CONVITE_INSTALAR = "seca-roupa-convite-instalar";
+  const VISITAS_ANTES_DO_CONVITE = 3;
+  const RECUSAS_MAXIMAS = 2;
+  const DIAS_ENTRE_CONVITES = 30;
+  const SEGUNDOS_ATE_FECHAR_SOZINHO = 15;
+  const eIphoneOuIpad = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const jaEstaInstalada = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let pedidoDeInstalacao = null;     // o evento do Chrome/Edge que permite abrir a janela de instalação
+  let conviteProntoParaMostrar = false;
+  let conviteJaMostradoNestaVisita = false;
+
+  window.addEventListener("beforeinstallprompt", (evento) => {
+    evento.preventDefault();          // nós decidimos quando convidar
+    pedidoDeInstalacao = evento;
+    talvezMostrarConviteInstalar();
+  });
+  window.addEventListener("appinstalled", () => {
+    guardar(CHAVE_CONVITE_INSTALAR, { ...(lerGuardado(CHAVE_CONVITE_INSTALAR) ?? {}), instalada: true });
+    document.querySelector(".convite-app")?.remove();
+  });
+
+  function contarVisita() {
+    guardar(CHAVE_VISITAS, (Number(lerGuardado(CHAVE_VISITAS)) || 0) + 1);
+  }
+
+  function podeConvidar() {
+    if (jaEstaInstalada || conviteJaMostradoNestaVisita || !conviteProntoParaMostrar) return false;
+    if (!pedidoDeInstalacao && !eIphoneOuIpad) return false;
+    if ((Number(lerGuardado(CHAVE_VISITAS)) || 0) < VISITAS_ANTES_DO_CONVITE) return false;
+    if (estado.ecra !== "previsao" || !estado.previsao) return false;
+    const historico = lerGuardado(CHAVE_CONVITE_INSTALAR) ?? {};
+    if (historico.instalada || (historico.recusas ?? 0) >= RECUSAS_MAXIMAS) return false;
+    if (historico.recusadoEm && Date.now() - historico.recusadoEm < DIAS_ENTRE_CONVITES * 24 * 3600 * 1000) return false;
+    return true;
+  }
+
+  function talvezMostrarConviteInstalar() {
+    if (!podeConvidar()) return;
+    conviteJaMostradoNestaVisita = true;
+    const convite = document.createElement("div");
+    convite.className = "convite-app";
+    convite.setAttribute("role", "dialog");
+    convite.setAttribute("aria-label", "Instalar o Seca Roupa");
+    convite.innerHTML = `
+      <img src="icones/app-192.png" alt="">
+      <div class="texto-convite"><strong>Põe o Seca Roupa no ecrã</strong><span>Abre num toque, mesmo sem internet.</span></div>
+      <div class="acoes-convite"><button class="instalar-convite">Instalar</button><button class="agora-nao-convite">Agora não</button></div>`;
+    document.body.appendChild(convite);
+
+    const fecharConvite = () => { convite.remove(); window.removeEventListener("scroll", fecharAoDeslizar); };
+    const fecharAoDeslizar = () => fecharConvite();
+    const temporizador = setTimeout(fecharConvite, SEGUNDOS_ATE_FECHAR_SOZINHO * 1000);
+    setTimeout(() => window.addEventListener("scroll", fecharAoDeslizar, { passive: true, once: true }), 1500);
+
+    convite.querySelector(".agora-nao-convite").addEventListener("click", () => {
+      const historico = lerGuardado(CHAVE_CONVITE_INSTALAR) ?? {};
+      guardar(CHAVE_CONVITE_INSTALAR, { ...historico, recusas: (historico.recusas ?? 0) + 1, recusadoEm: Date.now() });
+      clearTimeout(temporizador);
+      fecharConvite();
+    });
+    convite.querySelector(".instalar-convite").addEventListener("click", async () => {
+      clearTimeout(temporizador);
+      window.removeEventListener("scroll", fecharAoDeslizar);
+      if (pedidoDeInstalacao) {
+        pedidoDeInstalacao.prompt();
+        const escolha = await pedidoDeInstalacao.userChoice;
+        pedidoDeInstalacao = null;
+        if (escolha.outcome === "accepted") guardar(CHAVE_CONVITE_INSTALAR, { ...(lerGuardado(CHAVE_CONVITE_INSTALAR) ?? {}), instalada: true });
+        fecharConvite();
+      } else {
+        // iPhone/iPad: o Safari não deixa instalar por código; explicamos o caminho
+        convite.querySelector(".texto-convite").innerHTML =
+          "<strong>No Safari:</strong><span>toca em ⬆︎ Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</span>";
+        convite.querySelector(".acoes-convite").innerHTML = '<button class="instalar-convite">Percebi</button>';
+        convite.querySelector(".instalar-convite").addEventListener("click", fecharConvite);
+      }
+    });
+  }
+
   // ------------------------------------------------------------------ arranque
   async function arrancar() {
     aplicarTema();
@@ -1148,6 +1245,9 @@
     history.replaceState({ ecra: local ? "previsao" : "distritos" }, "");
     mostrarEcra(local ? "previsao" : "distritos", null, false);
     if (local) atualizarPrevisao();
+    contarVisita();
+    // o convite espera uns segundos, para a pessoa ver primeiro a previsão
+    setTimeout(() => { conviteProntoParaMostrar = true; talvezMostrarConviteInstalar(); }, 4000);
     // quem já tem localidade guardada já conhece a app: não vê as boas-vindas
     if (!local && !lerGuardado(CHAVE_BOAS_VINDAS_VISTAS)) mostrarBoasVindas();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((erro) => console.warn(erro));
