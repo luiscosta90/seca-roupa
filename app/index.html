@@ -224,7 +224,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.28";
+  const VERSAO_APP = "web 1.29";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -269,7 +269,7 @@
     const guardada = recente && doDistrito ? (recente.obtidaEm >= doDistrito.obtidaEm ? recente : doDistrito) : recente ?? doDistrito;
     if (!guardada) return false;
     try {
-      estado.previsao = { ...interpretarPrevisao(guardada.resposta), obtidaEm: guardada.obtidaEm, local: guardada.local };
+      estado.previsao = { ...interpretarPrevisao(guardada.resposta, guardada.ipma ?? null), obtidaEm: guardada.obtidaEm, local: guardada.local };
       estado.avisos = guardada.avisos ?? [];
       return true;
     } catch (erro) { console.warn(erro); return false; }
@@ -327,12 +327,18 @@
     return Math.max(0, parcelaDoSol + parcelaDoArEVento);
   }
 
-  function interpretarPrevisao(resposta) {
+  function interpretarPrevisao(resposta, ipma = null) {
     const horario = resposta.hourly, diario = resposta.daily;
+    const { correcaoPorData, chuvaIpmaPorData } = ajustesDoIpma(ipma, diario);
     const agoraLocal = resposta.current?.time ?? horario.time[0];
     const dataHojeIso = agoraLocal.slice(0, 10);
     const inicioHoraAtual = agoraLocal.slice(0, 13);
     const valorHorario = (variavel, posicao) => (horario[variavel] ?? [])[posicao] ?? null;
+    // temperatura do Open-Meteo afinada com o IPMA (correção do dia, no máximo ±2 °C)
+    const temperaturaCorrigida = (posicao) => {
+      const temperatura = valorHorario("temperature_2m", posicao);
+      return temperatura === null ? null : temperatura + (correcaoPorData[horario.time[posicao].slice(0, 10)] ?? 0);
+    };
 
     // melhor período seguido de horas secas, horas de nevoeiro e blocos de 4 h, por dia
     const secagemPorData = {}, periodoAtualPorData = {}, nevoeiroPorData = {}, blocosPorData = {};
@@ -353,7 +359,7 @@
         if (valorHorario("is_day", posicao) === 0) icone = ICONE_DE_NOITE[icone] ?? icone;
         (blocosPorData[dataIso] ??= []).push({
           hora, icone, descricao,
-          temperatura: valorHorario("temperature_2m", posicao),
+          temperatura: temperaturaCorrigida(posicao),
           ventoKmh: maximo("wind_speed_10m"), rajadaKmh: maximo("wind_gusts_10m"),
           probabilidadeChuva: maximo("precipitation_probability"),
           jaPassou: dataIso === dataHojeIso && hora + 4 <= Number(inicioHoraAtual.slice(11, 13)),
@@ -368,7 +374,7 @@
         && (valorHorario("precipitation_probability", posicao) ?? 0) <= SECAGEM_PROB_CHUVA_MAXIMA
         && humidade !== null && humidade < SECAGEM_HUMIDADE_MAXIMA;
       const ventoKmh = valorHorario("wind_speed_10m", posicao) ?? 0;
-      const evaporacao = horaSecaMesmoQuePassada ? evaporacaoPenmanNumaHora(valorHorario("temperature_2m", posicao) ?? 15, humidade,
+      const evaporacao = horaSecaMesmoQuePassada ? evaporacaoPenmanNumaHora(temperaturaCorrigida(posicao) ?? 15, humidade,
         ventoKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0) : 0;
       const blocoDestaHora = (blocosPorData[dataIso] ?? []).find((bloco) => hora >= bloco.hora && hora < bloco.hora + 4);
       if (blocoDestaHora) {
@@ -407,14 +413,20 @@
     const dias = diario.time.map((dataIso, posicao) => {
       const [descricao, icone] = descricaoEIcone(diario.weather_code[posicao]);
       const periodo = secagemPorData[dataIso];
+      // o IPMA prevê chuva (60% ou mais): o dia não é recomendado, mesmo que o outro modelo o dê seco
+      const chuvaIpma = chuvaIpmaPorData[dataIso];
+      const alertaChuvaIpma = chuvaIpma >= IPMA_PROBABILIDADE_CHUVA_ALERTA ? chuvaIpma : null;
       if (periodo) {
         periodo.score = Math.min(10, 10 * periodo.milimetros / SECAGEM_MILIMETROS_DE_REFERENCIA);
+        if (alertaChuvaIpma !== null) periodo.score = Math.min(periodo.score, SECAGEM_SCORE_MINIMO - 1);
         periodo.diaBom = periodo.horas >= SECAGEM_HORAS_MINIMAS && periodo.score >= SECAGEM_SCORE_MINIMO;
         periodo.ventoMedioKmh = periodo.somaVentoKmh / periodo.horas;
       }
       return {
         dataIso, nome: nomeDoDia(dataIso, dataHojeIso), descricao, icone,
-        maxima: diario.temperature_2m_max[posicao], minima: diario.temperature_2m_min[posicao],
+        maxima: diario.temperature_2m_max[posicao] + (correcaoPorData[dataIso] ?? 0),
+        minima: diario.temperature_2m_min[posicao] + (correcaoPorData[dataIso] ?? 0),
+        alertaChuvaIpma, correcaoIpma: correcaoPorData[dataIso] ?? 0,
         probabilidadeChuva: diario.precipitation_probability_max[posicao],
         ventoKmh: diario.wind_speed_10m_max[posicao], rajadaKmh: diario.wind_gusts_10m_max[posicao],
         secagem: periodo ?? null, temHorasDeDiaPorVir: Boolean(horasDeDiaPorVirPorData[dataIso]),
@@ -434,7 +446,7 @@
     dias.forEach((dia, indice) => { dia.explicacao = explicarDia(dias, indice, indiceMelhorDia, explicacaoMelhorDia, notaVisivel); });
     const [descricaoAgora, iconeAgora] = descricaoEIcone(resposta.current?.weather_code);
     return {
-      dias, indiceMelhorDia, explicacaoMelhorDia, dataHojeIso,
+      dias, indiceMelhorDia, explicacaoMelhorDia, dataHojeIso, localIpma: ipma?.nome ?? null,
       agora: { temperatura: resposta.current?.temperature_2m, descricao: descricaoAgora,
                icone: resposta.current?.is_day === 0 ? (ICONE_DE_NOITE[iconeAgora] ?? iconeAgora) : iconeAgora },
     };
@@ -505,7 +517,10 @@
     }
     // não recomendado: o motivo principal
     let frase;
-    if (motivos && motivos.horasComChuva.length >= 2 || (!periodo && motivos?.horasComChuva.length)) {
+    if (dia.alertaChuvaIpma !== null && dia.alertaChuvaIpma !== undefined) {
+      const outroModeloSeco = !motivos?.horasComChuva.length;
+      frase = `O IPMA prevê chuva neste dia (${Math.round(dia.alertaChuvaIpma)}%)${outroModeloSeco ? ", embora o outro modelo não. Por prudência, melhor não arriscar" : ""}.`;
+    } else if (motivos && motivos.horasComChuva.length >= 2 || (!periodo && motivos?.horasComChuva.length)) {
       frase = `Chuva provável ${textoIntervaloHoras(motivos.horasComChuva)}${motivos.probabilidadeMaxima ? ` (até ${Math.round(motivos.probabilidadeMaxima)}%)` : ""}.`;
     } else if (motivos && motivos.horasHumidas >= motivos.horasDeDia / 2) {
       frase = "Humidade acima de 85% grande parte do dia: o ar quase não absorve a água da roupa.";
@@ -516,6 +531,93 @@
     }
     if (indiceMelhorDia !== null) frase += ` Melhor dia: ${dias[indiceMelhorDia].nome}.`;
     return { tipo: "mau", titulo: `✗ Melhor não estender · ${nota}`, frase };
+  }
+
+
+  // ------------------------------------------------------------------ previsão do IPMA (complemento)
+  // Locais com previsão diária do IPMA: [nome, globalIdLocal, latitude, longitude].
+  // (Penhas Douradas fica de fora: a 1500 m de altitude não representa as terras à volta.)
+  const LOCAIS_PREVISAO_IPMA = [
+    ["Aveiro", 1010500, 40.6413, -8.6535],
+    ["Beja", 1020500, 38.0200, -7.8700],
+    ["Braga", 1030300, 41.5475, -8.4227],
+    ["Guimarães", 1030800, 41.4434, -8.2938],
+    ["Bragança", 1040200, 41.8076, -6.7606],
+    ["Castelo Branco", 1050200, 39.8217, -7.4957],
+    ["Coimbra", 1060300, 40.2081, -8.4194],
+    ["Évora", 1070500, 38.5701, -7.9104],
+    ["Faro", 1080500, 37.0146, -7.9331],
+    ["Sagres", 1081505, 37.0168, -8.9403],
+    ["Portimão", 1081100, 37.1500, -8.5200],
+    ["Loulé", 1080800, 37.1397, -8.0202],
+    ["Guarda", 1090700, 40.5379, -7.2647],
+    ["Leiria", 1100900, 39.7473, -8.8069],
+    ["Lisboa", 1110600, 38.7660, -9.1286],
+    ["Portalegre", 1121400, 39.2900, -7.4200],
+    ["Porto", 1131200, 41.1580, -8.6294],
+    ["Santarém", 1141600, 39.2000, -8.7400],
+    ["Setúbal", 1151200, 38.5246, -8.8856],
+    ["Sines", 1151300, 37.9560, -8.8643],
+    ["Viana do Castelo", 1160900, 41.6952, -8.8365],
+    ["Vila Real", 1171400, 41.3053, -7.7440],
+    ["Viseu", 1182300, 40.6585, -7.9120],
+    ["Funchal", 2310300, 32.6485, -16.9084],
+    ["Porto Santo", 2320100, 33.0700, -16.3400],
+    ["Vila do Porto", 3410100, 36.9563, -25.1409],
+    ["Ponta Delgada", 3420300, 37.7415, -25.6677],
+    ["Angra do Heroísmo", 3430100, 38.6700, -27.2200],
+    ["Santa Cruz da Graciosa", 3440100, 39.0800, -28.0000],
+    ["Velas", 3450200, 38.6842, -28.2133],
+    ["Madalena", 3460200, 38.5325, -28.5237],
+    ["Horta", 3470100, 38.5363, -28.6315],
+    ["Santa Cruz das Flores", 3480200, 39.4500, -31.1300],
+    ["Vila do Corvo", 3490100, 39.6700, -31.1200],
+  ];
+  const IPMA_DISTANCIA_CORRECAO_TOTAL_KM = 15;   // até aqui a temperatura pode mudar até ±2 °C
+  const IPMA_DISTANCIA_MAXIMA_KM = 40;           // entre 15 e 40 km, até ±1 °C; mais longe, nada
+  const IPMA_PROBABILIDADE_CHUVA_ALERTA = 60;    // o IPMA prevê chuva: o dia deixa de ser recomendado
+
+  function distanciaKm(latitudeA, longitudeA, latitudeB, longitudeB) {
+    const radianos = (graus) => graus * Math.PI / 180;
+    const parcela = Math.sin(radianos(latitudeB - latitudeA) / 2) ** 2
+      + Math.cos(radianos(latitudeA)) * Math.cos(radianos(latitudeB)) * Math.sin(radianos(longitudeB - longitudeA) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(parcela));
+  }
+
+  /** Previsão diária do IPMA do local mais próximo (até 40 km), ou null. */
+  async function obterPrevisaoIpma(local) {
+    try {
+      const maisProximo = LOCAIS_PREVISAO_IPMA
+        .map(([nome, identificador, latitude, longitude]) => ({ nome, identificador,
+          distanciaKm: distanciaKm(local.latitude, local.longitude, latitude, longitude) }))
+        .sort((localA, localB) => localA.distanciaKm - localB.distanciaKm)[0];
+      if (maisProximo.distanciaKm > IPMA_DISTANCIA_MAXIMA_KM) return null;
+      const resposta = await pedirJson(`https://api.ipma.pt/open-data/forecast/meteorology/cities/daily/${maisProximo.identificador}.json`);
+      return { nome: maisProximo.nome, distanciaKm: maisProximo.distanciaKm, dias: resposta.data ?? [] };
+    } catch (erro) {
+      console.warn("Previsão do IPMA indisponível:", erro);
+      return null;   // a app funciona na mesma, só com o Open-Meteo
+    }
+  }
+
+  /** Correção de temperatura por dia (°C) e probabilidade de chuva do IPMA por dia. */
+  function ajustesDoIpma(ipma, diario) {
+    const correcaoPorData = {}, chuvaIpmaPorData = {};
+    if (!ipma) return { correcaoPorData, chuvaIpmaPorData };
+    const limite = ipma.distanciaKm <= IPMA_DISTANCIA_CORRECAO_TOTAL_KM ? 2 : 1;
+    ipma.dias.forEach((diaIpma) => {
+      const posicao = diario.time.indexOf(diaIpma.forecastDate);
+      if (posicao < 0) return;
+      const maximaIpma = Number(diaIpma.tMax), minimaIpma = Number(diaIpma.tMin);
+      const maximaModelo = diario.temperature_2m_max[posicao], minimaModelo = diario.temperature_2m_min[posicao];
+      if ([maximaIpma, minimaIpma, maximaModelo, minimaModelo].every((valor) => Number.isFinite(valor))) {
+        const diferencaMedia = ((maximaIpma - maximaModelo) + (minimaIpma - minimaModelo)) / 2;
+        correcaoPorData[diaIpma.forecastDate] = Math.round(Math.max(-limite, Math.min(limite, diferencaMedia)) * 10) / 10;
+      }
+      const probabilidade = Number(diaIpma.precipitaProb);
+      if (Number.isFinite(probabilidade)) chuvaIpmaPorData[diaIpma.forecastDate] = probabilidade;
+    });
+    return { correcaoPorData, chuvaIpmaPorData };
   }
 
   // ------------------------------------------------------------------ pedidos à internet
@@ -760,10 +862,10 @@
     estado.aCarregar = true; estado.erro = null;
     if (!estado.previsao) desenharPrevisao();
     try {
-      const [resposta, avisos] = await Promise.all([obterPrevisao(local), obterAvisos(local)]);
-      estado.previsao = { ...interpretarPrevisao(resposta), obtidaEm: Date.now(), local: local.nome };
+      const [resposta, avisos, ipma] = await Promise.all([obterPrevisao(local), obterAvisos(local), obterPrevisaoIpma(local)]);
+      estado.previsao = { ...interpretarPrevisao(resposta, ipma), obtidaEm: Date.now(), local: local.nome };
       estado.avisos = avisos;
-      guardarPrevisao({ resposta, avisos, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
+      guardarPrevisao({ resposta, avisos, ipma, obtidaEm: estado.previsao.obtidaEm, local: local.nome });
       if (local.distrito && local.distrito === distritoHabitual(local.distrito))
         guardarDistritoHabitual(local.distrito, avisos);   // em segundo plano
     } catch (erro) {
