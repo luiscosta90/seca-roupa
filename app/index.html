@@ -15,6 +15,11 @@
   <meta name="apple-mobile-web-app-title" content="Seca Roupa">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <style>
+    /* letra Plus Jakarta Sans (licença OFL), servida pelo próprio site: nada é pedido ao Google */
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url('fontes/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-display: swap; src: url('fontes/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('fontes/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url('fontes/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
     :root {
       --fundo: #FAF6F1; --cartao: #FFFFFF; --hoje: #F3ECE4;
       --texto: #26211D; --apagado: #7A7068; --linha: #EEE6DE;
@@ -36,7 +41,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--fundo); color: var(--texto); line-height: 1.4;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       min-height: 100vh; overscroll-behavior-y: contain;
@@ -219,7 +224,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.27";
+  const VERSAO_APP = "web 1.28";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";

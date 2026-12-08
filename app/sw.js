@@ -1,7 +1,7 @@
 // Service worker do Seca Roupa: guarda a "casca" da app para abrir sem internet.
 // A página e os dados vêm primeiro da rede (para as atualizações chegarem logo);
 // os ícones vêm primeiro da cache. A previsão em si fica guardada pela página.
-const NOME_CACHE = "seca-roupa-v21";
+const NOME_CACHE = "seca-roupa-v22";
 const FICHEIROS_DA_APP = [
   "./",
   "./index.html",
@@ -19,6 +19,10 @@ const FICHEIROS_DA_APP = [
   "./icones/icone_neve.png",
   "./icones/icone_lua.png",
   "./icones/icone_lua_parcial.png",
+  "./fontes/plus-jakarta-sans-latin-400-normal.woff2",
+  "./fontes/plus-jakarta-sans-latin-600-normal.woff2",
+  "./fontes/plus-jakarta-sans-latin-700-normal.woff2",
+  "./fontes/plus-jakarta-sans-latin-800-normal.woff2",
 ];
 
 self.addEventListener("install", (evento) => {

@@ -20,6 +20,11 @@
   <link rel="manifest" href="app/manifest.webmanifest">
   <link rel="apple-touch-icon" href="icone-180.png">
   <style>
+    /* letra Plus Jakarta Sans (licença OFL), servida pelo próprio site: nada é pedido ao Google */
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; font-display: swap; src: url('app/fontes/plus-jakarta-sans-latin-400-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-display: swap; src: url('app/fontes/plus-jakarta-sans-latin-600-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('app/fontes/plus-jakarta-sans-latin-700-normal.woff2') format('woff2'); }
+    @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 800; font-display: swap; src: url('app/fontes/plus-jakarta-sans-latin-800-normal.woff2') format('woff2'); }
     :root {
       --ambar: #FFC44D;
       --coral: #F46036;
@@ -46,7 +51,7 @@
     html { -webkit-text-size-adjust: 100%; }
     body {
       min-height: 100vh;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       color: var(--texto);
       /* fundo neutro e quente com grão leve (gerado aqui, sem imagens): a cor fica para a marca */
       background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"), radial-gradient(120% 80% at 15% 0%, #FFD7A8 0%, #F7C9A4 45%, #EEC7AA 100%) fixed;
