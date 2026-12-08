@@ -35,7 +35,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     /* exemplo da app logo abaixo do título */
     .exemplo { max-width: 18rem; margin: 1.1rem auto 0.4rem; text-align: left; }
-    .exemplo-titulo { text-align: center; font-weight: 700; font-size: 1.05rem; margin-bottom: 0.5rem; }
     .exemplo-linha { display: grid; grid-template-columns: 2.6rem 2.2rem 2.4rem 1fr 2.6rem 1.6rem 0.7fr 2.2rem; align-items: center; gap: 0.4rem;
                      padding: 0.45rem 0.8rem; border-radius: 14px; background: #FAF6F1; margin-bottom: 0.35rem; }
     .exemplo-linha img { width: 2rem; height: 2rem; }
@@ -47,7 +46,6 @@
     .exemplo-nota { justify-self: end; background: #EEE6DE; border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 700; }
     .exemplo-melhor { background: #FFD46C; }
     .exemplo-melhor .exemplo-nota { background: #FFF8E6; color: #8A4B00; }
-    .exemplo-legenda { text-align: center; color: var(--cinzento); font-size: 0.9rem; margin-top: 0.4rem; }
     html { -webkit-text-size-adjust: 100%; }
     body {
       min-height: 100vh;
@@ -68,9 +66,7 @@
       box-shadow: 0 24px 60px rgba(120, 40, 0, 0.22), 0 2px 6px rgba(120, 40, 0, 0.08);
       animation: entrar 0.6s ease-out both;
     }
-    .icone { width: 4.5rem; height: 4.5rem; border-radius: 1.05rem; display: block; margin: 0 auto 1rem; }
     h1 { font-size: 2.4rem; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 0.6rem; }
-    .subtitulo { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.6rem; }
     .descricao { color: var(--cinzento); font-size: 1.02rem; margin: 0 auto 1.4rem; max-width: 27rem; }
     .botao {
       display: inline-block;
@@ -168,28 +164,36 @@
     /* seta a apontar para o botão Partilhar do Safari (barra de baixo do iPhone) */
     .guia-ios .seta-partilhar { position: absolute; left: 50%; bottom: -1.9rem; transform: translateX(-50%); font-size: 1.6rem; color: #fff; animation: saltar-seta 1s ease-in-out infinite; }
     @keyframes saltar-seta { 50% { transform: translate(-50%, 0.35rem); } }
+    /* topo: marca pequena, título-pergunta, botão e depois o exemplo */
+    .marca { display: flex; align-items: center; justify-content: center; gap: 0.55rem; font-weight: 700; font-size: 1.05rem; margin-bottom: 1.1rem; }
+    .marca img { width: 2.2rem; height: 2.2rem; border-radius: 0.55rem; }
+    .titulo-pergunta { font-size: 2.5rem; line-height: 1.08; letter-spacing: -0.03em; margin-bottom: 0.7rem; }
+    .titulo-pergunta span { color: var(--coral); }
+    .subtitulo-leve { font-size: 1.08rem; color: var(--cinzento); margin-bottom: 1.4rem; }
+    .exemplo { margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px solid #F3E4D6; }
+    .exemplo-legenda-curta { font-size: 0.82rem; color: var(--cinzento); margin-top: 0.55rem; text-align: center; }
+    @media (max-width: 480px) { .titulo-pergunta { font-size: 2.05rem; } }
   </style>
 </head>
 <body>
   <main class="cartao">
-    <img class="icone" src="icone.png" alt="Ícone da app Seca Roupa">
-    <h1>Seca Roupa</h1>
-    <p class="subtitulo">Sabe qual é o melhor dia para estender a tua roupa.</p>
-    <!-- exemplo da app: mostra logo o que é a t-shirt -->
+    <div class="marca"><img src="icone.png" alt="Ícone da app Seca Roupa">Seca Roupa</div>
+    <h1 class="titulo-pergunta">Hoje é dia de<br><span>estender</span> a&nbsp;roupa?</h1>
+    <p class="subtitulo-leve">Sabe qual é o melhor dia e a melhor hora para a roupa secar.</p>
+    <a class="botao" href="app/">Abrir Seca Roupa</a>
+    <button class="botao-instalar" id="botao-instalar" type="button">📲 Instalar app</button>
+    <p class="nota-botao">Mais leve do que uma foto · Gratuita · Sem registo</p>
+    <!-- exemplo da app: mostra o que é a t-shirt -->
     <div class="exemplo" aria-label="Exemplo: a t-shirt marca o melhor dia para estender">
-      <p class="exemplo-titulo">Procura a t-shirt 👇</p>
       <div class="exemplo-linha">
         <strong>Sex</strong><img src="app/icones/icone_chuva.png" alt=""><span class="exemplo-temperatura">13°</span><span></span><span class="exemplo-chuva">70%</span><span class="exemplo-marca">💧</span><span></span><span class="exemplo-nota">2</span>
       </div>
       <div class="exemplo-linha exemplo-melhor">
         <strong>Sáb</strong><img src="app/icones/icone_sol.png" alt=""><span class="exemplo-temperatura">18°</span><span></span><span class="exemplo-chuva">0%</span><span class="exemplo-marca"><img class="exemplo-tshirt" src="app/icones/tshirt.png" alt="t-shirt"></span><span></span><span class="exemplo-nota">9</span>
       </div>
-      <p class="exemplo-legenda">Neste exemplo, sábado é o melhor dia para estender. A nota de 0 a 10 diz quão depressa a roupa seca. <a class="saber-mais" href="#como-funciona">Como calculamos?</a></p>
+      <p class="exemplo-legenda-curta">👕 marca o melhor dia · nota de 0 a 10 · <a class="saber-mais" href="#como-funciona">como funciona</a></p>
     </div>
 
-    <a class="botao" href="app/">Abrir Seca Roupa</a>
-    <button class="botao-instalar" id="botao-instalar" type="button">📲 Instalar app</button>
-    <p class="nota-botao">Mais leve do que uma foto · Gratuita · Sem registo</p>
 
 
     <video class="telemovel surgir" src="app.mp4" poster="app-capa.jpg" autoplay muted loop playsinline
