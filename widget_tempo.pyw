@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.08.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.08.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -235,7 +235,7 @@ HORAS_INICIO_BLOCOS = (0, 4, 8, 12, 16, 20)
 ICONE_DE_NOITE = {"sol": "lua", "parcial": "lua_parcial", "aguaceiros": "chuva"}
 
 
-def blocos_4h_por_dia(resposta_open_meteo):
+def blocos_4h_por_dia(resposta_open_meteo, correcao_por_data=None):
     """Detalhe de cada dia em blocos de 4 h: ícone e temperatura no início do bloco,
     vento/rajada/probabilidade máximos do bloco e chuva total (mm)."""
     previsao_horaria = resposta_open_meteo.get("hourly") or {}
@@ -245,6 +245,7 @@ def blocos_4h_por_dia(resposta_open_meteo):
         valores = previsao_horaria.get(variavel) or []
         return valores[posicao] if posicao < len(valores) else None
 
+    correcao_por_data = correcao_por_data or {}
     blocos_por_data = {}
     for posicao_inicio, instante in enumerate(instantes):
         hora = int(instante[11:13])
@@ -266,7 +267,9 @@ def blocos_4h_por_dia(resposta_open_meteo):
             "hora": f"{hora:02d}h",
             "icone": icone,
             "descricao": descricao,
-            "temperatura": valor_horario("temperature_2m", posicao_inicio),
+            "temperatura": (None if valor_horario("temperature_2m", posicao_inicio) is None
+                            else valor_horario("temperature_2m", posicao_inicio)
+                            + correcao_por_data.get(instante[:10], 0)),
             "vento_nos": maximo_no_bloco("wind_speed_10m"),
             "rajada_nos": maximo_no_bloco("wind_gusts_10m"),
             "prob_chuva": maximo_no_bloco("precipitation_probability"),
@@ -348,8 +351,11 @@ def evaporacao_penman_numa_hora(temperatura_graus, humidade_relativa, vento_nos,
     return max(0.0, parcela_do_sol + parcela_do_ar_e_vento)
 
 
-def periodo_secagem_por_dia(resposta_open_meteo):
-    """Para cada dia: melhor período contínuo de horas secas e o seu potencial (mm)."""
+def periodo_secagem_por_dia(resposta_open_meteo, correcao_por_data=None, chuva_ipma_por_data=None):
+    """Para cada dia: melhor período contínuo de horas secas e o seu potencial (mm).
+    A temperatura pode vir afinada pelo IPMA; se o IPMA prevê chuva, a nota fica abaixo de 5."""
+    correcao_por_data = correcao_por_data or {}
+    chuva_ipma_por_data = chuva_ipma_por_data or {}
     previsao_horaria = resposta_open_meteo.get("hourly") or {}
     instantes = previsao_horaria.get("time") or []
 
@@ -380,6 +386,8 @@ def periodo_secagem_por_dia(resposta_open_meteo):
         periodo["horas"] += 1
         periodo["hora_fim"] = hora + 1
         temperatura = valor_horario("temperature_2m", posicao)
+        if temperatura is not None:
+            temperatura += correcao_por_data.get(data_iso, 0)
         periodo["horas_de_sol"] += (valor_horario("sunshine_duration", posicao) or 0) / 3600
         periodo["humidade_minima"] = min(periodo["humidade_minima"], humidade)
         periodo["soma_vento_nos"] += valor_horario("wind_speed_10m", posicao) or 0
@@ -391,8 +399,10 @@ def periodo_secagem_por_dia(resposta_open_meteo):
         melhor = melhor_por_data.get(data_iso)
         if melhor is None or periodo["potencial_mm"] > melhor["potencial_mm"]:
             melhor_por_data[data_iso] = dict(periodo)
-    for periodo in melhor_por_data.values():
+    for data_iso, periodo in melhor_por_data.items():
         periodo["score"] = min(10.0, 10.0 * periodo["potencial_mm"] / SECAGEM_MILIMETROS_DE_REFERENCIA)
+        if chuva_ipma_por_data.get(data_iso, 0) >= IPMA_PROBABILIDADE_CHUVA_ALERTA:
+            periodo["score"] = min(periodo["score"], SECAGEM_SCORE_MINIMO - 1)
         periodo["dia_bom"] = (periodo["horas"] >= SECAGEM_HORAS_MINIMAS
                               and periodo["score"] >= SECAGEM_SCORE_MINIMO)
     return melhor_por_data
@@ -568,7 +578,10 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
         return f"✓ {sugestao}", frase
     # não recomendado: o motivo principal
     horas_com_chuva = motivos["horas_com_chuva"]
-    if len(horas_com_chuva) >= 2 or (not periodo and horas_com_chuva):
+    if dia.get("alerta_chuva_ipma") is not None:
+        frase = f"O IPMA prevê chuva neste dia ({round(dia['alerta_chuva_ipma'])}%)"
+        frase += (", embora o outro modelo não.\nPor prudência, melhor não arriscar." if not horas_com_chuva else ".")
+    elif len(horas_com_chuva) >= 2 or (not periodo and horas_com_chuva):
         probabilidade = (f" (até {round(motivos['probabilidade_maxima'])}%)"
                          if motivos["probabilidade_maxima"] else "")
         frase = f"Chuva provável das {min(horas_com_chuva)}h às {max(horas_com_chuva) + 1}h{probabilidade}."
@@ -583,11 +596,13 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
     return f"✗ Melhor não estender · {nota}", frase
 
 
-def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
-    blocos_por_data = blocos_4h_por_dia(resposta_open_meteo)
+def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None, previsao_ipma=None):
+    correcao_por_data, chuva_ipma_por_data = ajustes_do_ipma(previsao_ipma, resposta_open_meteo["daily"])
+    blocos_por_data = blocos_4h_por_dia(resposta_open_meteo, correcao_por_data)
     # a secagem usa o modelo automático do Open-Meteo (o mesmo da app Seca Roupa);
     # se esse pedido falhar, usa a resposta principal (GFS)
-    secagem_por_data = periodo_secagem_por_dia(resposta_secagem or resposta_open_meteo)
+    secagem_por_data = periodo_secagem_por_dia(resposta_secagem or resposta_open_meteo,
+                                               correcao_por_data, chuva_ipma_por_data)
     nevoeiro_por_data = horas_de_nevoeiro_por_dia(resposta_secagem or resposta_open_meteo)
     motivos_por_data = motivos_por_dia(resposta_secagem or resposta_open_meteo)
     previsao_diaria = resposta_open_meteo["daily"]
@@ -601,14 +616,22 @@ def interpretar_open_meteo(resposta_open_meteo, resposta_secagem=None):
     for posicao, data_iso in enumerate(datas):
         descricao, icone = CODIGOS_WMO.get(valor_diario("weather_code", posicao), ("—", "nublado"))
         direcao_graus = valor_diario("wind_direction_10m_dominant", posicao)
+        correcao = correcao_por_data.get(data_iso[:10], 0)
+        chuva_ipma = chuva_ipma_por_data.get(data_iso[:10])
+        temp_min, temp_max = valor_diario("temperature_2m_min", posicao), valor_diario("temperature_2m_max", posicao)
         dias_previstos.append({
             "data_iso": data_iso[:10],
             "nome_dia": nome_do_dia(data_iso),
             "descricao": descricao,
             "icone": icone,
-            "temp_min": valor_diario("temperature_2m_min", posicao),
-            "temp_max": valor_diario("temperature_2m_max", posicao),
-            "prob_chuva": valor_diario("precipitation_probability_max", posicao),
+            "temp_min": None if temp_min is None else temp_min + correcao,
+            "temp_max": None if temp_max is None else temp_max + correcao,
+            # se o IPMA prevê chuva, mostra a probabilidade mais alta das duas fontes
+            "prob_chuva": (max(valor_diario("precipitation_probability_max", posicao) or 0, chuva_ipma)
+                           if chuva_ipma is not None and chuva_ipma >= IPMA_PROBABILIDADE_CHUVA_ALERTA
+                           else valor_diario("precipitation_probability_max", posicao)),
+            "alerta_chuva_ipma": (chuva_ipma if chuva_ipma is not None
+                                  and chuva_ipma >= IPMA_PROBABILIDADE_CHUVA_ALERTA else None),
             "vento_nos": valor_diario("wind_speed_10m_max", posicao),
             "rajada_nos": valor_diario("wind_gusts_10m_max", posicao),
             "direcao_graus": direcao_graus,
@@ -660,7 +683,97 @@ def obter_open_meteo(config):
     except Exception as erro:
         registar(f"[previsão] secagem: pedido ao modelo automático falhou ({erro}); uso o GFS")
         resposta_secagem = None
-    return interpretar_open_meteo(resposta_principal, resposta_secagem)
+    return interpretar_open_meteo(resposta_principal, resposta_secagem, obter_previsao_ipma(config))
+
+
+# ---------------------------------------------------------------- previsão do IPMA (complemento)
+# Locais com previsão diária do IPMA: (nome, globalIdLocal, latitude, longitude).
+# Penhas Douradas fica de fora: a 1500 m de altitude não representa as terras à volta.
+LOCAIS_PREVISAO_IPMA = [
+    ("Aveiro", 1010500, 40.6413, -8.6535),
+    ("Beja", 1020500, 38.0200, -7.8700),
+    ("Braga", 1030300, 41.5475, -8.4227),
+    ("Guimarães", 1030800, 41.4434, -8.2938),
+    ("Bragança", 1040200, 41.8076, -6.7606),
+    ("Castelo Branco", 1050200, 39.8217, -7.4957),
+    ("Coimbra", 1060300, 40.2081, -8.4194),
+    ("Évora", 1070500, 38.5701, -7.9104),
+    ("Faro", 1080500, 37.0146, -7.9331),
+    ("Sagres", 1081505, 37.0168, -8.9403),
+    ("Portimão", 1081100, 37.1500, -8.5200),
+    ("Loulé", 1080800, 37.1397, -8.0202),
+    ("Guarda", 1090700, 40.5379, -7.2647),
+    ("Leiria", 1100900, 39.7473, -8.8069),
+    ("Lisboa", 1110600, 38.7660, -9.1286),
+    ("Portalegre", 1121400, 39.2900, -7.4200),
+    ("Porto", 1131200, 41.1580, -8.6294),
+    ("Santarém", 1141600, 39.2000, -8.7400),
+    ("Setúbal", 1151200, 38.5246, -8.8856),
+    ("Sines", 1151300, 37.9560, -8.8643),
+    ("Viana do Castelo", 1160900, 41.6952, -8.8365),
+    ("Vila Real", 1171400, 41.3053, -7.7440),
+    ("Viseu", 1182300, 40.6585, -7.9120),
+    ("Funchal", 2310300, 32.6485, -16.9084),
+    ("Porto Santo", 2320100, 33.0700, -16.3400),
+    ("Vila do Porto", 3410100, 36.9563, -25.1409),
+    ("Ponta Delgada", 3420300, 37.7415, -25.6677),
+    ("Angra do Heroísmo", 3430100, 38.6700, -27.2200),
+    ("Santa Cruz da Graciosa", 3440100, 39.0800, -28.0000),
+    ("Velas", 3450200, 38.6842, -28.2133),
+    ("Madalena", 3460200, 38.5325, -28.5237),
+    ("Horta", 3470100, 38.5363, -28.6315),
+    ("Santa Cruz das Flores", 3480200, 39.4500, -31.1300),
+    ("Vila do Corvo", 3490100, 39.6700, -31.1200),
+]
+IPMA_DISTANCIA_CORRECAO_TOTAL_KM = 15   # até aqui a temperatura pode mudar até ±2 °C
+IPMA_DISTANCIA_MAXIMA_KM = 40           # entre 15 e 40 km, até ±1 °C; mais longe, nada
+IPMA_PROBABILIDADE_CHUVA_ALERTA = 60    # o IPMA prevê chuva: o dia deixa de ser recomendado
+
+
+def obter_previsao_ipma(config):
+    """Previsão diária do IPMA do local mais próximo (até 40 km), ou None."""
+    try:
+        distancia, nome, identificador = min(
+            (distancia_km(config["latitude"], config["longitude"], latitude, longitude), nome, identificador)
+            for nome, identificador, latitude, longitude in LOCAIS_PREVISAO_IPMA)
+        if distancia > IPMA_DISTANCIA_MAXIMA_KM:
+            return None
+        resposta = pedir_json("https://api.ipma.pt/open-data/forecast/meteorology/cities/daily/"
+                              f"{identificador}.json")
+        registar(f"[previsão] IPMA: ok ({nome}, a {distancia:.0f} km)")
+        return {"nome": nome, "distancia_km": distancia, "dias": resposta.get("data") or []}
+    except Exception as erro:
+        registar(f"[previsão] IPMA falhou ({erro}); só Open-Meteo")
+        return None
+
+
+def ajustes_do_ipma(previsao_ipma, previsao_diaria):
+    """Correção de temperatura por dia (°C, limitada pela distância) e probabilidade de
+    chuva do IPMA por dia."""
+    correcao_por_data, chuva_ipma_por_data = {}, {}
+    if not previsao_ipma:
+        return correcao_por_data, chuva_ipma_por_data
+    limite = 2 if previsao_ipma["distancia_km"] <= IPMA_DISTANCIA_CORRECAO_TOTAL_KM else 1
+    datas = [data_iso[:10] for data_iso in previsao_diaria.get("time") or []]
+    for dia_ipma in previsao_ipma["dias"]:
+        data_iso = dia_ipma.get("forecastDate")
+        if data_iso not in datas:
+            continue
+        posicao = datas.index(data_iso)
+        try:
+            maxima_ipma, minima_ipma = float(dia_ipma["tMax"]), float(dia_ipma["tMin"])
+            maxima_modelo = previsao_diaria["temperature_2m_max"][posicao]
+            minima_modelo = previsao_diaria["temperature_2m_min"][posicao]
+            if maxima_modelo is not None and minima_modelo is not None:
+                diferenca_media = ((maxima_ipma - maxima_modelo) + (minima_ipma - minima_modelo)) / 2
+                correcao_por_data[data_iso] = round(max(-limite, min(limite, diferenca_media)), 1)
+        except (KeyError, TypeError, ValueError, IndexError):
+            pass
+        try:
+            chuva_ipma_por_data[data_iso] = float(dia_ipma["precipitaProb"])
+        except (KeyError, TypeError, ValueError):
+            pass
+    return correcao_por_data, chuva_ipma_por_data
 
 # ---------------------------------------------------------------- AccuWeather
 
@@ -1201,7 +1314,8 @@ def juntar_fontes(dias_accuweather, dias_open_meteo):
             "icone": dia_base.get("icone", "nublado"),
             "temp_min": dia_base.get("temp_min"),
             "temp_max": dia_base.get("temp_max"),
-            "prob_chuva": dia_base.get("prob_chuva"),
+            "prob_chuva": (max(dia_base.get("prob_chuva") or 0, dia_open_meteo["alerta_chuva_ipma"])
+                           if dia_open_meteo.get("alerta_chuva_ipma") is not None else dia_base.get("prob_chuva")),
             "vento_nos": dia_open_meteo.get("vento_nos"),
             "rajada_nos": dia_open_meteo.get("rajada_nos"),
             "direcao": dia_open_meteo.get("direcao", "—"),
@@ -1209,6 +1323,7 @@ def juntar_fontes(dias_accuweather, dias_open_meteo):
             "secagem": dia_open_meteo.get("secagem"),
             "nevoeiro_horas": dia_open_meteo.get("nevoeiro_horas") or [],
         })
+        dias_juntos[-1]["alerta_chuva_ipma"] = dia_open_meteo.get("alerta_chuva_ipma")
         if "motivos" in dia_open_meteo:   # previsões guardadas por versões antigas não têm
             dias_juntos[-1]["motivos"] = dia_open_meteo["motivos"]
     return dias_juntos
