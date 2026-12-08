@@ -2,7 +2,7 @@
 
 Widget de previsão do tempo a 5 dias para o ambiente de trabalho do Windows (Prior Velho).
 
-- Previsão: Open-Meteo; observação real: aeroporto de Lisboa (METAR); AccuWeather opcional.
+- Previsão: Open-Meteo, afinada com o IPMA; observação real: aeroporto de Lisboa (METAR).
 - Destaque amarelo no melhor dia para secar roupa (evapotranspiração FAO-56).
 - Clicar num dia mostra o detalhe de 4 em 4 horas.
 

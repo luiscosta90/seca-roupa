@@ -2,7 +2,7 @@
 """
 Widget de previsão do tempo (5 dias) para o ambiente de trabalho do Windows.
 Grelha horizontal: uma coluna por dia, com ícone, temperaturas, vento (rajada) e chuva.
-Fontes: AccuWeather (tempo geral, opcional) + Open-Meteo (previsão e vento, em nós)
+Fontes: Open-Meteo (previsão e vento, em nós), afinada com a previsão do IPMA,
 + observação real do aeroporto de Lisboa (METAR) sobreposta ao ícone de hoje.
 Só usa a biblioteca padrão do Python (não é preciso instalar nada com pip).
 
@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.08.4"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.08.5"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -73,8 +73,6 @@ CONFIG_POR_OMISSAO = {
     "nome_local": "Prior Velho",
     "latitude": 38.7908,
     "longitude": -9.1217,
-    "accuweather_api_key": "",
-    "accuweather_location_key": "",
     "modelo_vento": "gfs_seamless",
     "intervalo_minutos": 60,
     "sempre_visivel": False,
@@ -137,6 +135,8 @@ def ler_config():
     config_guardada = ler_json(CAMINHO_CONFIG, {})
     if isinstance(config_guardada, dict):
         config.update(config_guardada)
+    for chave_antiga in ("accuweather_api_key", "accuweather_location_key"):   # fonte retirada
+        config.pop(chave_antiga, None)
     return config
 
 
@@ -149,7 +149,7 @@ def ler_cache():
 
 
 def dias_da_cache(cache, fonte_previsao):
-    """Lista de dias guardada para uma fonte ('accuweather' ou 'open_meteo'); [] se não houver."""
+    """Lista de dias guardada para uma fonte (ex.: 'open_meteo'); [] se não houver."""
     seccao_da_fonte = cache.get(fonte_previsao)
     if not isinstance(seccao_da_fonte, dict):
         return []
@@ -210,24 +210,6 @@ CODIGOS_WMO = {  # códigos WMO usados pela Open-Meteo: (descrição, ícone)
     99: ("Trovoada c/ granizo", "trovoada"),
 }
 
-
-def icone_accuweather(numero_icone):
-    """Converte o número de ícone do AccuWeather (1–44) numa categoria."""
-    if numero_icone in (1, 2, 30, 31, 32, 33, 34):
-        return "sol"
-    if numero_icone in (3, 4, 5, 35, 36, 37):
-        return "parcial"
-    if numero_icone == 11:
-        return "nevoeiro"
-    if numero_icone in (12, 13, 14, 39, 40):
-        return "aguaceiros"
-    if numero_icone in (18, 26, 29):
-        return "chuva"
-    if numero_icone in (15, 16, 17, 41, 42):
-        return "trovoada"
-    if numero_icone in (19, 20, 21, 22, 23, 24, 25, 43, 44):
-        return "neve"
-    return "nublado"
 
 # ---------------------------------------------------------------- Open-Meteo
 
@@ -786,54 +768,6 @@ def ajustes_do_ipma(previsao_ipma, previsao_diaria):
             pass
     return correcao_por_data, chuva_ipma_por_data
 
-# ---------------------------------------------------------------- AccuWeather
-
-URL_ACCUWEATHER = "https://dataservice.accuweather.com"
-
-
-def pedir_accuweather(caminho, parametros, chave_api):
-    """Tenta a chave como parâmetro; se der 401, tenta como 'Bearer' (contas novas)."""
-    try:
-        parametros_com_chave = dict(parametros, apikey=chave_api)
-        return pedir_json(f"{URL_ACCUWEATHER}{caminho}?{urllib.parse.urlencode(parametros_com_chave)}")
-    except urllib.error.HTTPError as erro_http:
-        if erro_http.code != 401:
-            raise
-        return pedir_json(f"{URL_ACCUWEATHER}{caminho}?{urllib.parse.urlencode(parametros)}",
-                          {"Authorization": f"Bearer {chave_api}"})
-
-
-def interpretar_accuweather(resposta_accuweather):
-    dias_previstos = []
-    for previsao_do_dia in resposta_accuweather["DailyForecasts"]:
-        periodo_diurno = previsao_do_dia.get("Day", {})
-        dias_previstos.append({
-            "data_iso": previsao_do_dia["Date"][:10],
-            "nome_dia": nome_do_dia(previsao_do_dia["Date"]),
-            "descricao": periodo_diurno.get("IconPhrase", "—"),
-            "icone": icone_accuweather(periodo_diurno.get("Icon")),
-            "temp_min": previsao_do_dia["Temperature"]["Minimum"]["Value"],
-            "temp_max": previsao_do_dia["Temperature"]["Maximum"]["Value"],
-            "prob_chuva": periodo_diurno.get("PrecipitationProbability"),
-        })
-    return dias_previstos
-
-
-def obter_accuweather(config):
-    chave_api = (config.get("accuweather_api_key") or "").strip()
-    if not chave_api:
-        raise ValueError("falta a chave AccuWeather no config.json")
-    if not config.get("accuweather_location_key"):
-        localidade = pedir_accuweather(
-            "/locations/v1/cities/geoposition/search",
-            {"q": f"{config['latitude']},{config['longitude']}", "language": "pt-pt"}, chave_api)
-        config["accuweather_location_key"] = localidade["Key"]
-        gravar_json(CAMINHO_CONFIG, config)
-    resposta = pedir_accuweather(f"/forecasts/v1/daily/5day/{config['accuweather_location_key']}",
-                                 {"language": "pt-pt", "metric": "true", "details": "true"},
-                                 chave_api)
-    return interpretar_accuweather(resposta)
-
 # ---------------------------------------------------------------- avisos do IPMA
 
 URL_AVISOS_IPMA = "https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json"
@@ -1306,18 +1240,14 @@ def configurar_local(config, nome, distrito, latitude, longitude):
         "latitude": round(latitude, 4), "longitude": round(longitude, 4),
         "area_aviso_ipma": ZONA_AVISO_IPMA_POR_DISTRITO.get(distrito, ""),
         "estacao_metar": estacao_metar_mais_proxima(latitude, longitude),
-        "accuweather_location_key": "",   # a chave AccuWeather era da localidade anterior
     })
 
 
-def juntar_fontes(dias_accuweather, dias_open_meteo):
-    """Uma linha por dia: tempo/temperaturas do AccuWeather (se houver) e vento/detalhe
-    da Open-Meteo."""
-    open_meteo_por_data = {dia.get("data_iso"): dia for dia in dias_open_meteo}
-    dias_base = dias_accuweather or dias_open_meteo
+def dias_para_mostrar(dias_open_meteo):
+    """Uma linha por dia, com valores por omissão para o que faltar (ex.: cache antiga)."""
     dias_juntos = []
-    for dia_base in dias_base:
-        dia_open_meteo = open_meteo_por_data.get(dia_base.get("data_iso"), {})
+    for dia_base in dias_open_meteo:
+        dia_open_meteo = dia_base
         dias_juntos.append({
             "data_iso": dia_base.get("data_iso"),
             "nome_dia": dia_base.get("nome_dia", "—"),
@@ -2222,9 +2152,7 @@ def executar_widget():
                                               width=1, height=int(18 * escala_ecra))
         estado_vista["tela_dica"].pack(side="left", fill="x", expand=True, padx=(12, 0))
 
-        dias_accuweather = dias_da_cache(cache, "accuweather")
-        dias_open_meteo = dias_da_cache(cache, "open_meteo")
-        dias = juntar_fontes(dias_accuweather, dias_open_meteo)
+        dias = dias_para_mostrar(dias_da_cache(cache, "open_meteo"))
         estado_vista["dias"] = dias
         if estado_vista["dia_em_detalhe"] is not None and estado_vista["dia_em_detalhe"] >= len(dias):
             estado_vista["dia_em_detalhe"] = None
@@ -2372,7 +2300,7 @@ def executar_widget():
         # sem rodapé visível: hora da última atualização e fontes aparecem ao passar o
         # rato sobre o título
         modelo = config["modelo_vento"].split("_")[0].upper()
-        fontes = (("AccuWeather · " if dias_accuweather else "") + f"Open-Meteo {modelo}"
+        fontes = (f"Open-Meteo {modelo}"
                   + (f" · {config['estacao_metar']}" if observacao else "") + " · IPMA")
         texto_info = (f"Atualizado {cache.get('atualizado_em', '—')}\nDados: {fontes}"
                       f"\nVersão {VERSAO_PROGRAMA}")
@@ -2391,8 +2319,7 @@ def executar_widget():
     def pedir_previsoes():
         resultado = {"atualizado_em": datetime.datetime.now().strftime("%d/%m %H:%M"),
                      "local_do_pedido": config["nome_local"]}
-        for fonte_previsao, funcao_obter in (("accuweather", obter_accuweather),
-                                             ("open_meteo", obter_open_meteo)):
+        for fonte_previsao, funcao_obter in (("open_meteo", obter_open_meteo),):
             inicio_pedido = datetime.datetime.now()
             try:
                 resultado[fonte_previsao] = {"dias": funcao_obter(config)}
