@@ -112,6 +112,13 @@
     .fas summary { cursor: pointer; list-style: none; }
     .saber-mais { color: var(--coral); white-space: nowrap; }
     .como-funciona summary strong { font-size: 1rem; }   /* do tamanho dos títulos iPhone / Android */
+    /* parece um botão: pastilha com contorno e seta que roda quando abre */
+    .como-funciona summary { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1rem;
+                             border: 1.5px solid var(--linha); border-radius: 999px; background: #FFFBF7; }
+    .como-funciona summary:hover { border-color: var(--coral); }
+    .como-funciona summary::after { content: "›"; font-size: 1.3rem; line-height: 1; color: var(--coral);
+                                    transform: rotate(90deg); transition: transform 0.2s ease; }
+    .como-funciona[open] summary::after { transform: rotate(-90deg); }
     .texto-como-funciona { text-align: left; margin-top: 0.6rem; line-height: 1.5; }
     .texto-como-funciona p + p { margin-top: 0.5rem; }
     .fas summary::-webkit-details-marker { display: none; }
