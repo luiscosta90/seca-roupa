@@ -237,7 +237,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.31";
+  const VERSAO_APP = "web 1.32";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -968,7 +968,7 @@
       horaAtualizacao = `${horaAtualizacao} de ${momentoObtida.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })}`;
     const linhaSecagem = melhorDia
       ? `👕 Melhor dia para secar roupa: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${melhorDia.secagem.horaInicio}h–${melhorDia.secagem.horaFim}h`
-      : "👕 Sem bons dias para secar roupa nos próximos 5 dias";
+      : "☔ Sem bons dias para secar roupa nos próximos 5 dias";
     const linhasDias = previsao.dias.map((dia, indice) => {
       const periodo = dia.secagem;
       const scoreArredondado = periodo && dia.temHorasDeDiaPorVir ? Math.round(periodo.score) : null;
