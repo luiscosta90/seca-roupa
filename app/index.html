@@ -237,7 +237,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.32";
+  const VERSAO_APP = "web 1.33";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -251,6 +251,14 @@
     "Lisboa": "LSB", "Portalegre": "PTG", "Porto": "PTO", "Santarém": "STM", "Setúbal": "STB",
     "Viana do Castelo": "VCT", "Vila Real": "VRL", "Viseu": "VIS",
   };
+  // Só os avisos que importam para estender roupa. Ficam de fora a agitação marítima (só diz
+  // respeito ao mar, e chegava a cidades do interior porque o IPMA avisa por distrito) e o tempo
+  // quente/frio (o calor até ajuda a secar).
+  const PALAVRAS_AVISOS_RELEVANTES = ["precipitacao", "chuva", "vento", "trovoada", "neve", "nevoeiro"];
+  function avisoInteressaParaSecar(tipoAviso) {
+    const tipoSemAcentos = (tipoAviso || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return PALAVRAS_AVISOS_RELEVANTES.some((palavra) => tipoSemAcentos.includes(palavra));
+  }
   const GRAVIDADE_AVISO = { yellow: 1, orange: 2, red: 3 };
   const NOME_NIVEL_AVISO = { yellow: "amarelo", orange: "laranja", red: "vermelho" };
 
@@ -703,7 +711,8 @@
     if (!zona) return [];
     try {
       const todos = await pedirJson("https://api.ipma.pt/open-data/forecast/warnings/warnings_www.json");
-      return todos.filter((aviso) => aviso.idAreaAviso === zona && GRAVIDADE_AVISO[aviso.awarenessLevelID])
+      return todos.filter((aviso) => aviso.idAreaAviso === zona && GRAVIDADE_AVISO[aviso.awarenessLevelID]
+                                      && avisoInteressaParaSecar(aviso.awarenessTypeName))
         .map((aviso) => ({ nivel: aviso.awarenessLevelID, tipo: aviso.awarenessTypeName,
                            inicio: aviso.startTime, fim: aviso.endTime, texto: (aviso.text || "").trim() }));
     } catch (erro) {
@@ -714,7 +723,8 @@
 
   function avisosDoDia(avisos, dataIso) {
     const inicioDia = `${dataIso}T00:00:00`, fimDia = `${dataIso}T23:59:59`;
-    return (avisos ?? []).filter((aviso) => aviso.inicio <= fimDia && aviso.fim > inicioDia)
+    // o filtro do tipo também aqui, para os avisos guardados por versões anteriores
+    return (avisos ?? []).filter((aviso) => aviso.inicio <= fimDia && aviso.fim > inicioDia && avisoInteressaParaSecar(aviso.tipo))
       .sort((avisoA, avisoB) => GRAVIDADE_AVISO[avisoB.nivel] - GRAVIDADE_AVISO[avisoA.nivel]);
   }
 
