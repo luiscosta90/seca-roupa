@@ -12,6 +12,7 @@ Passar o rato sobre um ícone mostra a descrição do tempo.
 Clicar num dia (ícone ou nome) mostra o detalhe de 4 em 4 horas; novo clique volta.
 """
 import datetime
+import unicodedata
 import math
 import json
 import os
@@ -22,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.08.5"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.20.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -775,12 +776,26 @@ GRAVIDADE_AVISO = {"yellow": 1, "orange": 2, "red": 3}
 NOME_NIVEL_AVISO = {"yellow": "amarelo", "orange": "laranja", "red": "vermelho"}
 
 
+# Só os avisos que importam para estender roupa. Ficam de fora a agitação marítima (só diz
+# respeito ao mar, e chegava a cidades do interior porque o IPMA avisa por distrito) e o
+# tempo quente/frio (o calor até ajuda a secar).
+PALAVRAS_AVISOS_RELEVANTES = ("precipitacao", "chuva", "vento", "trovoada", "neve", "nevoeiro")
+
+
+def aviso_interessa_para_secar(tipo_aviso):
+    tipo_sem_acentos = "".join(letra for letra in unicodedata.normalize("NFD", tipo_aviso or "")
+                               if unicodedata.category(letra) != "Mn").lower()
+    return any(palavra in tipo_sem_acentos for palavra in PALAVRAS_AVISOS_RELEVANTES)
+
+
 def obter_avisos_ipma(config):
     """Avisos meteorológicos ativos (amarelo, laranja, vermelho) da zona configurada."""
     avisos = []
     for aviso in pedir_json(URL_AVISOS_IPMA):
         nivel = aviso.get("awarenessLevelID")
         if aviso.get("idAreaAviso") != config["area_aviso_ipma"] or nivel not in GRAVIDADE_AVISO:
+            continue
+        if not aviso_interessa_para_secar(aviso.get("awarenessTypeName")):
             continue
         avisos.append({"nivel": nivel, "tipo": aviso.get("awarenessTypeName", "—"),
                        "inicio": aviso.get("startTime"), "fim": aviso.get("endTime"),
@@ -796,6 +811,8 @@ def avisos_do_dia(avisos, data_iso):
     fim_do_dia = inicio_do_dia + datetime.timedelta(days=1)
     avisos_no_dia = []
     for aviso in avisos or []:
+        if not aviso_interessa_para_secar(aviso.get("tipo")):   # também nos avisos guardados antes
+            continue
         try:
             inicio = datetime.datetime.fromisoformat(aviso["inicio"])
             fim = datetime.datetime.fromisoformat(aviso["fim"])
