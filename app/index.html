@@ -321,15 +321,22 @@
   const ordenarPortugues = new Intl.Collator("pt-PT").compare;
 
   // ------------------------------------------------------------------ língua
-  // Português se o português estiver em qualquer lugar da lista de línguas do navegador (muitos
-  // telemóveis em português têm o inglês em primeiro nessa lista); inglês para todas as outras.
-  // No rodapé há uma palavra discreta para trocar ("English" / "Português").
+  // Como o Facebook e o Instagram: segue a língua em que a pessoa vê o telemóvel. Na web, o mais
+  // parecido é a língua dos menus do navegador (Intl). A lista de línguas para os sites não serve
+  // sozinha: muitos telemóveis em português têm lá o inglês em primeiro, sem a pessoa saber.
+  // Se a língua dos menus faltar, usa a lista pela norma (a primeira língua que a app tem).
+  // No rodapé: "🌐 View in English" / "🌐 Ver em português", e a escolha fica guardada.
   const CHAVE_LINGUA = "seca-roupa-lingua";
   function escolherLingua() {
     const escolhidaAMao = lerGuardado(CHAVE_LINGUA);
     if (escolhidaAMao === "pt" || escolhidaAMao === "en") return escolhidaAMao;
+    let linguaDosMenus = "";
+    try { linguaDosMenus = Intl.DateTimeFormat().resolvedOptions().locale || ""; } catch (erro) { /* navegador antigo */ }
+    if (linguaDosMenus) return linguaDosMenus.toLowerCase().startsWith("pt") ? "pt" : "en";
     const linguasDoNavegador = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
-    return linguasDoNavegador.some((lingua) => (lingua || "").toLowerCase().startsWith("pt")) ? "pt" : "en";
+    const primeiraQueAAppTem = linguasDoNavegador.map((lingua) => (lingua || "").toLowerCase())
+      .find((lingua) => lingua.startsWith("pt") || lingua.startsWith("en"));
+    return primeiraQueAAppTem?.startsWith("pt") ? "pt" : "en";
   }
   const LINGUA = escolherLingua();
   const FORMATO_REGIONAL = LINGUA === "pt" ? "pt-PT" : "en-GB";
