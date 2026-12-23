@@ -319,14 +319,15 @@
   const ordenarPortugues = new Intl.Collator("pt-PT").compare;
 
   // ------------------------------------------------------------------ língua
-  // Português se o telemóvel/computador estiver em português; inglês para todas as outras
-  // línguas. No rodapé há uma palavra discreta para trocar ("English" / "Português").
+  // Português se o português estiver em qualquer lugar da lista de línguas do navegador (muitos
+  // telemóveis em português têm o inglês em primeiro nessa lista); inglês para todas as outras.
+  // No rodapé há uma palavra discreta para trocar ("English" / "Português").
   const CHAVE_LINGUA = "seca-roupa-lingua";
   function escolherLingua() {
     const escolhidaAMao = lerGuardado(CHAVE_LINGUA);
     if (escolhidaAMao === "pt" || escolhidaAMao === "en") return escolhidaAMao;
-    const linguaPreferida = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
-    return linguaPreferida.startsWith("pt") ? "pt" : "en";
+    const linguasDoNavegador = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
+    return linguasDoNavegador.some((lingua) => (lingua || "").toLowerCase().startsWith("pt")) ? "pt" : "en";
   }
   const LINGUA = escolherLingua();
   const FORMATO_REGIONAL = LINGUA === "pt" ? "pt-PT" : "en-GB";
