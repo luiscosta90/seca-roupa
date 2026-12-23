@@ -196,6 +196,8 @@
     .exemplo-cartao small { color: #7A7068; }
     .legenda { color: var(--apagado); font-size: 0.78rem; text-align: center; padding: 1rem 1.5rem 0; }
     .legenda a { color: inherit; }
+    /* trocar de língua: escrito na língua de destino, com o globo (sem bandeiras: uma língua não é um país) */
+    .trocar-lingua { display: inline-block; margin-top: 0.7rem; padding: 0.3rem 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--texto) !important; text-decoration: none; }
     /* apoio discreto (Ko-fi): uma pastilha, sem código externo */
     .apoio { display: inline-block; margin-top: 0.9rem; padding: 0.45rem 0.9rem; border-radius: 999px;
              background: var(--cartao); color: var(--texto) !important; text-decoration: none; font-weight: 600; }
@@ -1071,7 +1073,7 @@
       ${linhasDias}
       <p class="legenda">${emLingua(
         `👕 = melhor dia para estender · nota 0–10 = quão depressa seca<br>Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${local.distrito ? " e IPMA" : ""}`,
-        `👕 = best day to hang laundry out · score 0–10 = how fast it dries<br>Pull down to refresh · tap a day for details<br>Wind (gust) in km/h · data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${local.distrito ? " and IPMA" : ""}`)}<br><a class="apoio" href="https://ko-fi.com/secaroupa" target="_blank" rel="noopener">${emLingua("☕ Gostas do Seca Roupa? Paga-me um café", "☕ Like Seca Roupa? Buy me a coffee")}</a><br><br>© 2026 Luís Costa · ${emLingua("Todos os direitos reservados", "All rights reserved")}<br>${VERSAO_APP} · <a href="#" data-acao="lingua" lang="${emLingua("en", "pt")}">${emLingua("English", "Português")}</a></p>`;
+        `👕 = best day to hang laundry out · score 0–10 = how fast it dries<br>Pull down to refresh · tap a day for details<br>Wind (gust) in km/h · data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${local.distrito ? " and IPMA" : ""}`)}<br><a class="apoio" href="https://ko-fi.com/secaroupa" target="_blank" rel="noopener">${emLingua("☕ Gostas do Seca Roupa? Paga-me um café", "☕ Like Seca Roupa? Buy me a coffee")}</a><br><br>© 2026 Luís Costa · ${emLingua("Todos os direitos reservados", "All rights reserved")}<br>${VERSAO_APP}<br><a class="trocar-lingua" href="#" data-acao="lingua" lang="${emLingua("en", "pt")}">🌐 ${emLingua("View in English", "Ver em português")}</a></p>`;
   }
 
   // ------------------------------------------------------------------ toques
