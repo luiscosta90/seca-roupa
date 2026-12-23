@@ -6,7 +6,7 @@
   <title>Seca Roupa</title>
   <!-- endereço principal para o Google (o github.io é uma cópia do mesmo site) -->
   <link rel="canonical" href="https://secaroupa.pages.dev/app/">
-  <meta name="description" content="Previsão do tempo a 5 dias e o melhor dia para secar a roupa.">
+  <meta name="description" content="Previsão do tempo a 5 dias e o melhor dia para secar a roupa. · 5-day forecast and the best day to dry your laundry outside.">
   <meta name="theme-color" content="#F46036">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icones/app-192.png">
@@ -237,7 +237,7 @@
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.33";
+  const VERSAO_APP = "web 1.34";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -261,6 +261,17 @@
   }
   const GRAVIDADE_AVISO = { yellow: 1, orange: 2, red: 3 };
   const NOME_NIVEL_AVISO = { yellow: "amarelo", orange: "laranja", red: "vermelho" };
+  const NOME_NIVEL_AVISO_INGLES = { yellow: "Yellow", orange: "Orange", red: "Red" };
+  // os tipos de aviso vêm do IPMA em português
+  function tipoDeAvisoNaLingua(tipoAviso) {
+    if (LINGUA === "pt") return tipoAviso.toLowerCase();
+    const tipoSemAcentos = (tipoAviso || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (tipoSemAcentos.includes("nevoeiro")) return "fog";
+    if (tipoSemAcentos.includes("neve")) return "snow";
+    if (tipoSemAcentos.includes("trovoada")) return "thunderstorms";
+    if (tipoSemAcentos.includes("vento")) return "wind";
+    return "rain";
+  }
 
   // ------------------------------------------------------------------ utilidades
   // a localStorage pode não existir ou falhar (modo privado): nunca deixa a app falhar
@@ -307,15 +318,38 @@
   }
   const ordenarPortugues = new Intl.Collator("pt-PT").compare;
 
+  // ------------------------------------------------------------------ língua
+  // Português se o telemóvel/computador estiver em português; inglês para todas as outras
+  // línguas. No rodapé há uma palavra discreta para trocar ("English" / "Português").
+  const CHAVE_LINGUA = "seca-roupa-lingua";
+  function escolherLingua() {
+    const escolhidaAMao = lerGuardado(CHAVE_LINGUA);
+    if (escolhidaAMao === "pt" || escolhidaAMao === "en") return escolhidaAMao;
+    const linguaPreferida = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
+    return linguaPreferida.startsWith("pt") ? "pt" : "en";
+  }
+  const LINGUA = escolherLingua();
+  const FORMATO_REGIONAL = LINGUA === "pt" ? "pt-PT" : "en-GB";
+  document.documentElement.lang = LINGUA === "pt" ? "pt-PT" : "en";
+  /** O mesmo texto nas duas línguas, lado a lado no código. */
+  function emLingua(textoPortugues, textoIngles) { return LINGUA === "en" ? textoIngles : textoPortugues; }
+  /** Uma hora do dia: "8h" em português, "8:00" em inglês. */
+  function hora(horaDoDia) { return LINGUA === "en" ? `${horaDoDia}:00` : `${horaDoDia}h`; }
+  /** Nome do dia a meio de uma frase: "amanhã", "sáb 20" / "tomorrow", "Sat 20". */
+  function nomeNaFrase(nomeDoDia) {
+    if (LINGUA === "en") return ["Today", "Tomorrow"].includes(nomeDoDia) ? nomeDoDia.toLowerCase() : nomeDoDia;
+    return nomeDoDia.charAt(0).toLowerCase() + nomeDoDia.slice(1);
+  }
+
   function descricaoEIcone(codigoTempo) {
-    if (codigoTempo === 0) return ["Céu limpo", "sol"];
-    if (codigoTempo === 1 || codigoTempo === 2) return ["Parcialmente nublado", "parcial"];
-    if (codigoTempo === 3) return ["Nublado", "nublado"];
-    if (CODIGOS_NEVOEIRO.includes(codigoTempo)) return ["Nevoeiro", "nevoeiro"];
-    if (codigoTempo >= 51 && codigoTempo <= 67) return ["Chuva", "chuva"];
-    if ((codigoTempo >= 71 && codigoTempo <= 77) || codigoTempo === 85 || codigoTempo === 86) return ["Neve", "neve"];
-    if (codigoTempo >= 80 && codigoTempo <= 82) return ["Aguaceiros", "aguaceiros"];
-    if (codigoTempo >= 95) return ["Trovoada", "trovoada"];
+    if (codigoTempo === 0) return [emLingua("Céu limpo", "Clear sky"), "sol"];
+    if (codigoTempo === 1 || codigoTempo === 2) return [emLingua("Parcialmente nublado", "Partly cloudy"), "parcial"];
+    if (codigoTempo === 3) return [emLingua("Nublado", "Cloudy"), "nublado"];
+    if (CODIGOS_NEVOEIRO.includes(codigoTempo)) return [emLingua("Nevoeiro", "Fog"), "nevoeiro"];
+    if (codigoTempo >= 51 && codigoTempo <= 67) return [emLingua("Chuva", "Rain"), "chuva"];
+    if ((codigoTempo >= 71 && codigoTempo <= 77) || codigoTempo === 85 || codigoTempo === 86) return [emLingua("Neve", "Snow"), "neve"];
+    if (codigoTempo >= 80 && codigoTempo <= 82) return [emLingua("Aguaceiros", "Showers"), "aguaceiros"];
+    if (codigoTempo >= 95) return [emLingua("Trovoada", "Thunderstorm"), "trovoada"];
     return ["—", "nublado"];
   }
   const ICONE_DE_NOITE = { sol: "lua", parcial: "lua_parcial", aguaceiros: "chuva" };
@@ -325,9 +359,9 @@
     const data = new Date(`${dataIso}T12:00:00`);
     const hoje = new Date(`${dataHojeIso}T12:00:00`);
     const diferencaDias = Math.round((data - hoje) / 86400000);
-    if (diferencaDias === 0) return "Hoje";
-    if (diferencaDias === 1) return "Amanhã";
-    const nomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    if (diferencaDias === 0) return emLingua("Hoje", "Today");
+    if (diferencaDias === 1) return emLingua("Amanhã", "Tomorrow");
+    const nomes = emLingua(["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"], ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
     return `${nomes[data.getDay()]} ${String(data.getDate()).padStart(2, "0")}`;
   }
 
@@ -444,7 +478,7 @@
         periodo.ventoMedioKmh = periodo.somaVentoKmh / periodo.horas;
       }
       return {
-        dataIso, nome: nomeDoDia(dataIso, dataHojeIso), descricao, icone,
+        dataIso, nome: nomeDoDia(dataIso, dataHojeIso), eHoje: dataIso === dataHojeIso, descricao, icone,
         maxima: diario.temperature_2m_max[posicao] + (correcaoPorData[dataIso] ?? 0),
         minima: diario.temperature_2m_min[posicao] + (correcaoPorData[dataIso] ?? 0),
         alertaChuvaIpma, correcaoIpma: correcaoPorData[dataIso] ?? 0,
@@ -481,33 +515,36 @@
    */
   function explicarMelhorDia(dias, indiceMelhorDia, notaVisivel) {
     const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
-    const janela = `das ${melhor.horaInicio}h às ${melhor.horaFim}h`;
     const outrosDias = dias.filter((dia, indice) => indice !== indiceMelhorDia && dia.secagem && dia.temHorasDeDiaPorVir);
     const empatados = outrosDias.filter((dia) => dia.secagem.diaBom && notaVisivel(dia) === notaVisivel(melhorDia));
     if (empatados.length) {
-      return `Empatado com ${empatados.map((dia) => dia.nome).join(" e ")} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo.`;
+      const nomesEmpatados = empatados.map((dia) => nomeNaFrase(dia.nome)).join(emLingua(" e ", " and "));
+      return emLingua(`Empatado com ${nomesEmpatados} (${notaVisivel(melhorDia)}/10): escolhido o mais próximo.`,
+                      `Tied with ${nomesEmpatados} (${notaVisivel(melhorDia)}/10): the sooner one was picked.`);
     }
-    if (!outrosDias.length) return `O único dia que ainda dá para estender.`;
+    if (!outrosDias.length) return emLingua("O único dia que ainda dá para estender.", "The only day left that's good for drying.");
     const segundoDia = outrosDias.reduce((melhorAteAgora, dia) => (dia.secagem.score > melhorAteAgora.secagem.score ? dia : melhorAteAgora));
     const segundo = segundoDia.secagem;
     const fatores = [];
     const diferencaSol = melhor.horasDeSol - segundo.horasDeSol;
-    if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: `mais sol direto (${Math.round(melhor.horasDeSol)}h contra ${Math.round(segundo.horasDeSol)}h)` });
+    if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: emLingua(`mais sol direto (${Math.round(melhor.horasDeSol)}h contra ${Math.round(segundo.horasDeSol)}h)`, `more direct sun (${Math.round(melhor.horasDeSol)}h vs ${Math.round(segundo.horasDeSol)}h)`) });
     const diferencaHumidade = segundo.humidadeMinima - melhor.humidadeMinima;
-    if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: `ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)}% contra ${Math.round(segundo.humidadeMinima)}%)` });
+    if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: emLingua(`ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)}% contra ${Math.round(segundo.humidadeMinima)}%)`, `drier air (min. humidity ${Math.round(melhor.humidadeMinima)}% vs ${Math.round(segundo.humidadeMinima)}%)`) });
     const diferencaVento = melhor.ventoMedioKmh - segundo.ventoMedioKmh;
-    if (diferencaVento >= 3) fatores.push({ peso: diferencaVento / 5, texto: `mais brisa (${Math.round(melhor.ventoMedioKmh)} km/h contra ${Math.round(segundo.ventoMedioKmh)} km/h)` });
+    if (diferencaVento >= 3) fatores.push({ peso: diferencaVento / 5, texto: emLingua(`mais brisa (${Math.round(melhor.ventoMedioKmh)} km/h contra ${Math.round(segundo.ventoMedioKmh)} km/h)`, `more breeze (${Math.round(melhor.ventoMedioKmh)} km/h vs ${Math.round(segundo.ventoMedioKmh)} km/h)`) });
     const diferencaHoras = melhor.horas - segundo.horas;
-    if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: `mais horas secas seguidas (${melhor.horas}h contra ${segundo.horas}h)` });
+    if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: emLingua(`mais horas secas seguidas (${melhor.horas}h contra ${segundo.horas}h)`, `more dry hours in a row (${melhor.horas}h vs ${segundo.horas}h)`) });
     fatores.sort((fatorA, fatorB) => fatorB.peso - fatorA.peso);
-    if (!fatores.length) return `Condições parecidas às de ${segundoDia.nome}, mas um pouco melhores no conjunto.`;
-    const textoFatores = fatores.slice(0, 2).map((fator) => fator.texto).join(" e ");
-    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} do que ${segundoDia.nome}.`;
+    if (!fatores.length) return emLingua(`Condições parecidas às de ${nomeNaFrase(segundoDia.nome)}, mas um pouco melhores no conjunto.`,
+                                         `Similar conditions to ${nomeNaFrase(segundoDia.nome)}, but a little better overall.`);
+    const textoFatores = fatores.slice(0, 2).map((fator) => fator.texto).join(emLingua(" e ", " and "));
+    return `${textoFatores[0].toUpperCase()}${textoFatores.slice(1)} ${emLingua("do que", "than")} ${nomeNaFrase(segundoDia.nome)}.`;
   }
 
-  /** Intervalo de horas legível: [12, 13, 14, 17] -> "das 12h às 18h". */
+  /** Intervalo de horas legível: [12, 13, 14, 17] -> "das 12h às 18h" / "from 12:00 to 18:00". */
   function textoIntervaloHoras(horas) {
-    return `das ${Math.min(...horas)}h às ${Math.max(...horas) + 1}h`;
+    return emLingua(`das ${hora(Math.min(...horas))} às ${hora(Math.max(...horas) + 1)}`,
+                    `from ${hora(Math.min(...horas))} to ${hora(Math.max(...horas) + 1)}`);
   }
 
   /**
@@ -516,25 +553,28 @@
    */
   function explicarDia(dias, indice, indiceMelhorDia, explicacaoMelhorDia, notaVisivel) {
     const dia = dias[indice], periodo = dia.secagem, motivos = dia.motivos;
-    if (!dia.temHorasDeDiaPorVir) return { tipo: "passado", titulo: "As horas de sol deste dia já passaram.", frase: "" };
+    if (!dia.temHorasDeDiaPorVir) return { tipo: "passado", titulo: emLingua("As horas de sol deste dia já passaram.", "This day's daylight hours are over."), frase: "" };
     const nota = periodo ? `${notaVisivel(dia)}/10` : "0/10";
     // a sugestão vem primeiro (o que fazer); o porquê fica na frase por baixo
-    const sugestao = periodo ? `Estende às ${periodo.horaInicio}h, recolhe até às ${periodo.horaFim}h · ${nota}` : "";
+    const sugestao = periodo ? emLingua(`Estende às ${hora(periodo.horaInicio)}, recolhe até às ${hora(periodo.horaFim)} · ${nota}`,
+                                        `Hang it out at ${hora(periodo.horaInicio)}, bring it in by ${hora(periodo.horaFim)} · ${nota}`) : "";
     if (indice === indiceMelhorDia) return { tipo: "melhor", titulo: `👕 ${sugestao}`, frase: explicacaoMelhorDia };
     if (periodo?.diaBom) {
       const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
       let frase;
-      if (notaVisivel(dia) === notaVisivel(melhorDia)) frase = `Tão bom como ${melhorDia.nome}, que fica marcado por ser mais cedo.`;
+      if (notaVisivel(dia) === notaVisivel(melhorDia)) frase = emLingua(`Tão bom como ${nomeNaFrase(melhorDia.nome)}, que fica marcado por ser mais cedo.`,
+                                                                         `As good as ${nomeNaFrase(melhorDia.nome)}, which is marked because it's sooner.`);
       else {
         const diferencas = [];
-        if (melhor.horasDeSol - periodo.horasDeSol >= 1) diferencas.push({ peso: (melhor.horasDeSol - periodo.horasDeSol) / 2, texto: `menos sol direto (${Math.round(periodo.horasDeSol)}h contra ${Math.round(melhor.horasDeSol)}h)` });
-        if (periodo.humidadeMinima - melhor.humidadeMinima >= 5) diferencas.push({ peso: (periodo.humidadeMinima - melhor.humidadeMinima) / 10, texto: `ar mais húmido (mín. ${Math.round(periodo.humidadeMinima)}% contra ${Math.round(melhor.humidadeMinima)}%)` });
-        if (melhor.ventoMedioKmh - periodo.ventoMedioKmh >= 3) diferencas.push({ peso: (melhor.ventoMedioKmh - periodo.ventoMedioKmh) / 5, texto: `menos brisa (${Math.round(periodo.ventoMedioKmh)} km/h contra ${Math.round(melhor.ventoMedioKmh)} km/h)` });
-        if (melhor.horas - periodo.horas >= 2) diferencas.push({ peso: (melhor.horas - periodo.horas) / 2, texto: `menos horas secas seguidas (${periodo.horas}h contra ${melhor.horas}h)` });
+        if (melhor.horasDeSol - periodo.horasDeSol >= 1) diferencas.push({ peso: (melhor.horasDeSol - periodo.horasDeSol) / 2, texto: emLingua(`menos sol direto (${Math.round(periodo.horasDeSol)}h contra ${Math.round(melhor.horasDeSol)}h)`, `less direct sun (${Math.round(periodo.horasDeSol)}h vs ${Math.round(melhor.horasDeSol)}h)`) });
+        if (periodo.humidadeMinima - melhor.humidadeMinima >= 5) diferencas.push({ peso: (periodo.humidadeMinima - melhor.humidadeMinima) / 10, texto: emLingua(`ar mais húmido (mín. ${Math.round(periodo.humidadeMinima)}% contra ${Math.round(melhor.humidadeMinima)}%)`, `more humid air (min. ${Math.round(periodo.humidadeMinima)}% vs ${Math.round(melhor.humidadeMinima)}%)`) });
+        if (melhor.ventoMedioKmh - periodo.ventoMedioKmh >= 3) diferencas.push({ peso: (melhor.ventoMedioKmh - periodo.ventoMedioKmh) / 5, texto: emLingua(`menos brisa (${Math.round(periodo.ventoMedioKmh)} km/h contra ${Math.round(melhor.ventoMedioKmh)} km/h)`, `less breeze (${Math.round(periodo.ventoMedioKmh)} km/h vs ${Math.round(melhor.ventoMedioKmh)} km/h)`) });
+        if (melhor.horas - periodo.horas >= 2) diferencas.push({ peso: (melhor.horas - periodo.horas) / 2, texto: emLingua(`menos horas secas seguidas (${periodo.horas}h contra ${melhor.horas}h)`, `fewer dry hours in a row (${periodo.horas}h vs ${melhor.horas}h)`) });
         diferencas.sort((diferencaA, diferencaB) => diferencaB.peso - diferencaA.peso);
-        frase = diferencas.length ? `Seca mais devagar do que ${melhorDia.nome}: ${diferencas[0].texto}.`
-                                  : `Seca bem, só um pouco mais devagar do que ${melhorDia.nome}.`;
-        if (indiceMelhorDia > indice) frase += ` Se puderes, espera por ${melhorDia.nome}.`;
+        const nomeMelhor = nomeNaFrase(melhorDia.nome);
+        frase = diferencas.length ? emLingua(`Seca mais devagar do que ${nomeMelhor}: ${diferencas[0].texto}.`, `Dries more slowly than ${nomeMelhor}: ${diferencas[0].texto}.`)
+                                  : emLingua(`Seca bem, só um pouco mais devagar do que ${nomeMelhor}.`, `Dries well, just a little more slowly than ${nomeMelhor}.`);
+        if (indiceMelhorDia > indice) frase += emLingua(` Se puderes, espera por ${nomeMelhor}.`, ` If you can, wait for ${nomeMelhor}.`);
       }
       return { tipo: "bom", titulo: `✅ ${sugestao}`, frase };
     }
@@ -542,18 +582,22 @@
     let frase;
     if (dia.alertaChuvaIpma !== null && dia.alertaChuvaIpma !== undefined) {
       const outroModeloSeco = !motivos?.horasComChuva.length;
-      frase = `O IPMA prevê chuva neste dia (${Math.round(dia.alertaChuvaIpma)}%)${outroModeloSeco ? ", embora o outro modelo não. Por prudência, melhor não arriscar" : ""}.`;
+      frase = emLingua(`O IPMA prevê chuva neste dia (${Math.round(dia.alertaChuvaIpma)}%)${outroModeloSeco ? ", embora o outro modelo não. Por prudência, melhor não arriscar" : ""}.`,
+                       `IPMA, Portugal's weather service, forecasts rain on this day (${Math.round(dia.alertaChuvaIpma)}%)${outroModeloSeco ? ", although the other model doesn't. Better not to risk it" : ""}.`);
     } else if (motivos && motivos.horasComChuva.length >= 2 || (!periodo && motivos?.horasComChuva.length)) {
-      frase = `Chuva provável ${textoIntervaloHoras(motivos.horasComChuva)}${motivos.probabilidadeMaxima ? ` (até ${Math.round(motivos.probabilidadeMaxima)}%)` : ""}.`;
+      const ateProbabilidade = motivos.probabilidadeMaxima ? emLingua(` (até ${Math.round(motivos.probabilidadeMaxima)}%)`, ` (up to ${Math.round(motivos.probabilidadeMaxima)}%)`) : "";
+      frase = emLingua(`Chuva provável ${textoIntervaloHoras(motivos.horasComChuva)}${ateProbabilidade}.`, `Rain likely ${textoIntervaloHoras(motivos.horasComChuva)}${ateProbabilidade}.`);
     } else if (motivos && motivos.horasHumidas >= motivos.horasDeDia / 2) {
-      frase = "Humidade acima de 85% grande parte do dia: o ar quase não absorve a água da roupa.";
+      frase = emLingua("Humidade acima de 85% grande parte do dia: o ar quase não absorve a água da roupa.",
+                       "Humidity above 85% for much of the day: the air can barely take in the water from the clothes.");
     } else if (!periodo || periodo.horas < SECAGEM_HORAS_MINIMAS) {
-      frase = `Só ${periodo?.horas ?? 0}h secas seguidas: não chega para secar.`;
+      frase = emLingua(`Só ${periodo?.horas ?? 0}h secas seguidas: não chega para secar.`, `Only ${periodo?.horas ?? 0}h dry in a row: not enough to dry.`);
     } else {
-      frase = `A roupa seca devagar: pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`;
+      frase = emLingua(`A roupa seca devagar: pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`,
+                       `Clothes dry slowly: little direct sun (${Math.round(periodo.horasDeSol)}h) and air with min. humidity ${Math.round(periodo.humidadeMinima)}%.`);
     }
-    if (indiceMelhorDia !== null) frase += ` Melhor dia: ${dias[indiceMelhorDia].nome}.`;
-    return { tipo: "mau", titulo: `✗ Melhor não estender · ${nota}`, frase };
+    if (indiceMelhorDia !== null) frase += emLingua(` Melhor dia: ${nomeNaFrase(dias[indiceMelhorDia].nome)}.`, ` Best day: ${nomeNaFrase(dias[indiceMelhorDia].nome)}.`);
+    return { tipo: "mau", titulo: `✗ ${emLingua("Melhor não estender", "Better not to hang it out")} · ${nota}`, frase };
   }
 
 
@@ -728,25 +772,36 @@
       .sort((avisoA, avisoB) => GRAVIDADE_AVISO[avisoB.nivel] - GRAVIDADE_AVISO[avisoA.nivel]);
   }
 
-  /** Procura localidades num distrito ou, sem distrito, em todo o país. */
+  // nomes dos distritos como podem vir em inglês da pesquisa
+  const DISTRITO_EM_INGLES = { lisbon: "Lisboa", oporto: "Porto", azores: "Açores" };
+  /**
+   * Procura localidades num distrito ou, sem distrito, em qualquer país (Portugal primeiro,
+   * quando a app está em português). Fora de Portugal não há distrito: não há avisos do IPMA.
+   */
   async function procurarLocalidade(texto, distrito = null) {
-    const parametros = new URLSearchParams({ name: texto, count: "30", language: "pt", countryCode: "PT", format: "json" });
-    const resposta = await pedirJson(`https://geocoding-api.open-meteo.com/v1/search?${parametros}`);
+    const campos = { name: texto, count: "30", language: LINGUA, format: "json" };
+    if (distrito) campos.countryCode = "PT";
+    const resposta = await pedirJson(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams(campos)}`);
     const distritosConhecidos = distritos();
-    // "Distrito de Lisboa" -> "Lisboa"; "Madeira" e "Açores" ficam iguais
+    // "Distrito de Lisboa" / "Lisbon District" -> "Lisboa"; "Madeira" e "Açores" ficam iguais
     const distritoDoResultado = (resultado) => {
-      const regiao = (resultado.admin1 ?? "").replace(/^Distrito de /, "");
-      return distritosConhecidos.find((nome) => semAcentos(nome) === semAcentos(regiao)) ?? null;
+      if (resultado.country_code && resultado.country_code !== "PT") return null;
+      const regiao = semAcentos((resultado.admin1 ?? "").replace(/^(Distrito de|District of) /i, "").replace(/ District$/i, ""));
+      return distritosConhecidos.find((nome) => semAcentos(nome) === regiao) ?? DISTRITO_EM_INGLES[regiao] ?? null;
     };
-    return (resposta.results ?? [])
-      .map((resultado) => ({ resultado, distritoEncontrado: distritoDoResultado(resultado) }))
-      .filter(({ distritoEncontrado }) => distrito ? distritoEncontrado === distrito : distritoEncontrado !== null)
-      .map(({ resultado, distritoEncontrado }) => ({
-        nome: resultado.name, distrito: distritoEncontrado,
-        descricao: [resultado.admin3, resultado.admin2, distrito ? null : distritoEncontrado]
+    const resultados = (resposta.results ?? [])
+      .map((resultado) => ({ resultado, distritoEncontrado: distritoDoResultado(resultado),
+                             emPortugal: !resultado.country_code || resultado.country_code === "PT" }))
+      .filter(({ distritoEncontrado }) => !distrito || distritoEncontrado === distrito)
+      .map(({ resultado, distritoEncontrado, emPortugal }) => ({
+        nome: resultado.name, distrito: distritoEncontrado, emPortugal,
+        descricao: (emPortugal ? [resultado.admin3, resultado.admin2, distrito ? null : distritoEncontrado ?? resultado.admin1]
+                               : [resultado.admin1, resultado.country])
           .filter(Boolean).filter((parte, posicao, partes) => partes.indexOf(parte) === posicao).join(" · "),
         latitude: resultado.latitude, longitude: resultado.longitude,
       }));
+    if (LINGUA === "pt") resultados.sort((localA, localB) => Number(localB.emPortugal) - Number(localA.emPortugal));
+    return resultados.map(({ emPortugal, ...local }) => local);
   }
 
   /** Liga o campo de pesquisa: a partir de 3 letras, os resultados substituem a lista. */
@@ -758,16 +813,16 @@
       const listaNormal = document.getElementById(idLista);
       if (texto.length < 3) { zonaResultados.innerHTML = ""; listaNormal.hidden = false; return; }
       temporizadorPesquisa = setTimeout(async () => {
-        zonaResultados.innerHTML = '<p class="nota">A procurar…</p>';
+        zonaResultados.innerHTML = `<p class="nota">${emLingua("A procurar…", "Searching…")}</p>`;
         try {
           estado.resultadosPesquisa = await procurarLocalidade(texto, distrito);
           listaNormal.hidden = true;
           zonaResultados.innerHTML = estado.resultadosPesquisa.length
             ? `<ul class="lista">${estado.resultadosPesquisa.map((local, indice) =>
                 `<li><button data-acao="localidade" data-valor="${indice}">${escaparTexto(local.nome)}<small>${escaparTexto(local.descricao)}</small></button></li>`).join("")}</ul>`
-            : `<p class="nota">${distrito ? "Nada encontrado neste distrito." : "Nada encontrado."}</p>`;
+            : `<p class="nota">${distrito ? "Nada encontrado neste distrito." : emLingua("Nada encontrado.", "Nothing found.")}</p>`;
         } catch (erro) {
-          zonaResultados.innerHTML = '<p class="nota">Não consegui procurar. Confirma a ligação à internet.</p>';
+          zonaResultados.innerHTML = `<p class="nota">${emLingua("Não consegui procurar. Confirma a ligação à internet.", "Couldn't search. Check your internet connection.")}</p>`;
         }
       }, 500);
     });
@@ -805,7 +860,7 @@
     desenharEcraAtual();
   }
   function botaoTema() {
-    return `<button class="botao-tema" data-acao="tema" aria-label="Mudar tema">${temaAtual() === "escuro" ? "☀️" : "🌙"}</button>`;
+    return `<button class="botao-tema" data-acao="tema" aria-label="${emLingua("Mudar tema", "Change theme")}">${temaAtual() === "escuro" ? "☀️" : "🌙"}</button>`;
   }
 
   // ------------------------------------------------------------------ estado e navegação
@@ -842,13 +897,13 @@
     const haLocal = Boolean(lerGuardado(CHAVE_LOCAL));
     ecra.innerHTML = `
       <div class="cabecalho">
-        ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
-        <div class="titulos"><h1>Onde queres ver o tempo?</h1><p>Procura uma localidade ou escolhe o distrito</p></div>
+        ${haLocal ? '<button class="voltar" data-acao="voltar" aria-label="' + emLingua("Voltar", "Back") + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>' : '<img class="logotipo" src="icones/app-192.png" alt="">'}
+        <div class="titulos"><h1>${emLingua("Onde queres ver o tempo?", "Where are you?")}</h1><p>${emLingua("Procura uma localidade ou escolhe o distrito", "Search for your town or city")}</p></div>
         ${botaoTema()}
       </div>
-      <div class="pesquisa"><input id="campo-pesquisa" type="search" placeholder="Procurar localidade em todo o país…" autocomplete="off"></div>
+      <div class="pesquisa"><input id="campo-pesquisa" type="search" placeholder="${emLingua("Procurar localidade…", "Search for a town or city…")}" autocomplete="off"></div>
       <div id="resultados"></div>
-      <ul class="lista" id="lista-distritos">${distritos().map((nome) =>
+      <ul class="lista" id="lista-distritos">${LINGUA === "en" ? "" : distritos().map((nome) =>
         `<li><button data-acao="distrito" data-valor="${escaparTexto(nome)}">${escaparTexto(nome)}</button></li>`).join("")}</ul>`;
     ligarPesquisa("lista-distritos", null);
   }
@@ -895,7 +950,7 @@
         guardarDistritoHabitual(local.distrito, avisos);   // em segundo plano
     } catch (erro) {
       console.error(erro);
-      estado.erro = "Não consegui obter a previsão. Confirma a ligação à internet.";
+      estado.erro = emLingua("Não consegui obter a previsão. Confirma a ligação à internet.", "Couldn't get the forecast. Check your internet connection.");
       if (!estado.previsao || estado.previsao.local !== local.nome) usarPrevisaoGuardada(local.nome);
     }
     estado.aCarregar = false;
@@ -918,19 +973,21 @@
     let resumo = `<p><strong>${tituloHtml}</strong></p>`;
     if (explicacao.frase) resumo += `<p>${escaparTexto(explicacao.frase)}</p>`;
     if (periodo && (explicacao.tipo === "melhor" || explicacao.tipo === "bom")) {
-      resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h de sol · 💧 humidade mín. ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
+      resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h ${emLingua("de sol", "of sun")} · 💧 ${emLingua("humidade mín.", "min. humidity")} ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
     }
-    const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? `${Number(instante.slice(11, 13))}h` : seForOutroDia;
+    const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? hora(Number(instante.slice(11, 13))) : seForOutroDia;
+    // o texto do IPMA vem em português: em inglês fica só o tipo, o nível e as horas
     const textoAvisos = avisosNoDia.map((aviso) =>
-      `<p>⚠ <strong>Aviso ${NOME_NIVEL_AVISO[aviso.nivel]}</strong>: ${escaparTexto(aviso.tipo.toLowerCase())}, ${horaDoAviso(aviso.inicio, "0h")}–${horaDoAviso(aviso.fim, "24h")}${aviso.texto ? ` · ${escaparTexto(aviso.texto)}` : ""}</p>`).join("");
+      `<p>⚠ <strong>${emLingua(`Aviso ${NOME_NIVEL_AVISO[aviso.nivel]}`, `${NOME_NIVEL_AVISO_INGLES[aviso.nivel]} warning`)}</strong>: ${escaparTexto(tipoDeAvisoNaLingua(aviso.tipo))}, ${horaDoAviso(aviso.inicio, hora(0))}–${horaDoAviso(aviso.fim, hora(24))}${aviso.texto && LINGUA === "pt" ? ` · ${escaparTexto(aviso.texto)}` : ""}</p>`).join("");
     const linhasBlocos = dia.blocos.map((bloco) => {
       const blocoComNevoeiro = dia.horasNevoeiro.some((hora) => hora >= bloco.hora && hora < bloco.hora + 4);
       const probabilidade = bloco.probabilidadeChuva;
       let chuva = arredondar(probabilidade, "%");
       if (blocoComNevoeiro) {
-        const iconeNevoeiro = `<img class="icone-nevoeiro" src="${enderecoIcone("nevoeiro")}" alt="Nevoeiro">`;
+        const iconeNevoeiro = `<img class="icone-nevoeiro" src="${enderecoIcone("nevoeiro")}" alt="${emLingua("Nevoeiro", "Fog")}">`;
         const textoChuva = (probabilidade ?? 0) <= NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE ? iconeNevoeiro : `${iconeNevoeiro} ${chuva}`;
-        const explicacao = `Nevoeiro previsto neste bloco. O ar fica saturado de humidade: a roupa não seca e o chão pode ficar molhado, mesmo sem chover. Probabilidade de chuva: ${chuva}.`;
+        const explicacao = emLingua(`Nevoeiro previsto neste bloco. O ar fica saturado de humidade: a roupa não seca e o chão pode ficar molhado, mesmo sem chover. Probabilidade de chuva: ${chuva}.`,
+                                    `Fog expected in this period. The air is saturated with moisture: clothes won't dry and the ground can get wet, even without rain. Chance of rain: ${chuva}.`);
         // no computador: dica ao passar o rato (title); no telemóvel: toque mostra a explicação
         chuva = `<button class="nevoeiro" data-acao="nevoeiro" data-valor="${escaparTexto(explicacao)}" title="${escaparTexto(explicacao)}">${textoChuva}</button>`;
       }
@@ -940,7 +997,7 @@
       const celulaNota = notaBloco === null ? '<span style="color:var(--apagado)">—</span>'
         : `<span class="pastilha pequena ${notaBloco >= SECAGEM_SCORE_MINIMO ? "boa" : ""}">${notaBloco}</span>`;
       return `<div class="bloco-linha ${bloco.jaPassou ? "passado" : ""}">
-        <span class="hora-bloco">${String(bloco.hora).padStart(2, "0")}h</span>
+        <span class="hora-bloco">${LINGUA === "en" ? `${String(bloco.hora).padStart(2, "0")}:00` : `${String(bloco.hora).padStart(2, "0")}h`}</span>
         <span class="icone-temperatura pequeno"><img src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}"><span>${arredondar(bloco.temperatura, "°")}</span></span>
         <span class="vento"><span style="color:${corDoVento(bloco.ventoKmh)}">${arredondar(bloco.ventoKmh)}</span> <small style="color:${corDoVento(bloco.rajadaKmh)}">(${arredondar(bloco.rajadaKmh)})</small></span>
         <span class="chuva">${chuva}</span>
@@ -959,26 +1016,26 @@
     if (!local) { mostrarEcra("distritos", null, false); return; }
     const cabecalho = `
       <div class="cabecalho">
-        <a class="voltar so-no-navegador" href="../" aria-label="Voltar à página inicial"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a>
-        <div class="titulos titulo-local" data-acao="mudar" role="button" tabindex="0" aria-label="Mudar de localidade">
+        <a class="voltar so-no-navegador" href="../" aria-label="${emLingua("Voltar à página inicial", "Back to the home page")}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a>
+        <div class="titulos titulo-local" data-acao="mudar" role="button" tabindex="0" aria-label="${emLingua("Mudar de localidade", "Change location")}">
           <h1>📍 ${escaparTexto(local.nome)} <svg class="seta-mudar" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></h1><p>${escaparTexto(local.descricao)}</p></div>
         ${botaoTema()}
       </div>`;
     const previsao = estado.previsao;
     if (!previsao) {
       ecra.innerHTML = cabecalho + (estado.erro
-        ? `<div class="estado"><p>${escaparTexto(estado.erro)}</p><button class="botao-texto" data-acao="atualizar">Tentar de novo</button></div>`
-        : '<div class="estado"><div class="carregar"></div><p>A obter a previsão…</p></div>');
+        ? `<div class="estado"><p>${escaparTexto(estado.erro)}</p><button class="botao-texto" data-acao="atualizar">${emLingua("Tentar de novo", "Try again")}</button></div>`
+        : `<div class="estado"><div class="carregar"></div><p>${emLingua("A obter a previsão…", "Getting the forecast…")}</p></div>`);
       return;
     }
     const melhorDia = previsao.indiceMelhorDia !== null ? previsao.dias[previsao.indiceMelhorDia] : null;
     const momentoObtida = new Date(previsao.obtidaEm);
-    let horaAtualizacao = momentoObtida.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+    let horaAtualizacao = momentoObtida.toLocaleTimeString(FORMATO_REGIONAL, { hour: "2-digit", minute: "2-digit" });
     if (momentoObtida.toDateString() !== new Date().toDateString())
-      horaAtualizacao = `${horaAtualizacao} de ${momentoObtida.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit" })}`;
+      horaAtualizacao = `${horaAtualizacao} ${emLingua("de", "on")} ${momentoObtida.toLocaleDateString(FORMATO_REGIONAL, { day: "2-digit", month: "2-digit" })}`;
     const linhaSecagem = melhorDia
-      ? `👕 Melhor dia para secar roupa: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${melhorDia.secagem.horaInicio}h–${melhorDia.secagem.horaFim}h`
-      : "☔ Sem bons dias para secar roupa nos próximos 5 dias";
+      ? `👕 ${emLingua("Melhor dia para secar roupa", "Best day to dry laundry")}: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${hora(melhorDia.secagem.horaInicio)}–${hora(melhorDia.secagem.horaFim)}`
+      : emLingua("☔ Sem bons dias para secar roupa nos próximos 5 dias", "☔ No good days to dry laundry in the next 5 days");
     const linhasDias = previsao.dias.map((dia, indice) => {
       const periodo = dia.secagem;
       const scoreArredondado = periodo && dia.temHorasDeDiaPorVir ? Math.round(periodo.score) : null;
@@ -986,14 +1043,14 @@
       const avisosNoDia = avisosDoDia(estado.avisos, dia.dataIso);
       const corAviso = avisosNoDia.length ? ({ red: "var(--vermelho)", orange: "var(--laranja)" }[avisosNoDia[0].nivel] ?? "var(--texto)") : null;
       const aberto = estado.diaAberto === dia.dataIso;
-      return `<section class="dia ${dia.nome === "Hoje" ? "hoje" : ""}" style="${fundo}">
+      return `<section class="dia ${dia.eHoje ? "hoje" : ""}" style="${fundo}">
         <button class="dia-linha" data-acao="dia" data-valor="${dia.dataIso}" aria-expanded="${aberto}">
           <span class="dia-nome">${escaparTexto(dia.nome)}</span>
           <span class="icone-temperatura"><img src="${enderecoIcone(dia.icone)}" alt="${escaparTexto(dia.descricao)}">
             <span>${arredondar(dia.maxima, "°")}<span class="minima">${arredondar(dia.minima, "°")}</span></span></span>
           <span class="vento" style="color:${corDoVento(dia.ventoKmh)}">${arredondar(dia.ventoKmh)} <small style="color:${corDoVento(dia.rajadaKmh)}">(${arredondar(dia.rajadaKmh)})</small></span>
           <span class="chuva">${arredondar(dia.probabilidadeChuva, "%")}</span>
-          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="Aviso do IPMA">!</span>` : ""}${indice === previsao.indiceMelhorDia ? `<span class="marca-melhor">👕</span>` : ""}</span>
+          <span class="marcas ${corAviso && indice === previsao.indiceMelhorDia ? "as-duas" : (corAviso ? "so-aviso" : "so-melhor")}">${corAviso ? `<span class="aviso" style="color:${corAviso}" title="${emLingua("Aviso do IPMA", "IPMA weather warning")}">!</span>` : ""}${indice === previsao.indiceMelhorDia ? `<span class="marca-melhor">👕</span>` : ""}</span>
           <span class="celula-score">${scoreArredondado === null ? "—" : `<span class="pastilha ${periodo.diaBom ? "boa" : ""}">${scoreArredondado}/10</span>`}</span>
         </button>
         ${aberto ? htmlDoDetalhe(dia, avisosNoDia) : ""}
@@ -1002,16 +1059,18 @@
     ecra.innerHTML = cabecalho + `
       <div class="agora">
         <div class="linha-principal">
-          <div><div class="rotulo">Agora</div><div class="temperatura">${arredondar(previsao.agora.temperatura, "°")}</div></div>
+          <div><div class="rotulo">${emLingua("Agora", "Now")}</div><div class="temperatura">${arredondar(previsao.agora.temperatura, "°")}</div></div>
           <img src="${enderecoIcone(previsao.agora.icone)}" alt="${escaparTexto(previsao.agora.descricao)}">
         </div>
         <hr>
         <div class="secagem">${linhaSecagem}</div>
-        <div class="atualizado">${estado.aCarregar ? "A atualizar…" : `Atualizado às ${horaAtualizacao}`}${estado.erro ? " · sem ligação" : ""}</div>
+        <div class="atualizado">${estado.aCarregar ? emLingua("A atualizar…", "Updating…") : `${emLingua("Atualizado às", "Updated at")} ${horaAtualizacao}`}${estado.erro ? emLingua(" · sem ligação", " · offline") : ""}</div>
       </div>
-      <div class="titulos-tabela"><span></span><span>Máx<br>Mín °C</span><span>Vento<br>(rajada)</span><span>Chuva<br>prob.</span><span></span><span>Secar<br>roupa</span></div>
+      <div class="titulos-tabela"><span></span><span>${emLingua("Máx<br>Mín °C", "Max<br>Min °C")}</span><span>${emLingua("Vento<br>(rajada)", "Wind<br>(gust)")}</span><span>${emLingua("Chuva<br>prob.", "Rain<br>chance")}</span><span></span><span>${emLingua("Secar<br>roupa", "Drying<br>score")}</span></div>
       ${linhasDias}
-      <p class="legenda">👕 = melhor dia para estender · nota 0–10 = quão depressa seca<br>Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> e IPMA<br><a class="apoio" href="https://ko-fi.com/secaroupa" target="_blank" rel="noopener">☕ Gostas do Seca Roupa? Paga-me um café</a><br><br>© 2026 Luís Costa · Todos os direitos reservados<br>${VERSAO_APP}</p>`;
+      <p class="legenda">${emLingua(
+        `👕 = melhor dia para estender · nota 0–10 = quão depressa seca<br>Puxa para atualizar · toca num dia para mais detalhe<br>Vento (rajada) em km/h · dados <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${local.distrito ? " e IPMA" : ""}`,
+        `👕 = best day to hang laundry out · score 0–10 = how fast it dries<br>Pull down to refresh · tap a day for details<br>Wind (gust) in km/h · data <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>${local.distrito ? " and IPMA" : ""}`)}<br><a class="apoio" href="https://ko-fi.com/secaroupa" target="_blank" rel="noopener">${emLingua("☕ Gostas do Seca Roupa? Paga-me um café", "☕ Like Seca Roupa? Buy me a coffee")}</a><br><br>© 2026 Luís Costa · ${emLingua("Todos os direitos reservados", "All rights reserved")}<br>${VERSAO_APP} · <a href="#" data-acao="lingua" lang="${emLingua("en", "pt")}">${emLingua("English", "Português")}</a></p>`;
   }
 
   // ------------------------------------------------------------------ toques
@@ -1020,6 +1079,7 @@
     if (!alvo) return;
     const { acao, valor } = alvo.dataset;
     if (acao === "tema") alternarTema();
+    else if (acao === "lingua") { evento.preventDefault(); guardar(CHAVE_LINGUA, LINGUA === "pt" ? "en" : "pt"); location.reload(); }
     else if (acao === "voltar") history.back();
     else if (acao === "mudar") mostrarEcra("distritos");
     else if (acao === "distrito") mostrarEcra("concelhos", valor);
@@ -1041,7 +1101,7 @@
     else if (acao === "localidade") escolherLocal(estado.resultadosPesquisa[Number(valor)]);
     else if (acao === "concelho") {
       const concelho = todosOsConcelhos.find((candidato) => candidato.concelho === valor && candidato.distrito === estado.distrito);
-      alvo.disabled = true; alvo.textContent = `${valor} · a localizar…`;
+      alvo.disabled = true; alvo.textContent = `${valor} · ${emLingua("a localizar…", "locating…")}`;
       const coordenadas = await localizarSedeDoConcelho(concelho);
       escolherLocal({ nome: concelho.concelho, distrito: concelho.distrito,
                       descricao: `Concelho de ${concelho.concelho} · ${concelho.distrito}`, ...coordenadas });
@@ -1058,6 +1118,7 @@
   window.addEventListener("touchmove", (evento) => {
     if (inicioToqueY === null) return;
     distanciaPuxada = Math.max(0, evento.touches[0].clientY - inicioToqueY);
+    indicadorPuxar.textContent = emLingua("↓ Larga para atualizar", "↓ Release to refresh");
     indicadorPuxar.style.height = `${Math.min(distanciaPuxada / 2, 40)}px`;
     indicadorPuxar.style.lineHeight = indicadorPuxar.style.height;
   }, { passive: true });
@@ -1075,33 +1136,33 @@
 
   // ------------------------------------------------------------------ ecrã: boas-vindas (primeira abertura)
   const CARTOES_BOAS_VINDAS = [
-    { titulo: "Bem-vindo ao Seca Roupa",
-      texto: "Sabe qual é o melhor dia para estender a roupa lá fora.",
+    { titulo: emLingua("Bem-vindo ao Seca Roupa", "Welcome to Seca Roupa"),
+      texto: emLingua("Sabe qual é o melhor dia para estender a roupa lá fora.", "Know the best day to hang your laundry outside."),
       ilustracao: `<div class="circulo" style="width:16rem;height:16rem;left:-4.5rem;top:-5.5rem"></div>
         <div class="circulo" style="width:11rem;height:11rem;right:-3rem;bottom:-3.5rem"></div>
         <img class="logotipo-grande" src="icones/app-512.png" alt="">` },
-    { titulo: "Uma nota de 0 a 10",
-      texto: "Cada dia tem uma nota de secagem. A 👕 marca o melhor dia da semana.",
+    { titulo: emLingua("Uma nota de 0 a 10", "A score from 0 to 10"),
+      texto: emLingua("Cada dia tem uma nota de secagem. A 👕 marca o melhor dia da semana.", "Every day gets a drying score. The 👕 marks the best day of the week."),
       ilustracao: `<div class="circulo" style="width:14rem;height:14rem;right:-4rem;top:-4.5rem"></div>
         <div class="exemplo exemplo-dias">
-          <div class="exemplo-dia"><span>Hoje</span><img src="icones/icone_chuva.png" alt=""><span class="pastilha-exemplo">2</span></div>
-          <div class="exemplo-dia melhor"><span>Sáb</span><img src="icones/icone_sol.png" alt=""><span>👕 <span class="pastilha-exemplo">9</span></span></div>
-          <div class="exemplo-dia"><span>Dom</span><img src="icones/icone_sol.png" alt=""><span class="pastilha-exemplo">7</span></div>
+          <div class="exemplo-dia"><span>${emLingua("Hoje", "Today")}</span><img src="icones/icone_chuva.png" alt=""><span class="pastilha-exemplo">2</span></div>
+          <div class="exemplo-dia melhor"><span>${emLingua("Sáb", "Sat")}</span><img src="icones/icone_sol.png" alt=""><span>👕 <span class="pastilha-exemplo">9</span></span></div>
+          <div class="exemplo-dia"><span>${emLingua("Dom", "Sun")}</span><img src="icones/icone_sol.png" alt=""><span class="pastilha-exemplo">7</span></div>
         </div>` },
-    { titulo: "A hora certa",
-      texto: "Toca num dia para veres a que horas estender e até quando recolher.",
+    { titulo: emLingua("A hora certa", "The right time"),
+      texto: emLingua("Toca num dia para veres a que horas estender e até quando recolher.", "Tap a day to see when to hang it out and when to bring it in."),
       ilustracao: `<div class="circulo" style="width:15rem;height:15rem;left:-5rem;bottom:-5.5rem"></div>
         <span class="relogio">⏰</span>
-        <div class="exemplo exemplo-sugestao"><b>👕 Estende às 8h, recolhe até às 18h</b>
-          <small>Sol e vento fraco, sem chuva prevista.</small>
-          <div class="exemplo-horas"><span>6h</span><span>12h</span><span>20h</span></div>
+        <div class="exemplo exemplo-sugestao"><b>👕 ${emLingua("Estende às 8h, recolhe até às 18h", "Hang it out at 8:00, bring it in by 18:00")}</b>
+          <small>${emLingua("Sol e vento fraco, sem chuva prevista.", "Sun and a light breeze, no rain expected.")}</small>
+          <div class="exemplo-horas"><span>${hora(6)}</span><span>${hora(12)}</span><span>${hora(20)}</span></div>
           <div class="exemplo-barra"><span></span></div></div>` },
-    { titulo: "Avisos e sem internet",
-      texto: "Mostra os avisos do IPMA e guarda as últimas previsões para veres offline.",
+    { titulo: emLingua("Avisos e sem internet", "Works offline"),
+      texto: emLingua("Mostra os avisos do IPMA e guarda as últimas previsões para veres offline.", "Keeps your latest forecasts so you can check them without internet. In Portugal it also shows IPMA weather warnings."),
       ilustracao: `<div class="circulo" style="width:14.5rem;height:14.5rem;right:-4.5rem;bottom:-5rem"></div>
         <div class="exemplo-cartoes">
-          <div class="exemplo exemplo-cartao"><span class="emoji">⚠️</span><div><b style="color:#B07A00">Aviso amarelo</b><small>Vento forte · IPMA</small></div></div>
-          <div class="exemplo exemplo-cartao"><span class="emoji">📶</span><div><b>Sem rede? Sem problema</b><small>Últimas previsões guardadas</small></div></div>
+          <div class="exemplo exemplo-cartao"><span class="emoji">⚠️</span><div><b style="color:#B07A00">${emLingua("Aviso amarelo", "Yellow warning")}</b><small>${emLingua("Vento forte · IPMA", "Strong wind · IPMA")}</small></div></div>
+          <div class="exemplo exemplo-cartao"><span class="emoji">📶</span><div><b>${emLingua("Sem rede? Sem problema", "No signal? No problem")}</b><small>${emLingua("Últimas previsões guardadas", "Latest forecasts saved")}</small></div></div>
         </div>` },
   ];
 
@@ -1109,9 +1170,9 @@
     const camada = document.createElement("div");
     camada.className = "boas-vindas";
     camada.setAttribute("role", "dialog");
-    camada.setAttribute("aria-label", "Boas-vindas ao Seca Roupa");
+    camada.setAttribute("aria-label", emLingua("Boas-vindas ao Seca Roupa", "Welcome to Seca Roupa"));
     camada.innerHTML = `
-      <div class="barra-topo"><button class="saltar" data-boas-vindas="saltar">Saltar</button></div>
+      <div class="barra-topo"><button class="saltar" data-boas-vindas="saltar">${emLingua("Saltar", "Skip")}</button></div>
       <div class="carrossel" id="carrossel-boas-vindas">${CARTOES_BOAS_VINDAS.map((cartao) => `
         <section class="cartao-boas-vindas">
           <div class="ilustracao">${cartao.ilustracao}</div>
@@ -1119,7 +1180,7 @@
         </section>`).join("")}</div>
       <div class="rodape-boas-vindas">
         <div class="pontos">${CARTOES_BOAS_VINDAS.map(() => "<span></span>").join("")}</div>
-        <button class="botao-boas-vindas" data-boas-vindas="seguinte">Seguinte →</button>
+        <button class="botao-boas-vindas" data-boas-vindas="seguinte">${emLingua("Seguinte →", "Next →")}</button>
       </div>`;
     document.body.appendChild(camada);
     document.body.style.overflow = "hidden";
@@ -1135,7 +1196,7 @@
       const indiceAtual = cartaoVisivel();
       pontos.forEach((ponto, indicePonto) => ponto.classList.toggle("atual", indicePonto === indiceAtual));
       const estaNoFim = indiceAtual >= ultimoCartao;
-      botaoPrincipal.textContent = estaNoFim ? "📍 Escolher uma localidade" : "Seguinte →";
+      botaoPrincipal.textContent = estaNoFim ? emLingua("📍 Escolher uma localidade", "📍 Choose a location") : emLingua("Seguinte →", "Next →");
       botaoPrincipal.classList.toggle("final", estaNoFim);
       botaoSaltar.style.visibility = estaNoFim ? "hidden" : "visible";
     }
@@ -1208,11 +1269,11 @@
     const convite = document.createElement("div");
     convite.className = "convite-app";
     convite.setAttribute("role", "dialog");
-    convite.setAttribute("aria-label", "Instalar o Seca Roupa");
+    convite.setAttribute("aria-label", emLingua("Instalar o Seca Roupa", "Install Seca Roupa"));
     convite.innerHTML = `
       <img src="icones/app-192.png" alt="">
-      <div class="texto-convite"><strong>Põe o Seca Roupa no ecrã</strong><span>Abre num toque, mesmo sem internet.</span></div>
-      <div class="acoes-convite"><button class="instalar-convite">Instalar</button><button class="agora-nao-convite">Agora não</button></div>`;
+      <div class="texto-convite"><strong>${emLingua("Põe o Seca Roupa no ecrã", "Add Seca Roupa to your home screen")}</strong><span>${emLingua("Abre num toque, mesmo sem internet.", "Opens in one tap, even offline.")}</span></div>
+      <div class="acoes-convite"><button class="instalar-convite">${emLingua("Instalar", "Install")}</button><button class="agora-nao-convite">${emLingua("Agora não", "Not now")}</button></div>`;
     document.body.appendChild(convite);
 
     const fecharConvite = () => { convite.remove(); window.removeEventListener("scroll", fecharAoDeslizar); };
@@ -1237,9 +1298,10 @@
         fecharConvite();
       } else {
         // iPhone/iPad: o Safari não deixa instalar por código; explicamos o caminho
-        convite.querySelector(".texto-convite").innerHTML =
-          "<strong>No Safari:</strong><span>toca em ⬆︎ Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</span>";
-        convite.querySelector(".acoes-convite").innerHTML = '<button class="instalar-convite">Percebi</button>';
+        convite.querySelector(".texto-convite").innerHTML = emLingua(
+          "<strong>No Safari:</strong><span>toca em ⬆︎ Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</span>",
+          "<strong>In Safari:</strong><span>tap ⬆︎ Share, then <b>Add to Home Screen</b>.</span>");
+        convite.querySelector(".acoes-convite").innerHTML = `<button class="instalar-convite">${emLingua("Percebi", "Got it")}</button>`;
         convite.querySelector(".instalar-convite").addEventListener("click", fecharConvite);
       }
     });
@@ -1249,7 +1311,7 @@
   async function arrancar() {
     aplicarTema();
     try { todosOsConcelhos = await pedirJson("concelhos.json"); }
-    catch (erro) { ecra.innerHTML = '<div class="estado"><p>Não consegui abrir a lista de concelhos.</p></div>'; return; }
+    catch (erro) { ecra.innerHTML = `<div class="estado"><p>${emLingua("Não consegui abrir a lista de concelhos.", "Couldn't start the app. Check your internet connection.")}</p></div>`; return; }
     const local = lerGuardado(CHAVE_LOCAL);
     if (local) usarPrevisaoGuardada(local.nome);
     history.replaceState({ ecra: local ? "previsao" : "distritos" }, "");
