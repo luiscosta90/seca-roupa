@@ -152,7 +152,11 @@
     /* boas-vindas (só na primeira abertura): cartões que deslizam para o lado */
     .boas-vindas { position: fixed; inset: 0; z-index: 10; background: var(--fundo); display: flex; flex-direction: column;
                    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-    .boas-vindas .barra-topo { display: flex; justify-content: flex-end; padding: 0.9rem 1.2rem 0; min-height: 2.8rem; max-width: 34rem; width: 100%; margin: 0 auto; }
+    .boas-vindas .barra-topo { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 1.2rem 0; min-height: 2.8rem; max-width: 34rem; width: 100%; margin: 0 auto; }
+    /* escolher a língua na primeira visita: PT | EN (a ativa fica em destaque) */
+    .lingua-segmentos { display: inline-flex; background: var(--linha); border-radius: 999px; padding: 3px; }
+    .lingua-segmentos button { padding: 0.3rem 0.8rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; color: var(--apagado); }
+    .lingua-segmentos button.ativa { background: var(--cartao); color: var(--texto); box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
     .boas-vindas .saltar { color: var(--apagado); font-weight: 600; padding: 0.3rem; }
     .carrossel { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
     .carrossel::-webkit-scrollbar { display: none; }
@@ -1182,7 +1186,13 @@
     camada.setAttribute("role", "dialog");
     camada.setAttribute("aria-label", emLingua("Boas-vindas ao Seca Roupa", "Welcome to Seca Roupa"));
     camada.innerHTML = `
-      <div class="barra-topo"><button class="saltar" data-boas-vindas="saltar">${emLingua("Saltar", "Skip")}</button></div>
+      <div class="barra-topo">
+        <span class="lingua-segmentos" role="group" aria-label="Língua · Language">
+          <button data-boas-vindas="lingua" data-lingua="pt" lang="pt" class="${LINGUA === "pt" ? "ativa" : ""}" aria-pressed="${LINGUA === "pt"}" aria-label="Português">PT</button>
+          <button data-boas-vindas="lingua" data-lingua="en" lang="en" class="${LINGUA === "en" ? "ativa" : ""}" aria-pressed="${LINGUA === "en"}" aria-label="English">EN</button>
+        </span>
+        <button class="saltar" data-boas-vindas="saltar">${emLingua("Saltar", "Skip")}</button>
+      </div>
       <div class="carrossel" id="carrossel-boas-vindas">${CARTOES_BOAS_VINDAS.map((cartao) => `
         <section class="cartao-boas-vindas">
           <div class="ilustracao">${cartao.ilustracao}</div>
@@ -1218,8 +1228,13 @@
     carrossel.addEventListener("scroll", atualizarRodape, { passive: true });
     window.addEventListener("resize", atualizarRodape);
     camada.addEventListener("click", (evento) => {
-      const acaoBoasVindas = evento.target.closest("[data-boas-vindas]")?.dataset.boasVindas;
-      if (acaoBoasVindas === "saltar") fecharBoasVindas();
+      const botaoTocado = evento.target.closest("[data-boas-vindas]");
+      const acaoBoasVindas = botaoTocado?.dataset.boasVindas;
+      if (acaoBoasVindas === "lingua") {
+        // a escolha fica guardada; as boas-vindas voltam a abrir já na língua escolhida
+        if (botaoTocado.dataset.lingua !== LINGUA) { guardar(CHAVE_LINGUA, botaoTocado.dataset.lingua); location.reload(); }
+      }
+      else if (acaoBoasVindas === "saltar") fecharBoasVindas();
       else if (acaoBoasVindas === "seguinte") {
         if (cartaoVisivel() >= ultimoCartao) fecharBoasVindas();
         else carrossel.scrollTo({ left: (cartaoVisivel() + 1) * carrossel.clientWidth, behavior: "smooth" });
