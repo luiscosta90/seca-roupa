@@ -236,14 +236,22 @@
   const SECAGEM_PROB_CHUVA_MAXIMA = 20;       // %
   const SECAGEM_CHUVA_MAXIMA_MM = 0.1;        // mm por hora
   const SECAGEM_HUMIDADE_MAXIMA = 85;         // % (exclusive)
-  const SECAGEM_HORAS_MINIMAS = 4;
-  const SECAGEM_MILIMETROS_DE_REFERENCIA = 3; // um dia de verão excelente em Lisboa = 10
+  // janela variável: a roupa está seca quando a evaporação acumulada chega a 1,0 mm (com os dados
+  // reais de Lisboa: ~2 h ao meio-dia no verão, ~3 h num dia de sol de inverno, 4–5 h com nuvens)
+  const SECAGEM_MILIMETROS_PARA_SECAR = 1.0;
+  // nota = quão depressa seca: 2 h ou menos = 10, 4 h = 5 (o mínimo de um dia bom)
+  const SECAGEM_HORAS_PARA_NOTA_MAXIMA = 2;
+  const SECAGEM_NOTA_MAXIMA_SEM_JANELA = 4.4; // não chega a secar: nunca passa de 4
   const SECAGEM_SCORE_MINIMO = 5;
+  // vento: acima de 30 km/h a roupa já não seca mais depressa (só abana); com rajadas de 60 km/h
+  // ou mais a roupa voa e o estendal pode cair, por isso essa hora não conta como hora de secar
+  const SECAGEM_VENTO_UTIL_MAXIMO_KMH = 30;
+  const SECAGEM_RAJADA_MAXIMA_KMH = 60;    // km/h (exclusive)
   // nota de um bloco de 4 h: 1,2 mm em 4 h = 10 (o ritmo de um dia de verão excelente, 0,3 mm/h)
   const SECAGEM_MILIMETROS_REFERENCIA_BLOCO = 1.2;
   const NEVOEIRO_PROB_CHUVA_MAXIMA_SO_ICONE = 10; // %
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.34";
+  const VERSAO_APP = "web 1.35";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -396,6 +404,31 @@
     return Math.max(0, parcelaDoSol + parcelaDoArEVento);
   }
 
+  /**
+   * A janela mais curta (horas seguidas) em que a evaporação acumulada chega aos mm para secar.
+   * A última hora conta só a fração precisa (ex.: 2,4 h). Em empate, a que começa mais cedo.
+   * Devolve null se nem o período todo chega.
+   */
+  function janelaMaisCurtaParaSecar(evaporacaoPorHora) {
+    let melhorJanela = null;
+    for (let inicio = 0; inicio < evaporacaoPorHora.length; inicio++) {
+      let acumulado = 0;
+      for (let fim = inicio; fim < evaporacaoPorHora.length; fim++) {
+        const milimetrosDestaHora = evaporacaoPorHora[fim].milimetros;
+        if (acumulado + milimetrosDestaHora >= SECAGEM_MILIMETROS_PARA_SECAR) {
+          const horasNecessarias = (fim - inicio) + (SECAGEM_MILIMETROS_PARA_SECAR - acumulado) / milimetrosDestaHora;
+          if (!melhorJanela || horasNecessarias < melhorJanela.horasNecessarias - 1e-9) {
+            const horaInicio = evaporacaoPorHora[inicio].hora;
+            melhorJanela = { horaInicio, horaFim: horaInicio + Math.ceil(horasNecessarias - 1e-9), horasNecessarias };
+          }
+          break;
+        }
+        acumulado += milimetrosDestaHora;
+      }
+    }
+    return melhorJanela;
+  }
+
   function interpretarPrevisao(resposta, ipma = null) {
     const horario = resposta.hourly, diario = resposta.daily;
     const { correcaoPorData, chuvaIpmaPorData } = ajustesDoIpma(ipma, diario);
@@ -441,10 +474,12 @@
       const horaSecaMesmoQuePassada = ehDeDia
         && (valorHorario("precipitation", posicao) ?? 0) < SECAGEM_CHUVA_MAXIMA_MM
         && (valorHorario("precipitation_probability", posicao) ?? 0) <= SECAGEM_PROB_CHUVA_MAXIMA
-        && humidade !== null && humidade < SECAGEM_HUMIDADE_MAXIMA;
+        && humidade !== null && humidade < SECAGEM_HUMIDADE_MAXIMA
+        && (valorHorario("wind_gusts_10m", posicao) ?? 0) < SECAGEM_RAJADA_MAXIMA_KMH;
       const ventoKmh = valorHorario("wind_speed_10m", posicao) ?? 0;
+      const ventoUtilParaSecarKmh = Math.min(ventoKmh, SECAGEM_VENTO_UTIL_MAXIMO_KMH);
       const evaporacao = horaSecaMesmoQuePassada ? evaporacaoPenmanNumaHora(temperaturaCorrigida(posicao) ?? 15, humidade,
-        ventoKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0) : 0;
+        ventoUtilParaSecarKmh, valorHorario("direct_radiation", posicao) ?? 0, valorHorario("diffuse_radiation", posicao) ?? 0) : 0;
       const blocoDestaHora = (blocosPorData[dataIso] ?? []).find((bloco) => hora >= bloco.hora && hora < bloco.hora + 4);
       if (blocoDestaHora) {
         if (ehDeDia) blocoDestaHora.horasDeDia += 1;
@@ -453,13 +488,17 @@
       const horaSeca = horaSecaMesmoQuePassada && !horaJaPassou;
       if (!horaSeca) { periodoAtualPorData[dataIso] = null; return; }
       const periodo = periodoAtualPorData[dataIso] ??= {
-        horaInicio: hora, horaFim: hora, horas: 0, milimetros: 0, horasDeSol: 0, humidadeMinima: 100, somaVentoKmh: 0 };
+        horaInicio: hora, horaFim: hora, horas: 0, milimetros: 0, horasDeSol: 0, humidadeMinima: 100, somaVentoKmh: 0,
+        evaporacaoPorHora: [] };
       periodo.horaFim = hora + 1; periodo.horas += 1; periodo.milimetros += evaporacao;
+      periodo.evaporacaoPorHora.push({ hora, milimetros: evaporacao });
       periodo.horasDeSol += (valorHorario("sunshine_duration", posicao) ?? 0) / 3600;
       periodo.humidadeMinima = Math.min(periodo.humidadeMinima, humidade);
       periodo.somaVentoKmh += ventoKmh;
       const melhor = secagemPorData[dataIso];
-      if (!melhor || periodo.milimetros > melhor.milimetros) secagemPorData[dataIso] = { ...periodo };
+      if (!melhor || periodo.milimetros > melhor.milimetros) {
+        secagemPorData[dataIso] = { ...periodo, evaporacaoPorHora: [...periodo.evaporacaoPorHora] };
+      }
     });
 
     // horas de dia ainda por vir: servem para dizer porque é que um dia não é bom
@@ -468,7 +507,7 @@
       if (valorHorario("is_day", posicao) !== 1 || instante.slice(0, 13) < inicioHoraAtual) return;
       const dataIso = instante.slice(0, 10), hora = Number(instante.slice(11, 13));
       horasDeDiaPorVirPorData[dataIso] = true;
-      const motivos = motivosPorData[dataIso] ??= { horasDeDia: 0, horasComChuva: [], probabilidadeMaxima: 0, horasHumidas: 0, horasDeSol: 0 };
+      const motivos = motivosPorData[dataIso] ??= { horasDeDia: 0, horasComChuva: [], probabilidadeMaxima: 0, horasHumidas: 0, horasDeSol: 0, horasDeVentoForte: 0, rajadaMaxima: 0 };
       const probabilidade = valorHorario("precipitation_probability", posicao) ?? 0;
       motivos.horasDeDia += 1;
       if ((valorHorario("precipitation", posicao) ?? 0) >= SECAGEM_CHUVA_MAXIMA_MM || probabilidade > SECAGEM_PROB_CHUVA_MAXIMA) {
@@ -476,6 +515,9 @@
         motivos.probabilidadeMaxima = Math.max(motivos.probabilidadeMaxima, probabilidade);
       }
       if ((valorHorario("relative_humidity_2m", posicao) ?? 100) >= SECAGEM_HUMIDADE_MAXIMA) motivos.horasHumidas += 1;
+      const rajadaDestaHoraKmh = valorHorario("wind_gusts_10m", posicao) ?? 0;
+      if (rajadaDestaHoraKmh >= SECAGEM_RAJADA_MAXIMA_KMH) motivos.horasDeVentoForte += 1;
+      motivos.rajadaMaxima = Math.max(motivos.rajadaMaxima, rajadaDestaHoraKmh);
       motivos.horasDeSol += (valorHorario("sunshine_duration", posicao) ?? 0) / 3600;
     });
 
@@ -486,9 +528,12 @@
       const chuvaIpma = chuvaIpmaPorData[dataIso];
       const alertaChuvaIpma = chuvaIpma >= IPMA_PROBABILIDADE_CHUVA_ALERTA ? chuvaIpma : null;
       if (periodo) {
-        periodo.score = Math.min(10, 10 * periodo.milimetros / SECAGEM_MILIMETROS_DE_REFERENCIA);
+        periodo.janela = janelaMaisCurtaParaSecar(periodo.evaporacaoPorHora);
+        periodo.score = periodo.janela
+          ? Math.min(10, 10 * SECAGEM_HORAS_PARA_NOTA_MAXIMA / periodo.janela.horasNecessarias)
+          : Math.min(SECAGEM_NOTA_MAXIMA_SEM_JANELA, 5 * periodo.milimetros / SECAGEM_MILIMETROS_PARA_SECAR);
         if (alertaChuvaIpma !== null) periodo.score = Math.min(periodo.score, SECAGEM_SCORE_MINIMO - 1);
-        periodo.diaBom = periodo.horas >= SECAGEM_HORAS_MINIMAS && periodo.score >= SECAGEM_SCORE_MINIMO;
+        periodo.diaBom = periodo.janela !== null && periodo.score >= SECAGEM_SCORE_MINIMO;
         periodo.ventoMedioKmh = periodo.somaVentoKmh / periodo.horas;
       }
       return {
@@ -544,7 +589,7 @@
     if (diferencaSol >= 1) fatores.push({ peso: diferencaSol / 2, texto: emLingua(`mais sol direto (${Math.round(melhor.horasDeSol)}h contra ${Math.round(segundo.horasDeSol)}h)`, `more direct sun (${Math.round(melhor.horasDeSol)}h vs ${Math.round(segundo.horasDeSol)}h)`) });
     const diferencaHumidade = segundo.humidadeMinima - melhor.humidadeMinima;
     if (diferencaHumidade >= 5) fatores.push({ peso: diferencaHumidade / 10, texto: emLingua(`ar mais seco (humidade mín. ${Math.round(melhor.humidadeMinima)}% contra ${Math.round(segundo.humidadeMinima)}%)`, `drier air (min. humidity ${Math.round(melhor.humidadeMinima)}% vs ${Math.round(segundo.humidadeMinima)}%)`) });
-    const diferencaVento = melhor.ventoMedioKmh - segundo.ventoMedioKmh;
+    const diferencaVento = Math.min(melhor.ventoMedioKmh, SECAGEM_VENTO_UTIL_MAXIMO_KMH) - Math.min(segundo.ventoMedioKmh, SECAGEM_VENTO_UTIL_MAXIMO_KMH);
     if (diferencaVento >= 3) fatores.push({ peso: diferencaVento / 5, texto: emLingua(`mais brisa (${Math.round(melhor.ventoMedioKmh)} km/h contra ${Math.round(segundo.ventoMedioKmh)} km/h)`, `more breeze (${Math.round(melhor.ventoMedioKmh)} km/h vs ${Math.round(segundo.ventoMedioKmh)} km/h)`) });
     const diferencaHoras = melhor.horas - segundo.horas;
     if (diferencaHoras >= 2) fatores.push({ peso: diferencaHoras / 2, texto: emLingua(`mais horas secas seguidas (${melhor.horas}h contra ${segundo.horas}h)`, `more dry hours in a row (${melhor.horas}h vs ${segundo.horas}h)`) });
@@ -570,8 +615,9 @@
     if (!dia.temHorasDeDiaPorVir) return { tipo: "passado", titulo: emLingua("As horas de sol deste dia já passaram.", "This day's daylight hours are over."), frase: "" };
     const nota = periodo ? `${notaVisivel(dia)}/10` : "0/10";
     // a sugestão vem primeiro (o que fazer); o porquê fica na frase por baixo
-    const sugestao = periodo ? emLingua(`Estende às ${hora(periodo.horaInicio)}, recolhe até às ${hora(periodo.horaFim)} · ${nota}`,
-                                        `Hang it out at ${hora(periodo.horaInicio)}, bring it in by ${hora(periodo.horaFim)} · ${nota}`) : "";
+    const janela = periodo?.janela ?? periodo;
+    const sugestao = periodo ? emLingua(`Estende às ${hora(janela.horaInicio)}, recolhe até às ${hora(janela.horaFim)} · ${nota}`,
+                                        `Hang it out at ${hora(janela.horaInicio)}, bring it in by ${hora(janela.horaFim)} · ${nota}`) : "";
     if (indice === indiceMelhorDia) return { tipo: "melhor", titulo: `👕 ${sugestao}`, frase: explicacaoMelhorDia };
     if (periodo?.diaBom) {
       const melhorDia = dias[indiceMelhorDia], melhor = melhorDia.secagem;
@@ -601,14 +647,18 @@
     } else if (motivos && motivos.horasComChuva.length >= 2 || (!periodo && motivos?.horasComChuva.length)) {
       const ateProbabilidade = motivos.probabilidadeMaxima ? emLingua(` (até ${Math.round(motivos.probabilidadeMaxima)}%)`, ` (up to ${Math.round(motivos.probabilidadeMaxima)}%)`) : "";
       frase = emLingua(`Chuva provável ${textoIntervaloHoras(motivos.horasComChuva)}${ateProbabilidade}.`, `Rain likely ${textoIntervaloHoras(motivos.horasComChuva)}${ateProbabilidade}.`);
+    } else if (motivos && motivos.horasDeVentoForte >= 2) {
+      frase = emLingua(`Vento muito forte (rajadas até ${Math.round(motivos.rajadaMaxima)} km/h): a roupa pode voar e o estendal cair.`,
+                       `Very strong wind (gusts up to ${Math.round(motivos.rajadaMaxima)} km/h): clothes may blow away and the drying rack may tip over.`);
     } else if (motivos && motivos.horasHumidas >= motivos.horasDeDia / 2) {
       frase = emLingua("Humidade acima de 85% grande parte do dia: o ar quase não absorve a água da roupa.",
                        "Humidity above 85% for much of the day: the air can barely take in the water from the clothes.");
-    } else if (!periodo || periodo.horas < SECAGEM_HORAS_MINIMAS) {
+    } else if (!periodo || !periodo.janela) {
       frase = emLingua(`Só ${periodo?.horas ?? 0}h secas seguidas: não chega para secar.`, `Only ${periodo?.horas ?? 0}h dry in a row: not enough to dry.`);
     } else {
-      frase = emLingua(`A roupa seca devagar: pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`,
-                       `Clothes dry slowly: little direct sun (${Math.round(periodo.horasDeSol)}h) and air with min. humidity ${Math.round(periodo.humidadeMinima)}%.`);
+      const horasParaSecar = Math.ceil(periodo.janela.horasNecessarias);
+      frase = emLingua(`A roupa seca devagar (precisa de ~${horasParaSecar}h): pouco sol direto (${Math.round(periodo.horasDeSol)}h) e ar com humidade mín. ${Math.round(periodo.humidadeMinima)}%.`,
+                       `Clothes dry slowly (needs ~${horasParaSecar}h): little direct sun (${Math.round(periodo.horasDeSol)}h) and air with min. humidity ${Math.round(periodo.humidadeMinima)}%.`);
     }
     if (indiceMelhorDia !== null) frase += emLingua(` Melhor dia: ${nomeNaFrase(dias[indiceMelhorDia].nome)}.`, ` Best day: ${nomeNaFrase(dias[indiceMelhorDia].nome)}.`);
     return { tipo: "mau", titulo: `✗ ${emLingua("Melhor não estender", "Better not to hang it out")} · ${nota}`, frase };
@@ -1048,7 +1098,7 @@
     if (momentoObtida.toDateString() !== new Date().toDateString())
       horaAtualizacao = `${horaAtualizacao} ${emLingua("de", "on")} ${momentoObtida.toLocaleDateString(FORMATO_REGIONAL, { day: "2-digit", month: "2-digit" })}`;
     const linhaSecagem = melhorDia
-      ? `👕 ${emLingua("Melhor dia para secar roupa", "Best day to dry laundry")}: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${hora(melhorDia.secagem.horaInicio)}–${hora(melhorDia.secagem.horaFim)}`
+      ? `👕 ${emLingua("Melhor dia para secar roupa", "Best day to dry laundry")}: ${melhorDia.nome} · ${Math.round(melhorDia.secagem.score)}/10 · ${hora((melhorDia.secagem.janela ?? melhorDia.secagem).horaInicio)}–${hora((melhorDia.secagem.janela ?? melhorDia.secagem).horaFim)}`
       : emLingua("☔ Sem bons dias para secar roupa nos próximos 5 dias", "☔ No good days to dry laundry in the next 5 days");
     const linhasDias = previsao.dias.map((dia, indice) => {
       const periodo = dia.secagem;
