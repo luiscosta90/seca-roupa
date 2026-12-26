@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.26.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.26.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -83,19 +83,23 @@ CONFIG_POR_OMISSAO = {
     "tema": "automatico",      # automatico (segue o Windows), escuro ou claro
 }
 
-# Cores dos dois temas (as mesmas da app web Seca Roupa)
+# Cores dos dois temas (as mesmas da app web Seca Roupa). "opacidade" é a da janela: o tema claro
+# precisa de mais transparência para parecer tão translúcido como o escuro (num fundo creme, 7 % de
+# transparência quase não se nota; num fundo escuro, nota-se logo).
 PALETAS = {
     "escuro": {
         "fundo": "#17181c", "fundo_hoje": "#2b2c32", "dica": "#33353c", "marca": "#ff7a4d",
         "secagem": {5: "#2f2e24", 6: "#3a3622", 7: "#463e20", 8: "#52461d", 9: "#5f4f1a", 10: "#6d5916"},
         "texto_secagem": "#ffd98a", "texto": "#edebe8", "texto_apagado": "#8e8c94",
         "laranja": "#f2a33a", "azul": "#5cc8ff", "vermelho": "#ff7b72",
+        "opacidade": 0.93,
     },
     "claro": {
         "fundo": "#faf6f1", "fundo_hoje": "#f0e8df", "dica": "#ffffff", "marca": "#f05a2a",
         "secagem": {5: "#fff6dd", 6: "#ffefc4", 7: "#ffe7a8", 8: "#ffde8a", 9: "#ffd46c", 10: "#ffc94f"},
         "texto_secagem": "#8a4b00", "texto": "#26211d", "texto_apagado": "#7a7068",
         "laranja": "#c46f00", "azul": "#0a7bc2", "vermelho": "#cc3a30",
+        "opacidade": 0.85,
     },
 }
 
@@ -1532,7 +1536,7 @@ def executar_widget():
     janela.title("Previsão do tempo")
     janela.overrideredirect(True)
     janela.configure(bg=COR_FUNDO)
-    janela.attributes("-alpha", 0.93)
+    janela.attributes("-alpha", paleta["opacidade"])
     janela.attributes("-topmost", bool(config["sempre_visivel"]))
 
     escala_ecra = janela.winfo_fpixels("1i") / 96.0
@@ -1735,6 +1739,7 @@ def executar_widget():
         # tudo no mesmo instante, para o ecrã passar diretamente do tema antigo para o novo
         desenhar()
         janela.configure(bg=COR_FUNDO)
+        janela.attributes("-alpha", paleta["opacidade"])
         tela_linha_topo.configure(bg=COR_FUNDO)
         desenhar_linha_topo()
 
