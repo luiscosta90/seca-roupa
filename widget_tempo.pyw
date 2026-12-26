@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.20.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.26.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -292,17 +292,21 @@ def texto_horas_de_nevoeiro(horas):
     return " e ".join(f"das {inicio}h às {fim}h" for inicio, fim in intervalos)
 
 
-# Melhor dia para secar roupa na rua (mesma regra da app Seca Roupa).
+# Melhor dia para secar roupa na rua (mesmas regras da app Seca Roupa, web 1.35+).
 # Uma hora conta como "seca" se for de dia, sem chuva prevista (< 0,1 mm), com probabilidade
-# de chuva até 20% e humidade < 85%. O potencial de secagem de um período é a soma da
-# evaporação de roupa molhada (Penman para água livre, sol direto a contar o dobro) dessas
-# horas, em mm. Score = 10 × mm ÷ 3 (máximo 10). Um dia é bom com pelo menos 4 horas secas
-# seguidas e score >= 5; muito bom com score >= 8.
+# de chuva até 20%, humidade < 85% e rajadas abaixo de 60 km/h (com mais, a roupa voa).
+# A evaporação de roupa molhada de cada hora vem da fórmula de Penman (água livre, sol direto
+# a contar o dobro); acima de 30 km/h o vento já não acelera a secagem. Janela variável: a
+# roupa está seca quando a evaporação acumulada chega a 1,0 mm; a nota diz quão depressa
+# (2 h ou menos = 10, 4 h = 5). Um dia é bom se houver janela e nota >= 5.
 SECAGEM_PROB_CHUVA_MAXIMA = 20      # %
 SECAGEM_CHUVA_MAXIMA_MM = 0.1       # mm por hora
 SECAGEM_HUMIDADE_MAXIMA = 85        # % (exclusive)
-SECAGEM_HORAS_MINIMAS = 4
-SECAGEM_MILIMETROS_DE_REFERENCIA = 3.0   # um dia de verão excelente em Lisboa = score 10
+SECAGEM_RAJADA_MAXIMA_NOS = 60 / 1.852        # 60 km/h em nós (exclusive): a hora não conta
+SECAGEM_VENTO_UTIL_MAXIMO_NOS = 30 / 1.852    # 30 km/h em nós: mais vento não seca mais depressa
+SECAGEM_MILIMETROS_PARA_SECAR = 1.0
+SECAGEM_HORAS_PARA_NOTA_MAXIMA = 2
+SECAGEM_NOTA_MAXIMA_SEM_JANELA = 4.4     # não chega a secar: nunca passa de 4
 SECAGEM_SCORE_MINIMO = 5                 # a partir daqui o dia é bom (amarelo suave)
 SECAGEM_SCORE_MUITO_BOM = 8              # (referência) a partir daqui o dia é muito bom
 
@@ -334,6 +338,27 @@ def evaporacao_penman_numa_hora(temperatura_graus, humidade_relativa, vento_nos,
     return max(0.0, parcela_do_sol + parcela_do_ar_e_vento)
 
 
+def janela_mais_curta_para_secar(evaporacao_por_hora):
+    """A janela mais curta (horas seguidas) em que a evaporação acumulada chega aos mm para secar.
+    A última hora conta só a fração precisa (ex.: 2,4 h). Em empate, a que começa mais cedo.
+    Devolve None se nem o período todo chega. Mesma regra da app web."""
+    melhor_janela = None
+    for inicio in range(len(evaporacao_por_hora)):
+        acumulado = 0.0
+        for fim in range(inicio, len(evaporacao_por_hora)):
+            milimetros_desta_hora = evaporacao_por_hora[fim]["milimetros"]
+            if acumulado + milimetros_desta_hora >= SECAGEM_MILIMETROS_PARA_SECAR:
+                horas_necessarias = (fim - inicio) + (SECAGEM_MILIMETROS_PARA_SECAR - acumulado) / milimetros_desta_hora
+                if melhor_janela is None or horas_necessarias < melhor_janela["horas_necessarias"] - 1e-9:
+                    hora_inicio = evaporacao_por_hora[inicio]["hora"]
+                    melhor_janela = {"hora_inicio": hora_inicio,
+                                     "hora_fim": hora_inicio + math.ceil(horas_necessarias - 1e-9),
+                                     "horas_necessarias": horas_necessarias}
+                break
+            acumulado += milimetros_desta_hora
+    return melhor_janela
+
+
 def periodo_secagem_por_dia(resposta_open_meteo, correcao_por_data=None, chuva_ipma_por_data=None):
     """Para cada dia: melhor período contínuo de horas secas e o seu potencial (mm).
     A temperatura pode vir afinada pelo IPMA; se o IPMA prevê chuva, a nota fica abaixo de 5."""
@@ -357,14 +382,16 @@ def periodo_secagem_por_dia(resposta_open_meteo, correcao_por_data=None, chuva_i
         hora_seca = (valor_horario("is_day", posicao) == 1 and not hora_ja_passou
                      and chuva_mm < SECAGEM_CHUVA_MAXIMA_MM
                      and prob_chuva <= SECAGEM_PROB_CHUVA_MAXIMA
-                     and humidade is not None and humidade < SECAGEM_HUMIDADE_MAXIMA)
+                     and humidade is not None and humidade < SECAGEM_HUMIDADE_MAXIMA
+                     and (valor_horario("wind_gusts_10m", posicao) or 0) < SECAGEM_RAJADA_MAXIMA_NOS)
         if not hora_seca:
             periodo_atual_por_data[data_iso] = None
             continue
         periodo = periodo_atual_por_data.get(data_iso)
         if periodo is None:
             periodo = {"hora_inicio": hora, "hora_fim": hora, "horas": 0, "potencial_mm": 0.0,
-                       "horas_de_sol": 0.0, "humidade_minima": 100.0, "soma_vento_nos": 0.0}
+                       "horas_de_sol": 0.0, "humidade_minima": 100.0, "soma_vento_nos": 0.0,
+                       "evaporacao_por_hora": []}
             periodo_atual_por_data[data_iso] = periodo
         periodo["horas"] += 1
         periodo["hora_fim"] = hora + 1
@@ -374,21 +401,32 @@ def periodo_secagem_por_dia(resposta_open_meteo, correcao_por_data=None, chuva_i
         periodo["horas_de_sol"] += (valor_horario("sunshine_duration", posicao) or 0) / 3600
         periodo["humidade_minima"] = min(periodo["humidade_minima"], humidade)
         periodo["soma_vento_nos"] += valor_horario("wind_speed_10m", posicao) or 0
-        periodo["potencial_mm"] += evaporacao_penman_numa_hora(
+        evaporacao = evaporacao_penman_numa_hora(
             15.0 if temperatura is None else temperatura, humidade,
-            valor_horario("wind_speed_10m", posicao) or 0,
+            min(valor_horario("wind_speed_10m", posicao) or 0, SECAGEM_VENTO_UTIL_MAXIMO_NOS),
             valor_horario("direct_radiation", posicao) or 0,
             valor_horario("diffuse_radiation", posicao) or 0)
+        periodo["potencial_mm"] += evaporacao
+        periodo["evaporacao_por_hora"].append({"hora": hora, "milimetros": evaporacao})
         melhor = melhor_por_data.get(data_iso)
         if melhor is None or periodo["potencial_mm"] > melhor["potencial_mm"]:
-            melhor_por_data[data_iso] = dict(periodo)
+            melhor_por_data[data_iso] = dict(periodo, evaporacao_por_hora=list(periodo["evaporacao_por_hora"]))
     for data_iso, periodo in melhor_por_data.items():
-        periodo["score"] = min(10.0, 10.0 * periodo["potencial_mm"] / SECAGEM_MILIMETROS_DE_REFERENCIA)
+        periodo["janela"] = janela_mais_curta_para_secar(periodo["evaporacao_por_hora"])
+        if periodo["janela"]:
+            periodo["score"] = min(10.0, 10.0 * SECAGEM_HORAS_PARA_NOTA_MAXIMA / periodo["janela"]["horas_necessarias"])
+        else:
+            periodo["score"] = min(SECAGEM_NOTA_MAXIMA_SEM_JANELA, 5.0 * periodo["potencial_mm"] / SECAGEM_MILIMETROS_PARA_SECAR)
         if chuva_ipma_por_data.get(data_iso, 0) >= IPMA_PROBABILIDADE_CHUVA_ALERTA:
             periodo["score"] = min(periodo["score"], SECAGEM_SCORE_MINIMO - 1)
-        periodo["dia_bom"] = (periodo["horas"] >= SECAGEM_HORAS_MINIMAS
-                              and periodo["score"] >= SECAGEM_SCORE_MINIMO)
+        periodo["dia_bom"] = periodo["janela"] is not None and periodo["score"] >= SECAGEM_SCORE_MINIMO
     return melhor_por_data
+
+
+def horas_para_estender(periodo):
+    """(hora de estender, hora de recolher): a janela variável; sem ela, o período seco."""
+    janela = periodo.get("janela") or periodo
+    return janela["hora_inicio"], janela["hora_fim"]
 
 
 def indice_melhor_dia_secagem(dias):
@@ -411,12 +449,13 @@ def explicacao_melhor_dia(dias, indice_melhor):
     e termina com as condições do próprio dia. Mesma lógica da app web."""
     melhor_dia = dias[indice_melhor]
     melhor = melhor_dia["secagem"]
-    janela = f"das {melhor['hora_inicio']}h às {melhor['hora_fim']}h"
+    hora_estender, hora_recolher = horas_para_estender(melhor)
+    janela = f"das {hora_estender}h às {hora_recolher}h"
 
     def vento_medio(periodo):
         if periodo.get("soma_vento_nos") is None:
             return None   # previsão guardada por uma versão antiga, sem este campo
-        return periodo["soma_vento_nos"] / max(1, periodo["horas"])
+        return min(periodo["soma_vento_nos"] / max(1, periodo["horas"]), SECAGEM_VENTO_UTIL_MAXIMO_NOS)
 
     tem_humidade = melhor.get("humidade_minima") is not None
     tem_brisa = vento_medio(melhor) is not None
@@ -495,7 +534,8 @@ def motivos_por_dia(resposta_open_meteo):
         if valor_horario("is_day", posicao) != 1 or datetime.datetime.fromisoformat(instante) < inicio_hora_atual:
             continue
         motivos = motivos_por_data.setdefault(instante[:10], {
-            "horas_de_dia": 0, "horas_com_chuva": [], "probabilidade_maxima": 0, "horas_humidas": 0})
+            "horas_de_dia": 0, "horas_com_chuva": [], "probabilidade_maxima": 0, "horas_humidas": 0,
+            "horas_de_vento_forte": 0, "rajada_maxima_nos": 0})
         probabilidade = valor_horario("precipitation_probability", posicao) or 0
         motivos["horas_de_dia"] += 1
         if ((valor_horario("precipitation", posicao) or 0) >= SECAGEM_CHUVA_MAXIMA_MM
@@ -505,6 +545,10 @@ def motivos_por_dia(resposta_open_meteo):
         humidade = valor_horario("relative_humidity_2m", posicao)
         if humidade is None or humidade >= SECAGEM_HUMIDADE_MAXIMA:
             motivos["horas_humidas"] += 1
+        rajada_desta_hora = valor_horario("wind_gusts_10m", posicao) or 0
+        if rajada_desta_hora >= SECAGEM_RAJADA_MAXIMA_NOS:
+            motivos["horas_de_vento_forte"] += 1
+        motivos["rajada_maxima_nos"] = max(motivos["rajada_maxima_nos"], rajada_desta_hora)
     return motivos_por_data
 
 
@@ -515,14 +559,15 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
     periodo = dia.get("secagem")
     if "motivos" not in dia:   # previsão guardada por uma versão antiga: só a nota
         if periodo and periodo.get("score") is not None:
-            return f"Secar roupa {arredondar_score(periodo['score'])}/10 · {periodo['hora_inicio']}h–{periodo['hora_fim']}h", ""
+            hora_estender, hora_recolher = horas_para_estender(periodo)
+            return f"Secar roupa {arredondar_score(periodo['score'])}/10 · {hora_estender}h–{hora_recolher}h", ""
         return "Sem horas secas.", ""
     motivos = dia["motivos"]
     if motivos is None:
         return "As horas de sol deste dia já passaram.", ""
     nota = f"{arredondar_score(periodo['score'])}/10" if periodo and periodo.get("score") is not None else "0/10"
     # a sugestão vem primeiro (o que fazer); o porquê fica na frase a seguir
-    sugestao = (f"Estende às {periodo['hora_inicio']}h, recolhe até às {periodo['hora_fim']}h · {nota}"
+    sugestao = (f"Estende às {horas_para_estender(periodo)[0]}h, recolhe até às {horas_para_estender(periodo)[1]}h · {nota}"
                 if periodo else "")
     if indice_dia == indice_melhor:
         return (f"{sugestao}",
@@ -545,8 +590,8 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
                                    f"ar mais húmido (mín. {round(periodo['humidade_minima'])}% contra "
                                    f"{round(melhor['humidade_minima'])}%)"))
             if melhor.get("soma_vento_nos") is not None and periodo.get("soma_vento_nos") is not None:
-                vento_dia = periodo["soma_vento_nos"] / max(1, periodo["horas"])
-                vento_melhor = melhor["soma_vento_nos"] / max(1, melhor["horas"])
+                vento_dia = min(periodo["soma_vento_nos"] / max(1, periodo["horas"]), SECAGEM_VENTO_UTIL_MAXIMO_NOS)
+                vento_melhor = min(melhor["soma_vento_nos"] / max(1, melhor["horas"]), SECAGEM_VENTO_UTIL_MAXIMO_NOS)
                 if (vento_melhor - vento_dia) * 1.852 >= 3:
                     diferencas.append(((vento_melhor - vento_dia) * 1.852 / 5,
                                        f"menos brisa ({round(vento_dia)} nós contra {round(vento_melhor)} nós)"))
@@ -568,12 +613,15 @@ def explicacao_do_dia(dias, indice_dia, indice_melhor):
         probabilidade = (f" (até {round(motivos['probabilidade_maxima'])}%)"
                          if motivos["probabilidade_maxima"] else "")
         frase = f"Chuva provável das {min(horas_com_chuva)}h às {max(horas_com_chuva) + 1}h{probabilidade}."
+    elif motivos.get("horas_de_vento_forte", 0) >= 2:
+        frase = (f"Vento muito forte (rajadas até {round(motivos['rajada_maxima_nos'] * 1.852)} km/h):\n"
+                 "a roupa pode voar e o estendal cair.")
     elif motivos["horas_humidas"] >= motivos["horas_de_dia"] / 2:
         frase = "Humidade acima de 85% grande parte do dia:\no ar quase não absorve a água da roupa."
-    elif not periodo or periodo["horas"] < SECAGEM_HORAS_MINIMAS:
+    elif not periodo or not periodo.get("janela"):
         frase = f"Só {periodo['horas'] if periodo else 0}h secas seguidas: não chega para secar."
     else:
-        frase = "A roupa seca devagar: pouco sol direto e ar húmido."
+        frase = f"A roupa seca devagar (precisa de ~{math.ceil(periodo['janela']['horas_necessarias'])}h): pouco sol direto e ar húmido."
     if indice_melhor is not None:
         frase += f" Melhor dia: {dias[indice_melhor]['nome_dia']}."
     return f"✗ Melhor não estender · {nota}", frase
