@@ -135,15 +135,11 @@
     .bloco-luz.passado { opacity: 0.45; }
     .horas-bloco { font-weight: 700; }
     .icone-bloco { width: 2rem; height: 2rem; object-fit: contain; }
-    .barra-e-textos { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; }
-    .barra-e-nota { display: flex; align-items: center; gap: 0.5rem; }
-    .barra { flex: 1; height: 0.5rem; border-radius: 999px; background: rgba(0,0,0,0.08); overflow: hidden; }
-    html[data-tema="escuro"] .barra { background: rgba(255,255,255,0.1); }
-    .barra-cheia { display: block; height: 100%; border-radius: 999px; background: var(--laranja); }
-    .barra-cheia.boa { background: #4caf6a; }
-    .nota-bloco { font-weight: 800; min-width: 1.4rem; text-align: right; }
-    .texto-janela { color: #e8653c; font-size: 0.8rem; font-weight: 600; }
-    .texto-alerta { color: var(--laranja); font-size: 0.8rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+    .quadrados-e-nota { display: flex; align-items: center; gap: 0.5rem; }
+    .quadrados { flex: 1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+    .quadrado { height: 0.6rem; border-radius: 3px; background: rgba(0,0,0,0.08); }
+    html[data-tema="escuro"] .quadrado { background: rgba(255,255,255,0.08); }
+    .nota-bloco { font-weight: 700; min-width: 1.4rem; text-align: right; }
     /* nevoeiro: ícone próprio da app (o emoji 🌫️ aparece como um quadrado no Windows) */
     .nevoeiro { color: inherit; display: inline-flex; align-items: center; gap: 0.2rem; }
     .icone-nevoeiro { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
@@ -251,9 +247,11 @@
   // blocos do detalhe: as horas de luz (nascer → pôr do sol) em 5 blocos (~2 h no inverno, 3 h no verão)
   const BLOCOS_DE_LUZ_POR_DIA = 5;
   const SECAGEM_MILIMETROS_POR_HORA_REFERENCIA = 0.3;  // nota 10 do bloco = 0,3 mm por hora (o ritmo de um bom dia de verão)
-  const ALERTA_HUMIDADE_BLOCO = 80;                     // % (inclusive): mostra "ar húmido" por baixo da barra
+  const ALERTA_HUMIDADE = 80;                           // % (inclusive): "ar húmido" na linha de condições do resumo
+  // cor fixa de cada quadradinho da nota do bloco (1.º → 10.º): vermelho e laranja até ao 5.º, verdes a partir do 6.º, em tons suaves
+  const CORES_QUADRADOS_NOTA = ["#a9695f", "#ad735e", "#b27f5e", "#b68c60", "#b89a66", "#a3a26c", "#88a070", "#76986f", "#68906c", "#5c886a"];
   const CODIGOS_NEVOEIRO = [45, 48];
-  const VERSAO_APP = "web 1.36";
+  const VERSAO_APP = "web 1.37";
 
   const CHAVE_LOCAL = "seca-roupa-local";
   const CHAVE_TEMA = "seca-roupa-tema";
@@ -439,20 +437,36 @@
       const maximo = (campo) => registos.length ? Math.max(...registos.map((registo) => registo[campo] ?? 0)) : 0;
       // o ícone mostra o pior tempo do bloco (nos códigos WMO, mais alto = pior: sol < nuvens < nevoeiro < chuva)
       const [descricao, icone] = descricaoEIcone(maximo("codigoTempo"));
-      const humidadesConhecidas = registos.map((registo) => registo.humidade).filter((valor) => valor !== null);
       blocos.push({
         horaInicio: horaInicioBloco, horaFim: horaFimBloco, icone, descricao,
         nota: Math.min(10, Math.round(10 * registos.reduce((soma, registo) => soma + registo.evaporacao, 0)
           / (SECAGEM_MILIMETROS_POR_HORA_REFERENCIA * (horaFimBloco - horaInicioBloco)))),
-        probabilidadeChuva: maximo("probabilidadeChuva"), precipitacao: maximo("precipitacao"),
-        rajadaKmh: maximo("rajadaKmh"),
-        humidadeMinima: humidadesConhecidas.length ? Math.min(...humidadesConhecidas) : null,
-        temNevoeiro: registos.some((registo) => CODIGOS_NEVOEIRO.includes(registo.codigoTempo)),
         jaPassou: horaAtualSeForHoje !== null && horaFimBloco <= horaAtualSeForHoje,
       });
       horaInicioBloco = horaFimBloco;
     }
     return blocos;
+  }
+
+  /** Horas de luz com ar húmido e com rajadas fortes, para os avisos da linha de condições. */
+  function avisosDeHorasDoDia(horasDoDia) {
+    const horasDeLuz = horasDoDia.filter((registo) => registo.ehDeDia);
+    if (!horasDeLuz.length) return { periodosHumidos: [], rajadas: null };
+    const primeiraHora = horasDeLuz[0].hora, ultimaHora = horasDeLuz[horasDeLuz.length - 1].hora;
+    const intervalo = (registos) => registos.length
+      ? { inicio: registos[0].hora, fim: registos[registos.length - 1].hora + 1, primeiraHora, ultimaHora } : null;
+    // períodos seguidos de ar húmido (ex.: de manhã e outra vez ao fim da tarde = dois períodos)
+    const periodosHumidos = [];
+    horasDeLuz.forEach((registo) => {
+      if (registo.humidade === null || registo.humidade < ALERTA_HUMIDADE) return;
+      const ultimoPeriodo = periodosHumidos[periodosHumidos.length - 1];
+      if (ultimoPeriodo && ultimoPeriodo.fim === registo.hora) ultimoPeriodo.fim = registo.hora + 1;
+      else periodosHumidos.push({ inicio: registo.hora, fim: registo.hora + 1, primeiraHora, ultimaHora });
+    });
+    const horasDeRajada = horasDeLuz.filter((registo) => registo.rajadaKmh >= SECAGEM_RAJADA_MAXIMA_KMH);
+    const rajadas = intervalo(horasDeRajada);
+    if (rajadas) rajadas.maximaKmh = Math.max(...horasDeRajada.map((registo) => registo.rajadaKmh));
+    return { periodosHumidos, rajadas };
   }
 
   function janelaMaisCurtaParaSecar(evaporacaoPorHora) {
@@ -584,6 +598,7 @@
         ventoKmh: diario.wind_speed_10m_max[posicao], rajadaKmh: diario.wind_gusts_10m_max[posicao],
         secagem: periodo ?? null, temHorasDeDiaPorVir: Boolean(horasDeDiaPorVirPorData[dataIso]),
         horasNevoeiro: nevoeiroPorData[dataIso] ?? [], blocos: blocosPorData[dataIso] ?? [],
+        avisosDeHoras: avisosDeHorasDoDia(horasPorData[dataIso] ?? []),
         motivos: motivosPorData[dataIso] ?? null,
       };
     });
@@ -1074,45 +1089,40 @@
     let resumo = `<p><strong>${tituloHtml}</strong></p>`;
     if (explicacao.frase) resumo += `<p>${escaparTexto(explicacao.frase)}</p>`;
     if (periodo && (explicacao.tipo === "melhor" || explicacao.tipo === "bom")) {
-      resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h ${emLingua("de sol", "of sun")} · 💧 ${emLingua("humidade mín.", "min. humidity")} ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h</p>`;
+      const avisosDaLinha = [];
+      const { periodosHumidos = [], rajadas = null } = dia.avisosDeHoras ?? {};
+      if (rajadas) avisosDaLinha.push(emLingua(`rajadas até ${Math.round(rajadas.maximaKmh)} km/h (${hora(rajadas.inicio)}–${hora(rajadas.fim)})`,
+                                               `gusts up to ${Math.round(rajadas.maximaKmh)} km/h (${hora(rajadas.inicio)}–${hora(rajadas.fim)})`));
+      if (periodosHumidos.length) {
+        const partes = periodosHumidos.map((humido) => {
+          const comecaDeManha = humido.inicio === humido.primeiraHora, acabaAoFimDoDia = humido.fim === humido.ultimaHora + 1;
+          return comecaDeManha && acabaAoFimDoDia ? emLingua("todo o dia", "all day")
+            : comecaDeManha ? emLingua(`até às ${hora(humido.fim)}`, `until ${hora(humido.fim)}`)
+            : acabaAoFimDoDia ? emLingua(`a partir das ${hora(humido.inicio)}`, `from ${hora(humido.inicio)}`)
+            : emLingua(`das ${hora(humido.inicio)} às ${hora(humido.fim)}`, `${hora(humido.inicio)}–${hora(humido.fim)}`);
+        });
+        avisosDaLinha.push(emLingua(`ar húmido ${partes.join(" e ")}`, `humid air ${partes.join(" and ")}`));
+      }
+      resumo += `<p class="condicoes">☀️ ${Math.round(periodo.horasDeSol)}h ${emLingua("de sol", "of sun")} · 💧 ${emLingua("humidade mín.", "min. humidity")} ${Math.round(periodo.humidadeMinima)}% · 💨 ${Math.round(periodo.ventoMedioKmh)} km/h${avisosDaLinha.length ? ` · ⚠ ${avisosDaLinha.join(" · ")}` : ""}</p>`;
     }
     const horaDoAviso = (instante, seForOutroDia) => instante.slice(0, 10) === dia.dataIso ? hora(Number(instante.slice(11, 13))) : seForOutroDia;
     // o texto do IPMA vem em português: em inglês fica só o tipo, o nível e as horas
     const textoAvisos = avisosNoDia.map((aviso) =>
       `<p>⚠ <strong>${emLingua(`Aviso ${NOME_NIVEL_AVISO[aviso.nivel]}`, `${NOME_NIVEL_AVISO_INGLES[aviso.nivel]} warning`)}</strong>: ${escaparTexto(tipoDeAvisoNaLingua(aviso.tipo))}, ${horaDoAviso(aviso.inicio, hora(0))}–${horaDoAviso(aviso.fim, hora(24))}${aviso.texto && LINGUA === "pt" ? ` · ${escaparTexto(aviso.texto)}` : ""}</p>`).join("");
-    // janela recomendada (só nos dias bons): os blocos que toca ficam a laranja, com a hora de estender e de recolher
+    // janela recomendada (só nos dias bons): os blocos que toca ficam com fundo laranja
     const janela = periodo?.janela && (explicacao.tipo === "melhor" || explicacao.tipo === "bom") ? periodo.janela : null;
     const linhasBlocos = dia.blocos.map((bloco) => {
       const naJanela = janela && janela.horaInicio < bloco.horaFim && janela.horaFim > bloco.horaInicio;
-      const linhasDeTexto = [];
-      if (janela && janela.horaInicio >= bloco.horaInicio && janela.horaInicio < bloco.horaFim)
-        linhasDeTexto.push(`<span class="texto-janela">${emLingua(`Estende às ${hora(janela.horaInicio)}`, `Hang out at ${hora(janela.horaInicio)}`)}</span>`);
-      if (janela && janela.horaFim > bloco.horaInicio && janela.horaFim <= bloco.horaFim)
-        linhasDeTexto.push(`<span class="texto-janela">${emLingua(`Recolhe até às ${hora(janela.horaFim)}`, `Bring in by ${hora(janela.horaFim)}`)}</span>`);
-      // alertas: só aparecem quando contam
-      const alertas = [];
-      if (bloco.temNevoeiro) alertas.push(`<img class="icone-nevoeiro" src="${enderecoIcone("nevoeiro")}" alt="">${emLingua("Nevoeiro: a roupa não seca", "Fog: clothes won't dry")}`);
-      if (bloco.probabilidadeChuva > SECAGEM_PROB_CHUVA_MAXIMA || bloco.precipitacao >= SECAGEM_CHUVA_MAXIMA_MM)
-        alertas.push(emLingua(`Chuva (${arredondar(bloco.probabilidadeChuva, "%")})`, `Rain (${arredondar(bloco.probabilidadeChuva, "%")})`));
-      if (bloco.rajadaKmh >= SECAGEM_RAJADA_MAXIMA_KMH)
-        alertas.push(emLingua(`rajadas de ${Math.round(bloco.rajadaKmh)} km/h`, `gusts of ${Math.round(bloco.rajadaKmh)} km/h`));
-      if (!bloco.temNevoeiro && bloco.humidadeMinima !== null && bloco.humidadeMinima >= ALERTA_HUMIDADE_BLOCO)
-        alertas.push(emLingua(`Ar húmido (${Math.round(bloco.humidadeMinima)}%)`, `Humid air (${Math.round(bloco.humidadeMinima)}%)`));
-      if (alertas.length) {
-        let textoAlertas = alertas.join(" · ");
-        if (!textoAlertas.startsWith("<")) textoAlertas = textoAlertas[0].toUpperCase() + textoAlertas.slice(1);
-        linhasDeTexto.push(`<span class="texto-alerta">${textoAlertas}</span>`);
-      }
       const horas = LINGUA === "en"
         ? `${String(bloco.horaInicio).padStart(2, "0")}–${String(bloco.horaFim).padStart(2, "0")}`
         : `${String(bloco.horaInicio).padStart(2, "0")}–${String(bloco.horaFim).padStart(2, "0")}h`;
+      const quadrados = CORES_QUADRADOS_NOTA.map((cor, indice) =>
+        `<span class="quadrado"${indice < bloco.nota ? ` style="background:${cor}"` : ""}></span>`).join("");
       return `<div class="bloco-luz ${naJanela ? "na-janela" : ""} ${bloco.jaPassou ? "passado" : ""}">
         <span class="horas-bloco">${horas}</span>
         <img class="icone-bloco" src="${enderecoIcone(bloco.icone)}" alt="${escaparTexto(bloco.descricao)}" title="${escaparTexto(bloco.descricao)}">
-        <span class="barra-e-textos">
-          <span class="barra-e-nota"><span class="barra"><span class="barra-cheia ${bloco.nota >= SECAGEM_SCORE_MINIMO ? "boa" : ""}" style="width:${bloco.nota * 10}%"></span></span><span class="nota-bloco">${bloco.nota}</span></span>
-          ${linhasDeTexto.join("")}
-        </span></div>`;
+        <span class="quadrados-e-nota" role="img" aria-label="${emLingua(`Nota ${bloco.nota} em 10`, `Score ${bloco.nota} out of 10`)}"><span class="quadrados" aria-hidden="true">${quadrados}</span><span class="nota-bloco" aria-hidden="true">${bloco.nota}</span></span>
+      </div>`;
     }).join("");
     return `<div class="detalhe">
       <div class="resumo-secagem">${resumo}</div>
