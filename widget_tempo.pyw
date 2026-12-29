@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.29.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.29.3"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -1399,6 +1399,90 @@ def ja_esta_aberto(segundos_de_espera=0):
     except Exception:
         return False
 
+# "O último a abrir fica": se já houver um widget aberto (mesmo uma cópia antiga, noutra
+# pasta), este fecha-o e fica no lugar dele. Só fecha processos Python com widget_tempo
+# no comando, nunca este nem o programa que o abriu.
+SCRIPT_LISTAR_PYTHONS = (
+    "[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+    "Get-CimInstance Win32_Process -Filter 'Name LIKE ''python%''' | "
+    "ForEach-Object { [string]$_.ProcessId + [char]9 + $_.CommandLine }")
+
+
+def escolher_widgets_a_fechar(saida_listagem, pids_a_poupar):
+    """Lê a listagem 'PID<tab>comando' e devolve os PIDs dos outros widgets."""
+    pids = []
+    for linha in saida_listagem.splitlines():
+        pid_texto, _, comando = linha.strip().partition("\t")
+        try:
+            pid = int(pid_texto)
+        except ValueError:
+            continue
+        if pid in pids_a_poupar or "widget_tempo" not in comando.lower():
+            continue
+        pids.append(pid)
+    return pids
+
+
+def listar_outros_widgets():
+    import subprocess
+    resultado = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-Command", SCRIPT_LISTAR_PYTHONS],
+        capture_output=True, timeout=20, creationflags=0x08000000)  # CREATE_NO_WINDOW
+    saida = resultado.stdout.decode("utf-8", errors="replace")
+    return escolher_widgets_a_fechar(saida, {os.getpid(), os.getppid()})
+
+
+def fechar_processo(pid):
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        processo = kernel32.OpenProcess(0x0001, False, pid)  # PROCESS_TERMINATE
+        if not processo:
+            return False
+        try:
+            return bool(kernel32.TerminateProcess(processo, 0))
+        finally:
+            kernel32.CloseHandle(processo)
+    except Exception:
+        return False
+
+
+def avisar_que_ja_esta_aberto():
+    """Só se não deu para fechar o widget aberto: explica em vez de fechar calado."""
+    texto = ("O Seca Roupa já está aberto e não consegui fechá-lo.\n\n"
+             "Se não o vês no ambiente de trabalho, pode estar escondido atrás de outra "
+             "janela ou fora do ecrã. Para o fechar: Gestor de Tarefas → pythonw.exe → "
+             "Terminar tarefa, e depois abre este de novo.")
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, texto, "Seca Roupa", 0x40 | 0x10000 | 0x40000)
+    except Exception:
+        pass
+
+
+def substituir_widget_aberto():
+    """Chamado quando já há um widget aberto. Fecha-o e devolve True se este pode
+    continuar; False (com aviso) se não deu."""
+    try:
+        pids = listar_outros_widgets()
+    except Exception as erro:
+        registar(f"[arranque] não consegui procurar o widget aberto: {erro}")
+        pids = []
+    fechados = [pid for pid in pids if fechar_processo(pid)]
+    if fechados:
+        registar(f"[arranque] versão {VERSAO_PROGRAMA}: fechei o widget que estava aberto "
+                 f"(processo {', '.join(map(str, fechados))}); fico eu")
+        if not ja_esta_aberto(segundos_de_espera=10):
+            return True
+    registar(f"[arranque] versão {VERSAO_PROGRAMA}: já havia um widget aberto e não o "
+             "consegui fechar; este fecha")
+    avisar_que_ja_esta_aberto()
+    return False
+
+
 # ---------------------------------------------------------------- atualização automática
 
 def registar(mensagem):
@@ -1503,8 +1587,11 @@ def executar_widget():
     import tkinter as tk
     import tkinter.font as tkfont
 
-    if ja_esta_aberto(segundos_de_espera=15 if "--apos-atualizacao" in sys.argv else 0):
-        registar(f"[arranque] versão {VERSAO_PROGRAMA}: já havia um widget aberto, este fecha")
+    if "--apos-atualizacao" in sys.argv:
+        if ja_esta_aberto(segundos_de_espera=15):
+            registar(f"[arranque] versão {VERSAO_PROGRAMA}: já havia um widget aberto, este fecha")
+            return
+    elif ja_esta_aberto() and not substituir_widget_aberto():
         return
     registar(f"[arranque] versão {VERSAO_PROGRAMA} aberta"
              + (" (depois de atualizar)" if "--apos-atualizacao" in sys.argv else ""))
