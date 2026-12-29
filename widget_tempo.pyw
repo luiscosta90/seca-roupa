@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-VERSAO_PROGRAMA = "2026.12.26.2"  # aumenta a cada versão publicada (ano.mês.dia.número)
+VERSAO_PROGRAMA = "2026.12.29.1"  # aumenta a cada versão publicada (ano.mês.dia.número)
 VERSAO_CACHE = 2  # muda quando a estrutura do cache.json muda
 
 # Atualização automática: o widget verifica este endereço ao arrancar e de 6 em 6 horas.
@@ -140,8 +140,6 @@ def ler_config():
     config_guardada = ler_json(CAMINHO_CONFIG, {})
     if isinstance(config_guardada, dict):
         config.update(config_guardada)
-    for chave_antiga in ("accuweather_api_key", "accuweather_location_key"):   # fonte retirada
-        config.pop(chave_antiga, None)
     return config
 
 
@@ -2261,10 +2259,12 @@ def executar_widget():
                 def colocar(linha, elemento):
                     elemento.grid(row=linha, column=coluna, sticky="nsew", ipadx=4)
 
-                # o melhor dia para secar é marcado na linha da chuva (t-shirt azul, como no site)
+                # o melhor dia para secar é marcado ao lado do nome do dia (t-shirt azul, como no site);
+                # na linha da chuva confundia-se com a percentagem, que também é azul
                 e_o_melhor_dia = coluna - 1 == indice_dia_secagem
                 etiqueta_dia = tk.Label(grelha, text=dia["nome_dia"], bg=cor_fundo_coluna, fg=COR_TEXTO,
-                                        font=(TIPO_LETRA, 9, "bold"), pady=3, cursor="hand2")
+                                        font=(TIPO_LETRA, 9, "bold"), pady=3, cursor="hand2",
+                                        image=imagem_tshirt if e_o_melhor_dia else "", compound="right")
                 etiqueta_dia.indice_dia = coluna - 1
                 colocar(0, etiqueta_dia)
 
@@ -2320,7 +2320,7 @@ def executar_widget():
                          font=(TIPO_LETRA, 9)).pack(side="left", padx=(2, 0))
                 colocar(3, celula_vento)
 
-                # ordem fixa: "!" (se houver aviso) · percentagem · t-shirt (se for o melhor dia)
+                # ordem fixa: "!" (se houver aviso) · percentagem
                 celula_chuva = tk.Frame(grelha, bg=cor_fundo_coluna)
                 conjunto_chuva = tk.Frame(celula_chuva, bg=cor_fundo_coluna)
                 conjunto_chuva.pack()
@@ -2328,14 +2328,10 @@ def executar_widget():
                                                 bg=cor_fundo_coluna, fg=COR_AZUL, font=(TIPO_LETRA, 9))
                 etiqueta_percentagem.pack(side="left")
                 if e_o_melhor_dia:
-                    marca_tshirt = tk.Label(conjunto_chuva, image=imagem_tshirt,
-                                            bg=cor_fundo_coluna, cursor="hand2")
-                    marca_tshirt.pack(side="left", padx=(3, 0))
                     veredicto_melhor, frase_melhor = explicacao_do_dia(dias, indice_dia_secagem, indice_dia_secagem)
                     texto_melhor = f"{veredicto_melhor}\n{frase_melhor}" if frase_melhor else veredicto_melhor
-                    for elemento_com_dica in (marca_tshirt, etiqueta_dia):
-                        elemento_com_dica.bind("<Enter>", lambda evento, texto=texto_melhor: mostrar_dica(evento, texto))
-                        elemento_com_dica.bind("<Leave>", esconder_dica)
+                    etiqueta_dia.bind("<Enter>", lambda evento, texto=texto_melhor: mostrar_dica(evento, texto))
+                    etiqueta_dia.bind("<Leave>", esconder_dica)
                 avisos_no_dia = avisos_do_dia(
                     (cache.get("avisos_ipma") or {}).get("avisos"), dia.get("data_iso") or "")
                 if avisos_no_dia:
